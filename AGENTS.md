@@ -31,6 +31,8 @@
 - Preise: Starter 89 €, Professional 199 €, Kanzlei / Praxis 349 € pro Monat, Endpreise, keine USt. gemäß § 19 UStG. Abrechnung als Fixpreis; Zusatzminuten werden derzeit nicht abgerechnet (Entscheidung 19.11.2026). Preisänderungen nur durch den Owner.
 - Jede Preis- oder Paketänderung an **allen** Stellen gleichzeitig: `index.html`, `chatbot.js`, `onboarding.html`, `anleitung.html`, `produktmappe.html`, `vertical-voice-agent-produktmappe.md`, Pitch-Deck. Prüfen mit
   `grep -rn -i "€\|minute" --include=*.html --include=*.js --include=*.md . | grep -v workers/`
+  Das Pitch-Deck (`.pptx`) erfasst grep nicht – separat prüfen:
+  `unzip -p vertical-voice-agent-pitch-deck.pptx 'ppt/slides/*.xml' | grep -o '<a:t>[^<]*</a:t>' | grep -i -E '€|minute'`
 - Sprachdemos nie erfinden oder generieren. Neue Demos nur mit Owner-Freigabe; Quelle und Text in `audio/credits.json` dokumentieren.
 
 ## 5. Technische Regeln Landingpage
