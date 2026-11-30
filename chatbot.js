@@ -2,11 +2,11 @@
 (function () {
   const FAQ = [
     { k: ["preis","kosten","ust","umsatzsteuer","paket","pakete","starter","professional","kanzlei","praxis","euro","€","monat","mwst"],
-      a: "Es gibt drei Pakete (monatlich; gemäß § 19 UStG wird keine Umsatzsteuer berechnet): Starter 89 € (nur Web, 500 Minuten inklusive, danach 0,18 € pro Minute), Professional 199 € (Web plus Telefonie-Option, 1.500 Minuten, danach 0,15 €) und Kanzlei / Praxis 349 € (Web plus Telefonie-Option, Datenschutzprüfung inklusive, 1.200 Minuten, danach 0,18 €). Je Paket 1 Agent." },
+      a: "Es gibt drei Pakete (monatlich; gemäß § 19 UStG wird keine Umsatzsteuer berechnet): Starter 89 € (nur Web, 300 Minuten inklusive), Professional 199 € (Web plus Telefonie-Option, 1.000 Minuten) und Kanzlei / Praxis 349 € (Web plus Telefonie-Option, Datenschutzprüfung inklusive, 1.200 Minuten). Je Paket 1 Agent." },
     { k: ["minute","minuten","inklusiv","mehrminuten","folgepreis","überschreit"],
-      a: "Inklusivminuten: Starter 500, Professional 1.500, Kanzlei / Praxis 1.200 pro Monat. Jede weitere Minute kostet 0,18 € (Starter), 0,15 € (Professional) bzw. 0,18 € (Kanzlei / Praxis). Den Minutenrechner finden Sie auf der Startseite unter „Minutenrechner“." },
-    { k: ["branche","branchen","vorlage","handwerk","metzgerei","kfz","werkstatt","gastronomie","bäckerei","hausverwaltung","kanzlei","arzt","zahnarzt","steuer"],
-      a: "Es gibt 8 Branchenvorlagen: Handwerk, Metzgerei, KFZ-Werkstatt & Autohaus, Gastronomie & Bäckerei, Hausverwaltung (Sensibilität standard) sowie Rechtsanwaltskanzlei, Arzt- & Zahnarztpraxis und Steuerberatung (erhöhte Sensibilität – Aktivierung nur nach dokumentierter Datenschutzprüfung)." },
+      a: "Inklusivminuten: Starter 300, Professional 1.000, Kanzlei / Praxis 1.200 pro Monat. Abgerechnet wird der monatliche Paketpreis." },
+    { k: ["branche","branchen","vorlage","handwerk","metzgerei","kfz","werkstatt","gastronomie","bäckerei","pizza","lieferservice","hausverwaltung","kanzlei","arzt","zahnarzt","steuer"],
+      a: "Es gibt 8 Branchenvorlagen: Handwerk, Metzgerei, KFZ-Werkstatt & Autohaus, Gastronomie, Bäckerei & Pizza-Service, Hausverwaltung (Sensibilität standard) sowie Rechtsanwaltskanzlei, Arzt- & Zahnarztpraxis und Steuerberatung (erhöhte Sensibilität – Aktivierung nur nach dokumentierter Datenschutzprüfung)." },
     { k: ["metzgerei","metzger","fleischer"],
       a: "In der Vorlage Metzgerei ist keine Terminbuchung freigegeben. Terminwünsche werden als Rückruf-Ticket erfasst. Bei Allergiefragen übergibt der Assistent an Ihr Fachpersonal und gibt keine Allergie- oder Spurenfreiheitsgarantie." },
     { k: ["kalender","google","outlook","calendar"],
@@ -29,6 +29,8 @@
       a: "Aufzeichnung oder Transkript-Speicherung nur mit ausdrücklicher Freigabe und einer festgelegten Aufbewahrungsfrist in Tagen. Sonst greift die Fail-Closed-Sperre." },
     { k: ["datenschutz","dsgvo","privacy","datenschutzprüfung","elevated","sensibel"],
       a: "Für Kanzlei, Arzt- & Zahnarztpraxis und Steuerberatung ist eine dokumentierte Datenschutzprüfung Pflicht, bevor der Assistent aktiv wird. Eine garantierte Compliance-Zusage geben wir nicht." },
+    { k: ["whatsapp","einrichten lassen","onboarding-service","service","webseite","website","homepage","landingpage","landing page"],
+      a: "Unser Onboarding-Service richtet Ihren Telefonassistenten gemeinsam mit Ihnen ein – schreiben Sie uns per WhatsApp an 0176 40132161 (wa.me/4917640132161). Umfang und Konditionen besprechen wir vorab. Fragen Sie dort auch nach unserer Webseiten-Erstellung: individuelle Webseiten, Homepages und Landingpages." },
     { k: ["onboarding","einrichten","einrichtung","starten","anleitung","klick","schritt","wie geht"],
       a: "Self-Service in 6 Schritten auf der Onboarding-Seite: 1. Branche wählen, 2. Betriebsdaten, Paket, Kanal und Kalender, 3. Öffnungszeiten, Feiertage, Betriebsferien, 4. Freigaben (KI-Offenlegung, Telefonie, Datenschutz), 5. Live-Status und Testgespräche prüfen, 6. Konfiguration und Protokoll herunterladen. Die Klickanleitung finden Sie unter anleitung.html." },
     { k: ["json","konfig","konfiguration","download","herunterladen","protokoll","datei"],
@@ -36,7 +38,7 @@
     { k: ["angebot","anfrage","anfragen","vertrag"],
       a: "Eine Angebotsanfrage ist nicht nötig – Sie können alles selbst im Onboarding einrichten. Wer ein schriftliches Angebot möchte, kann es optional auf der Startseite unter „Angebot anfragen“ erzeugen." },
     { k: ["anbieter","impressum","wer","kontakt","firma","steiner"],
-      a: "Anbieter: Dominik Steiner, Einzelunternehmen, Schwarzburger Str. 31, 98724 Neuhaus am Rennweg (Thüringen). Der Vertical Voice Agent ist ein eigenständiges Produkt außerhalb von RealSyncDynamics.AI. Kontakt: realsyncdynamics@gmail.com." },
+      a: "Anbieter: Dominik Steiner, Einzelunternehmen, Schwarzburger Str. 31, 98724 Neuhaus am Rennweg (Thüringen). Der Vertical Voice Agent ist ein eigenständiges Produkt außerhalb von RealSyncDynamics.AI. Kontakt: realsyncdynamics@gmail.com oder per WhatsApp an 0176 40132161." },
     { k: ["stimme","stimmen","voice","grok","sprecher"],
       a: "Sie wählen im Onboarding eine von 28 Grok-Stimmen (alle sprechen Deutsch, Standard: eve). Empfohlen für Betriebe: castor, atlas, celeste, ursa, rigel, lux, ara, rex, sal; für Kanzlei/Praxis/Steuerberatung: lux, liora, aurora, celeste. Die Hörbeispiele auf der Website sind echte Grok-Stimmen." },
     { k: ["sip","rufnummer","telefonie anbinden","nummer anbinden","weiterleitung"],
@@ -70,7 +72,7 @@
   function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
   function init(){
     const btn = el("button","position:fixed;right:20px;bottom:20px;z-index:9999;border:none;border-radius:999px;padding:14px 18px;font-weight:600;cursor:pointer;color:#fff;background:linear-gradient(135deg,#38bdf8,#0284c7);box-shadow:0 8px 24px rgba(0,0,0,.4);font-family:inherit","💬 Fragen? Hilfe-Bot");
-    btn.id="vva-chat-button"; btn.setAttribute("aria-label","Hilfe-Chat öffnen");
+    btn.id="vva-chat-button"; btn.setAttribute("aria-label","Fragen? Hilfe-Bot öffnen");
     const box = el("div","position:fixed;right:20px;bottom:80px;z-index:9999;width:min(380px,calc(100vw - 40px));height:min(520px,calc(100vh - 120px));display:none;flex-direction:column;background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);font-family:inherit;font-size:14px;overflow:hidden");
     box.id="vva-chatbot";
     box.innerHTML = '<div style="padding:12px 14px;background:#1e293b;display:flex;justify-content:space-between;align-items:center"><strong>Hilfe-Bot · Vertical Voice Agent</strong><button id="vva-x" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer" aria-label="Schließen">×</button></div>'

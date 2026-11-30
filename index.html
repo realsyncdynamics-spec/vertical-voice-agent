@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vertical Voice Agent – KI-Sprachassistent für 8 Branchen</title>
-<meta name="description" content="Vertical Voice Agent: KI-Sprachassistent auf Grok Voice 3.0 für Handwerk, Metzgerei, KFZ, Gastronomie, Hausverwaltung, Kanzlei, Praxis und Steuerberatung. Fail-Closed, ab 89 €/Monat.">
+<meta name="description" content="Vertical Voice Agent: KI-Sprachassistent auf Grok Voice 3.0 für Handwerk, Metzgerei, KFZ, Gastronomie, Pizza-Service, Hausverwaltung, Kanzlei, Praxis und Steuerberatung. Fail-Closed, ab 89 €/Monat.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A1020'/%3E%3Crect x='8' y='8' width='16' height='16' rx='4' fill='%23C7CFDE'/%3E%3C/svg%3E">
 <meta property="og:title" content="Vertical Voice Agent – KI-Sprachassistent für 8 Branchen">
 <meta property="og:description" content="Fail-Closed KI-Sprachassistent auf Grok Voice 3.0. Starter 89 €, Professional 199 €, Kanzlei/Praxis 349 € pro Monat. Selbst einrichten.">
@@ -20,7 +20,7 @@ a{color:#4A5878;text-decoration:none}a:hover{color:#0A1020}
 @keyframes tHaze{0%,100%{transform:translate(-10%,-6%) scale(1)}50%{transform:translate(6%,4%) scale(1.15)}}
 @keyframes tSheen{0%{transform:translateX(-160%) skewX(-18deg)}100%{transform:translateX(260%) skewX(-18deg)}}
 @keyframes tLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.page{min-height:100vh;position:relative;overflow:hidden}
+.page{min-height:100vh;position:relative;overflow:hidden;overflow:clip}
 .haze1{position:absolute;top:-20%;left:-10%;width:70vw;height:70vw;max-width:900px;max-height:900px;border-radius:50%;background:radial-gradient(circle,rgba(227,232,240,.9) 0%,rgba(247,249,252,.6) 40%,transparent 70%);filter:blur(40px);animation:tHaze 18s ease-in-out infinite;pointer-events:none}
 .haze2{position:absolute;bottom:-30%;right:-15%;width:60vw;height:60vw;max-width:800px;max-height:800px;border-radius:50%;background:radial-gradient(circle,rgba(255,244,228,.9) 0%,rgba(247,249,252,.5) 45%,transparent 70%);filter:blur(50px);animation:tHaze 22s ease-in-out -8s infinite reverse;pointer-events:none}
 .ease{animation:tIn 900ms cubic-bezier(.2,.8,.2,1) both}
@@ -32,16 +32,39 @@ nav{position:relative;z-index:5;display:flex;align-items:center;justify-content:
 .links .cta{color:#0A1020;border-bottom:1px solid #0A1020;padding-bottom:2px}
 .sec{position:relative;z-index:2;padding:0 clamp(20px,6vw,80px) clamp(80px,10vw,140px);max-width:1440px;margin:0 auto}
 .hero{position:relative;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:clamp(32px,6vw,96px);align-items:center;padding:clamp(48px,8vw,120px) clamp(20px,6vw,80px) clamp(64px,8vw,120px);max-width:1440px;margin:0 auto}
-.eyebrow{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#8A95AC}
+.eyebrow{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#5F6B85}
 .eyebrow.line{display:flex;align-items:center;gap:12px}
 .eyebrow.line b{display:block;width:40px;height:1px;background:#8A95AC;transform-origin:left;animation:tLine 900ms cubic-bezier(.2,.8,.2,1) 300ms both}
 h1{margin:28px 0 0;font:500 clamp(40px,5.4vw,104px)/.96 'Inter Tight',sans-serif;letter-spacing:-.045em;text-wrap:balance}
 h1 span{display:block;animation:tIn 1100ms cubic-bezier(.2,.8,.2,1) both}
-.grad{background:linear-gradient(100deg,#1F2A44 0%,#8A95AC 45%,#C7CFDE 55%,#4A5878 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.grad{background:linear-gradient(100deg,#1F2A44 0%,#4A5878 45%,#5F6B85 55%,#1F2A44 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{margin:36px 0 0;max-width:38ch;font:300 clamp(17px,1.6vw,22px)/1.5 'Inter',sans-serif;color:#4A5878}
 .btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;height:52px;padding:0 28px;border-radius:8px;background:linear-gradient(145deg,#1F2A44 0%,#0A1020 100%);color:#F2F5FA!important;font:500 14px 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 12px 32px rgba(10,16,32,.18);transition:opacity 200ms}
 .btn:hover{opacity:.9}.btn:active{transform:scale(.98)}
 .btn i{position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);animation:tSheen 3.2s cubic-bezier(.2,.8,.2,1) 1.5s infinite;pointer-events:none}
+.h1-hero{font-size:clamp(36px,4.6vw,80px);line-height:1}
+.branchen{margin:16px 0 0;max-width:46ch;font:400 15px/1.5 'Inter',sans-serif;color:#4A5878}
+.btn2{display:inline-flex;align-items:center;height:52px;padding:0 24px;border-radius:8px;border:1px solid #C7CFDE;background:#fff;color:#0A1020!important;font:500 14px 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;transition:background 200ms}
+.btn2:hover{background:#EEF1F6}
+.faq{margin-top:40px;border-bottom:1px solid #DFE4ED;max-width:900px}
+.faq details{border-top:1px solid #DFE4ED}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;padding:22px 0;font:500 19px/1.3 'Inter Tight',sans-serif;letter-spacing:-.02em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';font:400 22px/1 'Inter',sans-serif;color:#4A5878}
+.faq details[open] summary::after{content:'–'}
+.faq summary:focus-visible{outline:2px solid #0A1020;outline-offset:3px;border-radius:6px}
+.faq p{margin:0 0 24px;max-width:70ch;font:300 16px/1.6 'Inter',sans-serif;color:#4A5878}
+.sticky-cta{display:none}
+@media (max-width:767.98px){
+  .sticky-cta{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-top:1px solid #DFE4ED;box-shadow:0 -6px 20px rgba(10,16,32,.08);transition:transform 250ms,visibility 250ms}
+  .sticky-cta.off{transform:translateY(110%);visibility:hidden}
+  .sticky-cta a{flex:1 1 0;justify-content:center;height:48px;padding:0 12px;font-size:13px;white-space:nowrap}
+  body{padding-bottom:80px}
+  #vva-chat-button{bottom:88px!important}
+  #vva-chatbot{bottom:148px!important;height:min(520px,calc(100vh - 190px))!important}
+}
+.trust{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.trust .badge{color:#4A5878;border-color:#C7CFDE;background:#fff}
 .ul{font:500 13px 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#4A5878;border-bottom:1px solid #C7CFDE;padding-bottom:3px}
 .stage{position:relative;height:340px;perspective:1200px;perspective-origin:50% 40%;container-type:inline-size}
 .shadow{position:absolute;left:50%;bottom:10px;width:70%;height:40px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(10,16,32,.16),transparent 70%);filter:blur(12px)}
@@ -61,23 +84,23 @@ h1 span{display:block;animation:tIn 1100ms cubic-bezier(.2,.8,.2,1) both}
 .facts p{margin:12px 0 0;max-width:30ch;font:300 15px/1.55 'Inter',sans-serif;color:#4A5878}
 .bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:#DFE4ED;border:1px solid #DFE4ED;margin-top:48px}
 .bgrid>div{background:#fff;padding:28px 24px;display:flex;flex-direction:column;gap:14px;min-height:150px}
-.bgrid .k{display:flex;justify-content:space-between;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#8A95AC}
+.bgrid .k{display:flex;justify-content:space-between;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#5F6B85}
 .bgrid .n{font:500 20px/1.2 'Inter Tight',sans-serif;letter-spacing:-.02em}
 .bgrid .h{font:300 14px/1.5 'Inter',sans-serif;color:#4A5878}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:clamp(32px,5vw,80px)}
 .rule{display:grid;grid-template-columns:48px minmax(0,1fr);gap:16px;padding:24px 0;border-top:1px solid #DFE4ED}
-.rule .n{font:500 13px 'JetBrains Mono',monospace;color:#8A95AC;padding-top:4px}
+.rule .n{font:500 13px 'JetBrains Mono',monospace;color:#5F6B85;padding-top:4px}
 .rule .t{font:500 19px/1.25 'Inter Tight',sans-serif;letter-spacing:-.02em}
 .rule p{margin:8px 0 0;font:300 15px/1.55 'Inter',sans-serif;color:#4A5878}
 .vd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1px;background:#DFE4ED;border:1px solid #DFE4ED;margin-top:48px}
 .vd-card{display:flex;gap:16px;align-items:center;padding:24px;background:#fff}
 .vd-btn{flex:0 0 48px;height:48px;border-radius:50%;border:0;background:linear-gradient(145deg,#1F2A44,#0A1020);color:#F2F5FA;font-size:15px;cursor:pointer;box-shadow:0 8px 20px rgba(10,16,32,.18)}
-.vd-btn.on{background:linear-gradient(145deg,#8A95AC,#4A5878)}
+.vd-btn.on{background:linear-gradient(145deg,#5F6B85,#4A5878)}
 .vd-txt{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
 .vd-txt strong{font:500 17px/1.2 'Inter Tight',sans-serif;letter-spacing:-.01em}
 .vd-txt span{font:300 13px 'Inter',sans-serif;color:#4A5878}
 .vd-bar{height:2px;background:#DFE4ED;overflow:hidden;margin-top:8px}.vd-bar i{display:block;height:100%;width:0;background:#0A1020}
-.note{margin-top:16px;font:300 13px/1.5 'Inter',sans-serif;color:#8A95AC}
+.note{margin-top:16px;font:300 13px/1.5 'Inter',sans-serif;color:#5F6B85}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-top:48px}
 .plan{display:flex;flex-direction:column;gap:28px;padding:40px 32px;border-radius:16px;border:1px solid #DFE4ED;background:#fff;color:#0A1020;box-shadow:0 1px 2px rgba(10,16,32,.04),0 1px 3px rgba(10,16,32,.06);--m:#4A5878;--b:#DFE4ED}
 .plan.dark{border-color:rgba(255,255,255,.14);background:linear-gradient(160deg,#1F2A44 0%,#0A1020 100%);color:#F2F5FA;box-shadow:0 12px 32px rgba(10,16,32,.22);--m:#C9D1E0;--b:rgba(255,255,255,.14)}
@@ -95,35 +118,47 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr
 footer strong{font-weight:500;color:#0A1020}
 footer .eyebrow{margin-bottom:12px}
 a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:16px;top:-80px;z-index:100;padding:12px 18px;border-radius:8px;background:#0A1020;color:#F2F5FA!important;font:500 14px 'Inter',sans-serif}
+.skip:focus{top:12px}
+.tile:focus-visible .face{outline:2px solid #0A1020;outline-offset:3px}
 .gv-wrap{margin-top:80px}.gv-h{margin:16px 0 0;font:500 clamp(26px,3vw,40px)/1.1 'Inter Tight',sans-serif;letter-spacing:-.03em}
 .gv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1px;background:#DFE4ED;border:1px solid #DFE4ED;margin-top:12px}
-.gv{background:#fff;padding:18px 20px;display:flex;flex-direction:column;gap:4px}.gv b{font:500 18px 'Inter Tight',sans-serif}.gv code{font:500 11px 'JetBrains Mono',monospace;color:#8A95AC}.gv span{font:300 13px/1.45 'Inter',sans-serif;color:#4A5878}
+.gv{background:#fff;padding:18px 20px;display:flex;flex-direction:column;gap:4px}.gv b{font:500 18px 'Inter Tight',sans-serif}.gv code{font:500 11px 'JetBrains Mono',monospace;color:#5F6B85}.gv span{font:300 13px/1.45 'Inter',sans-serif;color:#4A5878}
 @media (max-width:600px){.stage{height:260px}.hero{padding-top:32px}nav{padding:18px 20px}.plan{padding:32px 24px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
 <div class="page">
 <div class="haze1"></div><div class="haze2"></div>
 
 <nav class="ease">
   <div class="logo"><i></i><span>Vertical Voice Agent</span></div>
   <div class="links">
-    <a href="#branchen">Branchen</a><a href="#stimmen">Stimmen</a><a href="#sicherheit">Fail-Closed</a><a href="#pakete">Pakete</a><a href="telefonie.html">Telefonie</a>
+    <a href="#branchen">Branchen</a><a href="#stimmen">Stimmen</a><a href="#sicherheit">Fail-Closed</a><a href="#pakete">Pakete</a><a href="#faq">FAQ</a><a href="telefonie.html">Telefonie</a>
     <a class="cta" href="onboarding.html">Selbst einrichten</a>
   </div>
 </nav>
 
+<main id="main">
 <section class="hero">
   <div style="min-width:0">
-    <div class="eyebrow line" style="animation:tIn 900ms cubic-bezier(.2,.8,.2,1) 150ms both"><b></b>Grok Voice 3.0 · Fail-Closed · DACH</div>
-    <h1><span style="animation-delay:300ms">Der KI-</span><span class="grad" style="animation-delay:450ms">Sprachassistent</span><span style="animation-delay:600ms">für 8 Branchen.</span></h1>
-    <p class="lead" style="animation:tIn 1000ms cubic-bezier(.2,.8,.2,1) 800ms both">Aufgebaut auf Grok Voice 3.0 als eigenständiges Angebot. Striktes Fail-Closed-Sicherheitsmodell, transparente KI-Kennzeichnung, kontrollierte Freigabe der Werkzeuge und sofortige Übergabe an Ihr Team bei kritischen Anliegen.</p>
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:20px;margin-top:44px;animation:tIn 1000ms cubic-bezier(.2,.8,.2,1) 950ms both">
-      <a class="btn" href="onboarding.html">Jetzt selbst einrichten<i></i></a>
-      <a class="ul" href="anleitung.html">Klickanleitung ansehen</a>
-      <a class="ul" href="#stimmen">Stimmen anhören</a>
+    <div class="eyebrow line" style="animation:tIn 900ms cubic-bezier(.2,.8,.2,1) 150ms both"><b></b>SYNC Voice · KI-Telefonassistent für Unternehmen</div>
+    <h1 class="h1-hero"><span style="animation-delay:300ms">Kein verpasster Anruf mehr –</span><span class="grad" style="animation-delay:450ms">Ihr KI-Telefonassistent</span><span style="animation-delay:600ms">für Ihre Branche</span></h1>
+    <p class="lead" style="animation:tIn 1000ms cubic-bezier(.2,.8,.2,1) 800ms both">Nimmt Anfragen an, erfasst das Anliegen, bucht Termine, wo Sie es freigeben, und übergibt Dringendes sofort an Ihr Team.</p>
+    <p class="branchen" style="animation:tIn 1000ms cubic-bezier(.2,.8,.2,1) 880ms both">Für Handwerk, Metzgerei, KFZ, Gastronomie, Pizza-Service, Hausverwaltung, Kanzlei, Praxis und Steuerberatung.</p>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:36px;animation:tIn 1000ms cubic-bezier(.2,.8,.2,1) 950ms both">
+      <a class="btn" href="#demos">▶ Demo für Ihre Branche anhören<i></i></a>
+      <a class="btn2" href="onboarding.html">Jetzt selbst einrichten</a>
     </div>
+    <p style="margin:20px 0 0;animation:tIn 1000ms cubic-bezier(.2,.8,.2,1) 1000ms both"><a class="ul" href="anleitung.html">Klickanleitung ansehen</a></p>
+    <ul class="trust" aria-label="Grundsätze" style="animation:tIn 1000ms cubic-bezier(.2,.8,.2,1) 1050ms both">
+      <li class="badge">Gibt sich als KI zu erkennen</li>
+      <li class="badge">Keine Aufzeichnung ohne Freigabe</li>
+      <li class="badge">Keine Zusagen ohne Freigabe</li>
+      <li class="badge">Sofortige Übergabe an Ihr Team</li>
+    </ul>
     <p class="note" style="animation:tIn 1000ms cubic-bezier(.2,.8,.2,1) 1050ms both">Self-Service in wenigen Schritten · Kalender: Google oder Outlook · Individuelles Angebot optional</p>
   </div>
   <div style="position:relative;min-width:0;width:100%;max-width:620px;justify-self:center;display:flex;flex-direction:column;gap:28px;animation:tIn 1200ms cubic-bezier(.2,.8,.2,1) 500ms both">
@@ -138,6 +173,22 @@ a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3p
       <button class="rb" id="next" aria-label="Weiter"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
     </div>
   </div>
+</section>
+
+<section class="sec" id="demos">
+  <div class="eyebrow">Sprachdemos</div>
+  <h2 class="h2">So klingt ein Anruf in Ihrer Branche</h2>
+  <p class="p">Kurze Beispiele, wie Ihr Telefonassistent am Telefon klingt – ohne Anmeldung, einfach abspielen.</p>
+  <div class="vd-grid">
+    <div class="vd-card"><button type="button" class="vd-btn" aria-pressed="false" data-src="audio/handwerk.mp3?v=grok1" aria-label="Handwerk abspielen">▶</button><div class="vd-txt"><strong>Handwerk</strong><span>Malerbetrieb · Grok-Stimme castor</span><div class="vd-bar"><i></i></div></div></div>
+    <div class="vd-card"><button type="button" class="vd-btn" aria-pressed="false" data-src="audio/gastronomie.mp3?v=grok1" aria-label="Gastronomie &amp; Bäckerei abspielen">▶</button><div class="vd-txt"><strong>Gastronomie &amp; Bäckerei</strong><span>Vorbestellung · Grok-Stimme ursa</span><div class="vd-bar"><i></i></div></div></div>
+    <div class="vd-card"><button type="button" class="vd-btn" aria-pressed="false" data-src="audio/kfz.mp3?v=grok1" aria-label="KFZ-Werkstatt abspielen">▶</button><div class="vd-txt"><strong>KFZ-Werkstatt</strong><span>Terminannahme · Grok-Stimme atlas</span><div class="vd-bar"><i></i></div></div></div>
+    <div class="vd-card"><button type="button" class="vd-btn" aria-pressed="false" data-src="audio/metzgerei.mp3?v=grok1" aria-label="Metzgerei abspielen">▶</button><div class="vd-txt"><strong>Metzgerei</strong><span>Kurze Ladenbegrüßung · Grok-Stimme sal</span><div class="vd-bar"><i></i></div></div></div>
+    <div class="vd-card"><button type="button" class="vd-btn" aria-pressed="false" data-src="audio/hausverwaltung.mp3?v=grok1" aria-label="Hausverwaltung abspielen">▶</button><div class="vd-txt"><strong>Hausverwaltung</strong><span>Schadensmeldung · Grok-Stimme rigel</span><div class="vd-bar"><i></i></div></div></div>
+    <div class="vd-card"><button type="button" class="vd-btn" aria-pressed="false" data-src="audio/praxis.mp3?v=grok1" aria-label="Arztpraxis abspielen">▶</button><div class="vd-txt"><strong>Arztpraxis (Elevated)</strong><span>Terminassistenz · Grok-Stimme aurora, ohne med. Auskunft</span><div class="vd-bar"><i></i></div></div></div>
+  </div>
+  <p class="note">Beispielaufnahmen mit Grok Voice (xAI Grok TTS). Ihre eigene Stimme wählen Sie im Onboarding aus allen 28 Grok-Stimmen. Betriebsnamen sind fiktiv. Die Beispiele sind illustrativ.</p>
+
 </section>
 
 <section class="sec">
@@ -158,19 +209,6 @@ a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3p
 </section>
 
 <section class="sec" id="stimmen">
-  <div class="eyebrow">Sprachdemos</div>
-  <h2 class="h2">Stimmen anhören.</h2>
-  <p class="p">Kurze Beispiele, wie Ihr Telefonassistent am Telefon klingt – ohne Anmeldung, einfach abspielen.</p>
-  <div class="vd-grid">
-    <div class="vd-card"><button class="vd-btn" data-src="audio/handwerk.mp3?v=grok1" aria-label="Handwerk abspielen">▶</button><div class="vd-txt"><strong>Handwerk</strong><span>Malerbetrieb · Grok-Stimme castor</span><div class="vd-bar"><i></i></div></div></div>
-    <div class="vd-card"><button class="vd-btn" data-src="audio/gastronomie.mp3?v=grok1" aria-label="Gastronomie &amp; Bäckerei abspielen">▶</button><div class="vd-txt"><strong>Gastronomie &amp; Bäckerei</strong><span>Vorbestellung · Grok-Stimme ursa</span><div class="vd-bar"><i></i></div></div></div>
-    <div class="vd-card"><button class="vd-btn" data-src="audio/kfz.mp3?v=grok1" aria-label="KFZ-Werkstatt abspielen">▶</button><div class="vd-txt"><strong>KFZ-Werkstatt</strong><span>Terminannahme · Grok-Stimme atlas</span><div class="vd-bar"><i></i></div></div></div>
-    <div class="vd-card"><button class="vd-btn" data-src="audio/metzgerei.mp3?v=grok1" aria-label="Metzgerei abspielen">▶</button><div class="vd-txt"><strong>Metzgerei</strong><span>Kurze Ladenbegrüßung · Grok-Stimme sal</span><div class="vd-bar"><i></i></div></div></div>
-    <div class="vd-card"><button class="vd-btn" data-src="audio/hausverwaltung.mp3?v=grok1" aria-label="Hausverwaltung abspielen">▶</button><div class="vd-txt"><strong>Hausverwaltung</strong><span>Schadensmeldung · Grok-Stimme rigel</span><div class="vd-bar"><i></i></div></div></div>
-    <div class="vd-card"><button class="vd-btn" data-src="audio/praxis.mp3?v=grok1" aria-label="Arztpraxis abspielen">▶</button><div class="vd-txt"><strong>Arztpraxis (Elevated)</strong><span>Terminassistenz · Grok-Stimme aurora, ohne med. Auskunft</span><div class="vd-bar"><i></i></div></div></div>
-  </div>
-  <p class="note">Beispielaufnahmen mit Grok Voice (xAI Grok TTS). Ihre eigene Stimme wählen Sie im Onboarding aus allen 28 Grok-Stimmen. Betriebsnamen sind fiktiv. Die Beispiele sind illustrativ.</p>
-
   <div class="gv-wrap">
     <div class="eyebrow">Grok Voice · 28 Stimmen</div>
     <h3 class="gv-h">Ihre Stimme wählen Sie selbst.</h3>
@@ -201,6 +239,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3p
       <div class="eyebrow">Fail-Closed</div>
       <h2 class="h2">Sicherheit als Standard: Fail-Closed.</h2>
       <p class="p" style="max-width:40ch">Sicherheit zuerst, klare Grenzen: Wir geben keine pauschalen Compliance-Garantien ab und erteilen keine Rechtsberatung, sondern setzen technische Leitplanken vor jede Aktivierung.</p>
+      <p class="p" style="max-width:40ch">Aufgebaut auf Grok Voice 3.0 als eigenständiges Angebot. Striktes Fail-Closed-Sicherheitsmodell, transparente KI-Kennzeichnung, kontrollierte Freigabe der Werkzeuge und sofortige Übergabe an Ihr Team bei kritischen Anliegen.</p>
     </div>
     <div>
       <div class="rule"><div class="n">01</div><div><div class="t">Validierungs-Zwang</div><p>Ohne gültige Agent-ID, Vorlagen-Zuordnung und aktive KI-Offenlegung bleibt der Agent im Status „Entwurf“ oder „pausiert“.</p></div></div>
@@ -212,25 +251,52 @@ a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3p
 </section>
 
 <section class="sec" id="pakete">
-  <div class="eyebrow">Pakete · Stand 24.10.2026</div>
+  <div class="eyebrow">Pakete · Stand 30.11.2026</div>
   <h2 class="h2">Transparente Pakete.</h2>
   <p class="p">Alle Preise monatlich, Endpreise. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung). Keine versteckten Einrichtungsgebühren.</p>
   <div class="plans">
     <div class="plan"><div class="hd">Starter</div><p class="for">Ideal für Metzgereien &amp; Web-Anfragen</p>
       <div><div style="display:flex;align-items:baseline;gap:8px"><span class="price">89 €</span><span class="for">/ Monat</span></div><div class="gross">Endpreis · keine USt. (§ 19 UStG)</div></div>
-      <div class="rows"><div><span>Agenten</span><span>1 Agent</span></div><div><span>Kanäle</span><span>Web</span></div><div><span>Inklusivminuten</span><span>500 Min. / Monat</span></div><div><span>Weitere Minute</span><span>0,18 €</span></div><div><span>Datenschutzstufe</span><span>Standard</span></div></div>
+      <div class="rows"><div><span>Agenten</span><span>1 Agent</span></div><div><span>Kanäle</span><span>Web</span></div><div><span>Inklusivminuten</span><span>300 Min. / Monat</span></div><div><span>Datenschutzstufe</span><span>Standard</span></div></div>
       <a class="pbtn" href="onboarding.html">Selbst einrichten</a></div>
     <div class="plan dark"><div class="hd">Professional <span class="badge">Empfohlen für Handwerk</span></div><p class="for">Für Handwerksbetriebe mit Telefonaufkommen</p>
       <div><div style="display:flex;align-items:baseline;gap:8px"><span class="price">199 €</span><span class="for">/ Monat</span></div><div class="gross">Endpreis · keine USt. (§ 19 UStG)</div></div>
-      <div class="rows"><div><span>Agenten</span><span>1 Agent</span></div><div><span>Kanäle</span><span>Web + Telefonie-Option</span></div><div><span>Inklusivminuten</span><span>1.500 Min. / Monat</span></div><div><span>Weitere Minute</span><span>0,15 €</span></div><div><span>Datenschutzstufe</span><span>Standard</span></div></div>
+      <div class="rows"><div><span>Agenten</span><span>1 Agent</span></div><div><span>Kanäle</span><span>Web + Telefonie-Option</span></div><div><span>Inklusivminuten</span><span>1.000 Min. / Monat</span></div><div><span>Datenschutzstufe</span><span>Standard</span></div></div>
       <a class="pbtn" href="onboarding.html">Selbst einrichten</a></div>
     <div class="plan"><div class="hd">Kanzlei / Praxis</div><p class="for">Für Rechtsanwaltskanzleien, Arzt- &amp; Zahnarztpraxen und Steuerberatung (erhöhte Datenschutzstufe)</p>
       <div><div style="display:flex;align-items:baseline;gap:8px"><span class="price">349 €</span><span class="for">/ Monat</span></div><div class="gross">Endpreis · keine USt. (§ 19 UStG)</div></div>
-      <div class="rows"><div><span>Agenten</span><span>1 Agent</span></div><div><span>Kanäle</span><span>Web + Telefonie-Option</span></div><div><span>Inklusivminuten</span><span>1.200 Min. / Monat</span></div><div><span>Weitere Minute</span><span>0,18 €</span></div><div><span>Datenschutzprüfung</span><span>inklusive (erhöhte Stufe)</span></div></div>
+      <div class="rows"><div><span>Agenten</span><span>1 Agent</span></div><div><span>Kanäle</span><span>Web + Telefonie-Option</span></div><div><span>Inklusivminuten</span><span>1.200 Min. / Monat</span></div><div><span>Datenschutzprüfung</span><span>inklusive (erhöhte Stufe)</span></div></div>
       <a class="pbtn" href="onboarding.html">Selbst einrichten</a></div>
   </div>
   <p class="note">Lieber mit persönlichem Angebot? Optional im Onboarding anfragbar. Unterlagen: <a class="ul" href="produktmappe.html">Produktmappe</a> · <a class="ul" href="vertical-voice-agent-pitch-deck.pptx">Pitch-Deck</a> · <a class="ul" href="anleitung.html">Klickanleitung</a> · <a class="ul" href="telefonie.html">Telefonie anbinden</a></p>
 </section>
+
+<section class="sec" id="service">
+  <div class="eyebrow">Persönlicher Service</div>
+  <h2 class="h2">Lieber einrichten lassen?</h2>
+  <p class="p">Unser Onboarding-Service richtet Ihren Telefonassistenten gemeinsam mit Ihnen ein. Schreiben Sie uns einfach per WhatsApp. Umfang und Konditionen besprechen wir vorab mit Ihnen.</p>
+  <p class="p">Fragen Sie auch nach unserer Webseiten-Erstellung: individuelle Webseiten, Homepages und Landingpages.</p>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:32px">
+    <a class="btn" href="https://wa.me/4917640132161" target="_blank" rel="noopener noreferrer">WhatsApp: 0176 40132161<i></i></a>
+  </div>
+  <p class="note">Beim Kontakt über WhatsApp verarbeitet WhatsApp (Meta) Ihre Nachricht nach eigenen Bedingungen. Alternativ erreichen Sie uns unter <a class="ul" href="mailto:realsyncdynamics@gmail.com">realsyncdynamics@gmail.com</a>.</p>
+</section>
+
+<section class="sec" id="faq">
+  <div class="eyebrow">Häufige Fragen</div>
+  <h2 class="h2">Fragen und Antworten.</h2>
+  <div class="faq">
+    <details><summary>Wie richte ich den Assistenten ein?</summary><p>Selbst, im Self-Service in wenigen Schritten über die <a class="ul" href="onboarding.html">Einrichtung</a>. Dort wählen Sie auch Ihre Stimme aus den 28 Grok-Stimmen. Die <a class="ul" href="anleitung.html">Klickanleitung</a> zeigt jeden Schritt. Ein persönliches Angebot ist optional im Onboarding anfragbar. Lieber einrichten lassen? Unser <a class="ul" href="#service">Onboarding-Service</a> hilft per WhatsApp.</p></details>
+    <details><summary>Kann der Assistent ans Telefon?</summary><p>Die Telefonie-Option gibt es in den Paketen Professional und Kanzlei / Praxis. Der Telefonie-Kanal ist bis zu Ihrer ausdrücklichen Freigabe gesperrt; ohne Freigabe sind ausschließlich Web-Demos möglich. <a class="ul" href="telefonie.html">Telefonie anbinden – was Sie brauchen</a></p></details>
+    <details><summary>Bucht er Termine selbst?</summary><p>Nur dort, wo Sie es freigeben. Vor jeder Buchung prüft er Öffnungszeiten, Feiertage, Betriebsferien und Ihren Google- oder Outlook-Kalender. Ohne Buchungsfreigabe (z.&nbsp;B. Metzgerei) erstellt er ein Rückruf-Ticket mit Name, Nummer und Anliegen.</p></details>
+    <details><summary>Werden Gespräche aufgezeichnet?</summary><p>Standardmäßig nicht. Audio oder Transkripte werden nur mit Ihrer ausdrücklichen Freigabe und einer festgelegten Aufbewahrungsfrist gespeichert.</p></details>
+    <details><summary>Was passiert bei dringenden Anliegen?</summary><p>Branchen-Trigger wie Gasgeruch, Unfall, Fristsache, Atemnot oder schwere Allergien führen direkt zu Ihrem Team.</p></details>
+    <details><summary>Was gilt für Kanzlei, Praxis und Steuerberatung?</summary><p>Für Berufsgeheimnisträger ist eine dokumentierte Datenschutzprüfung zwingende technische Voraussetzung; im Paket Kanzlei / Praxis ist sie inklusive. Der Assistent erteilt keine Rechts-, Steuer- oder medizinische Beratung und prüft keine Fristen.</p></details>
+    <details><summary>Gibt es versteckte Gebühren?</summary><p>Es gibt keine versteckten Einrichtungsgebühren. Alle Preise sind monatliche Endpreise; gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Details unter <a class="ul" href="#pakete">Pakete</a>.</p></details>
+  </div>
+</section>
+
+</main>
 
 <footer class="sec" style="padding-bottom:64px">
   <div style="height:1px;background:#DFE4ED"></div>
@@ -242,24 +308,30 @@ a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3p
 </footer>
 </div>
 
+<nav class="sticky-cta off" id="stickyCta" aria-label="Schnellzugriff">
+  <a class="btn" href="#demos">▶ Demo anhören</a>
+  <a class="btn2" href="onboarding.html">Selbst einrichten</a>
+</nav>
+
 <script>
 (function(){
 var ICON={trades:'M15 12l-8.5 8.5a2.12 2.12 0 0 1-3-3L12 9M17.64 15 22 10.64M20.91 11.7l-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91',butcher:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12M9.5 9.5v5M14.5 9.5v5',auto_repair:'M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2M7 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0M15 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0',gastronomy:'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7',property_management:'M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18ZM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4',law_office:'m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2',medical_practice:'M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1M8 15a6 6 0 0 0 12 0v-3M20 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',tax_advisory:'M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01'};
-var B=[['trades','Handwerk','standard','Terminannahme, Rückruf-Ticket, Notdienst-Handoff'],['butcher','Metzgerei','standard','Vorbestellung als Ticket — keine Kalenderbuchung'],['auto_repair','KFZ-Werkstatt','standard','Werkstatttermin, Statusauskunft, Hol- & Bringservice'],['gastronomy','Gastronomie & Bäckerei','standard','Vorbestellung, Reservierung, Allergie-Handoff'],['property_management','Hausverwaltung','standard','Schadensmeldung, Terminkoordination, Gasgeruch-Handoff'],['law_office','Rechtsanwaltskanzlei','elevated','Erstkontakt, Fristsachen sofort an Kanzlei'],['medical_practice','Arzt- & Zahnarztpraxis','elevated','Terminassistenz — ohne medizinische Auskunft'],['tax_advisory','Steuerberatung','elevated','Unterlagen-Erinnerung, Terminkoordination, Fristen-Handoff']];
+var B=[['trades','Handwerk','standard','Terminannahme, Rückruf-Ticket, Notdienst-Handoff'],['butcher','Metzgerei','standard','Vorbestellung als Ticket — keine Kalenderbuchung'],['auto_repair','KFZ-Werkstatt','standard','Werkstatttermin, Statusauskunft, Hol- & Bringservice'],['gastronomy','Gastronomie, Bäckerei & Pizza-Service','standard','Vorbestellung, Reservierung, Allergie-Handoff'],['property_management','Hausverwaltung','standard','Schadensmeldung, Terminkoordination, Gasgeruch-Handoff'],['law_office','Rechtsanwaltskanzlei','elevated','Erstkontakt, Fristsachen sofort an Kanzlei'],['medical_practice','Arzt- & Zahnarztpraxis','elevated','Terminassistenz — ohne medizinische Auskunft'],['tax_advisory','Steuerberatung','elevated','Unterlagen-Erinnerung, Terminkoordination, Fristen-Handoff']];
 function esc(s){return s.replace(/&/g,'&amp;')}
 var hov=0,st0,ring=document.getElementById('ring'),grid=document.getElementById('bgrid'),active=0,auto=true,tiles=[];
 B.forEach(function(b,i){
-  var t=document.createElement('button');t.className='tile';t.setAttribute('aria-label',b[1]);
+  var t=document.createElement('button');t.className='tile';t.type='button';
   t.style.transform='rotateY('+i*45+'deg) translateZ(250px)';
   t.innerHTML='<span class="back"></span><span class="face"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+ICON[b[0]]+'"/></svg><span class="nm">'+esc(b[1])+'</span><span class="tr">'+b[2]+'</span></span>';
   t.onclick=function(){active=i;auto=false;render()};ring.appendChild(t);tiles.push(t);
-  var c=document.createElement('div');c.innerHTML='<div class="k"><span>'+b[0]+'</span><span style="color:'+(b[2]=='elevated'?'#0A1020':'#8A95AC')+'">'+b[2]+'</span></div><div class="n">'+esc(b[1])+'</div><div class="h">'+esc(b[3])+'</div>';grid.appendChild(c);
+  var c=document.createElement('div');c.innerHTML='<div class="k"><span>'+b[0]+'</span><span style="color:'+(b[2]=='elevated'?'#0A1020':'#5F6B85')+'">'+b[2]+'</span></div><div class="n">'+esc(b[1])+'</div><div class="h">'+esc(b[3])+'</div>';grid.appendChild(c);
 });
 function render(){
   var st=ring.parentNode,sc=Math.max(.55,Math.min(1,st.clientWidth*0.0016));
   ring.style.transform='scale('+sc+') rotateX(-6deg) rotateY('+(-active*45)+'deg)';
   tiles.forEach(function(t,i){var d=Math.min(Math.abs(i-active),8-Math.abs(i-active)),on=i===active,f=t.querySelector('.face');
     t.style.opacity=d===0?1:d===1?.85:.45;
+    t.style.pointerEvents=d>1?'none':'';t.tabIndex=d>1?-1:0;
     f.style.background=on?'linear-gradient(160deg,#1F2A44 0%,#0A1020 100%)':'linear-gradient(145deg,#F7F9FC 0%,#E3E8F0 35%,#C7CFDE 70%,#9AA5BC 100%)';
     f.style.color=on?'#F2F5FA':'#0A1020';
     f.style.boxShadow='inset 0 1px 0 #fff,inset 0 -2px 0 rgba(10,16,32,.18),0 0 0 1px rgba(10,16,32,.06),'+(on?'0 24px 48px rgba(10,16,32,.28)':'0 8px 24px rgba(10,16,32,.08)');});
@@ -269,10 +341,16 @@ document.getElementById('prev').onclick=function(){active=(active+7)%8;auto=fals
 document.getElementById('next').onclick=function(){active=(active+1)%8;auto=false;render()};
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)auto=false;
 st0=ring.parentNode;st0.addEventListener('mouseenter',function(){hov=1});st0.addEventListener('mouseleave',function(){hov=0});
+var ctl=st0.parentNode;ctl.addEventListener('focusin',function(){auto=false});
 setInterval(function(){if(auto&&!hov&&!document.hidden){active=(active+1)%8;render()}},3200);
 window.addEventListener('resize',render);render();
 })();
-(function(){var a=new Audio(),cur=null;a.preload="none";function reset(){if(cur){cur.textContent="▶";cur.classList.remove("on");cur.parentNode.querySelector(".vd-bar i").style.width="0"}}document.querySelectorAll(".vd-btn").forEach(function(b){b.addEventListener("click",function(){if(cur===b&&!a.paused){a.pause();b.textContent="▶";b.classList.remove("on");return}if(cur!==b){reset();a.src=b.dataset.src;cur=b}a.play();b.textContent="❚❚";b.classList.add("on")})});a.addEventListener("timeupdate",function(){if(cur&&a.duration)cur.parentNode.querySelector(".vd-bar i").style.width=(a.currentTime/a.duration*100)+"%"});a.addEventListener("ended",function(){reset();cur=null})})();
+(function(){var a=new Audio(),cur=null;a.preload="none";function reset(){if(cur){cur.textContent="▶";cur.classList.remove("on");cur.setAttribute("aria-pressed","false");cur.parentNode.querySelector(".vd-bar i").style.width="0"}}document.querySelectorAll(".vd-btn").forEach(function(b){b.addEventListener("click",function(){if(cur===b&&!a.paused){a.pause();b.textContent="▶";b.classList.remove("on");b.setAttribute("aria-pressed","false");return}if(cur!==b){reset();a.src=b.dataset.src;cur=b}a.play();b.textContent="❚❚";b.classList.add("on");b.setAttribute("aria-pressed","true")})});a.addEventListener("timeupdate",function(){if(cur&&a.duration)cur.parentNode.querySelector(".vd-bar i").style.width=(a.currentTime/a.duration*100)+"%"});a.addEventListener("ended",function(){reset();cur=null})})();
+(function(){var bar=document.getElementById('stickyCta');if(!bar||!('IntersectionObserver' in window)){if(bar)bar.classList.remove('off');return}
+var hero=document.querySelector('.hero'),foot=document.querySelector('footer'),hv=true,fv=false;
+function upd(){bar.classList.toggle('off',hv||fv)}
+new IntersectionObserver(function(e){hv=e[0].isIntersecting;upd()}).observe(hero);
+new IntersectionObserver(function(e){fv=e[0].isIntersecting;upd()}).observe(foot);})();
 </script>
 <script src="chatbot.js"></script>
 </body>

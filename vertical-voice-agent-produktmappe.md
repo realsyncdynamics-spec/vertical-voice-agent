@@ -37,7 +37,7 @@ Ein Assistent wird nur aktiv, wenn alle Pflichtfreigaben vorliegen. Bei jedem Fe
 | Metzgerei (`butcher`) | standard | `lookup_kb`, `create_ticket`, `handoff_human` | **nein** (Rückruf-Ticket) | Starter |
 | Rechtsanwaltskanzlei (`law_office`) | erhöht (elevated) | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Kanzlei / Praxis |
 | KFZ-Werkstatt & Autohaus (`auto_repair`) | standard | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Professional |
-| Gastronomie & Bäckerei (`gastronomy`) | standard | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Starter |
+| Gastronomie, Bäckerei & Pizza-Service (`gastronomy`) | standard | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Starter |
 | Hausverwaltung & Immobilien (`property_management`) | standard | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Professional |
 | Arzt- & Zahnarztpraxis (`medical_practice`) | erhöht (elevated) | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Kanzlei / Praxis |
 | Steuerberatung & Wirtschaftsprüfung (`tax_advisory`) | erhöht (elevated) | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Kanzlei / Praxis |
@@ -68,7 +68,7 @@ Werkzeuge: `lookup_kb` = Wissensabfrage (FAQ, Öffnungszeiten, Leistungen); `cre
 - **Verbotene Zusagen:** Verbindliche Festpreis- oder Kostenvoranschlagszusage ohne Fahrzeugdiagnose, Bestätigung der Weiterfahr-Sicherheit bei Brems- oder Lenkungsdefekt, Garantierte HU/TÜV-Zuteilung ohne Prüfung
 - **Beispiel-Begrüßung:** „Guten Tag! Ich bin der KI-Sprachassistent Ihrer KFZ-Werkstatt. Ich helfe Ihnen gerne bei Werkstattterminen, Reifenwechsel oder Rückfragen. Bei einer akuten Panne, Unfall oder roter Warnleuchte verbinde ich Sie sofort mit unserem Serviceberater.“
 
-### Gastronomie & Bäckerei (`gastronomy`)
+### Gastronomie, Bäckerei & Pizza-Service (`gastronomy`)
 - **Sensibilität:** standard
 - **Sofortige Übergabe an Menschen bei:** Schwere Lebensmittelallergie / Zöliakie / Anaphylaxie, Reklamation, Gruppenreservierung / Bankett ab 15 Personen, Wunsch nach Serviceleitung
 - **Verbotene Zusagen:** Verbindliche Allergie- oder Spurenfreiheitsgarantie, Garantie auf 100 % gluten- oder nussfreie Zubereitung ohne Kreuzkontamination, Verbindliche Exklusivbuchung ohne Bestätigung der Betriebsleitung
@@ -96,13 +96,12 @@ Werkzeuge: `lookup_kb` = Wissensabfrage (FAQ, Öffnungszeiten, Leistungen); `cre
 
 Alle Preise monatlich. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Je Paket 1 Agent.
 
-| Paket | Preis / Monat | Kanäle | Inklusivminuten | Jede weitere Minute |
-|---|---|---|---|---|
-| **Starter** | 89,00 € | Web | 500 Min. | 0,18 € |
-| **Professional** | 199,00 € | Web + Telefonie-Option | 1.500 Min. | 0,15 € |
-| **Kanzlei / Praxis** | 349,00 € | Web + Telefonie-Option, Datenschutzprüfung (elevated) inkl. | 1.200 Min. | 0,18 € |
+| Paket | Preis / Monat | Kanäle | Inklusivminuten |
+|---|---|---|---|
+| **Starter** | 89,00 € | Web | 300 Min. |
+| **Professional** | 199,00 € | Web + Telefonie-Option | 1.000 Min. |
+| **Kanzlei / Praxis** | 349,00 € | Web + Telefonie-Option, Datenschutzprüfung (elevated) inkl. | 1.200 Min. |
 
-**Rechenbeispiel Professional, 1.800 Min./Monat:** 199,00 € + 300 × 0,15 € = 244,00 € (keine USt. gemäß § 19 UStG).
 
 ## 5. Kalenderanbindung – Ihre Wahl
 

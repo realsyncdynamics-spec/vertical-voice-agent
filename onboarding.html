@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+  <meta name="vva-import-url" content="">
+  <meta name="vva-voice-url" content="">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Automatisiertes Branchen-Onboarding – Vertical Voice Agent</title>
@@ -251,7 +253,7 @@
               <span>auto_repair · Standard</span>
             </button>
             <button type="button" class="branch-btn" id="btn-gastronomy" onclick="setBranch('gastronomy')">
-              <strong>Gastronomie & Bäckerei</strong>
+              <strong>Gastronomie, Bäckerei & Pizza-Service</strong>
               <span>gastronomy · Standard</span>
             </button>
             <button type="button" class="branch-btn" id="btn-property_management" onclick="setBranch('property_management')">
@@ -274,6 +276,42 @@
           <div id="branch-specific-hint" style="font-size: 0.85rem; color: var(--text-muted);"></div>
         </div>
 
+        <!-- SCHNELLSTART: Domain-Import (nur sichtbar, wenn eine Import-Adresse konfiguriert ist) -->
+        <div class="card" id="import-card" hidden>
+          <div class="step-title"><span class="step-num">⚡</span> Schnellstart: Daten von Ihrer Webseite übernehmen (optional)</div>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin:0 0 12px">Geben Sie Ihre Domain ein. Wir lesen wenige öffentliche Seiten (Startseite, Kontakt, Impressum, Leistungen) und schlagen Ihnen Betriebsname, Öffnungszeiten und häufige Fragen vor. Sie prüfen jede Angabe und übernehmen nur, was stimmt.</p>
+          <div class="form-group">
+            <label for="imp-domain">Ihre Domain</label>
+            <input type="text" id="imp-domain" inputmode="url" autocomplete="url" placeholder="z. B. pizzeria-beispiel.de" maxlength="253" />
+          </div>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.86rem;margin-bottom:12px">
+            <input type="checkbox" id="imp-consent" />
+            <span>Ich bin berechtigt, für diesen Betrieb zu handeln. Ich willige ein, dass öffentliche Seiten dieser Domain abgerufen und von einer KI (xAI, Verarbeitung in den USA) ausgewertet werden. Gespeichert wird dabei nichts.</span>
+          </label>
+          <button type="button" class="btn btn-primary" id="imp-go">Daten abrufen</button>
+          <div id="imp-status" role="status" aria-live="polite" style="margin-top:10px;font-size:0.9rem"></div>
+          <div id="imp-review" hidden style="margin-top:14px">
+            <div style="font-weight:600;margin-bottom:8px">Vorschlag prüfen – nur angehakte Angaben werden übernommen</div>
+            <div id="imp-fields"></div>
+            <div id="imp-info" style="margin-top:10px;font-size:0.85rem;color:var(--text-muted)"></div>
+            <button type="button" class="btn btn-primary" id="imp-apply" style="margin-top:12px">Ausgewählte Angaben übernehmen</button>
+          </div>
+        </div>
+
+        <!-- SPRACH-ONBOARDING (Stufe 2, nur sichtbar, wenn eine Sprach-Adresse konfiguriert ist) -->
+        <div class="card" id="voice-card" hidden>
+          <div class="step-title"><span class="step-num">🎙</span> Onboarding per Sprache (optional, Beta)</div>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin:0 0 12px">Ein KI-Assistent fragt Sie nach Betriebsname, Branche, Paket und Öffnungszeiten und trägt bestätigte Angaben in das Formular ein. Abgeschickt wird nichts: Sie prüfen alles selbst. Eine Sitzung dauert höchstens 10 Minuten.</p>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.86rem;margin-bottom:12px">
+            <input type="checkbox" id="voice-consent" />
+            <span>Ich willige ein, dass mein Mikrofon-Audio während der Sitzung über RealSync an xAI (Verarbeitung in den USA) übertragen und dort ausgewertet wird. RealSync speichert keine Aufnahmen.</span>
+          </label>
+          <button type="button" class="btn btn-primary" id="voice-toggle" aria-pressed="false">Sprach-Assistent starten</button>
+          <span id="voice-timer" style="margin-left:10px;font-size:0.85rem;color:var(--text-muted)" aria-hidden="true"></span>
+          <div id="voice-status" role="status" aria-live="polite" style="margin-top:10px;font-size:0.9rem"></div>
+          <ul id="voice-log" style="margin:10px 0 0;padding-left:18px;font-size:0.85rem"></ul>
+        </div>
+
         <!-- STEP 2 -->
         <div class="card">
           <div class="step-title"><span class="step-num">2</span> Betriebsdaten & Paket zuordnen</div>
@@ -292,9 +330,9 @@
           <div class="form-group">
             <label for="ob-pkg">Paket (Stand 24.10.2026, keine USt. gemäß § 19 UStG)</label>
             <select id="ob-pkg" onchange="runOnboardingPipeline()">
-              <option value="starter">Starter – 89,00 €/Monat (Web-only, 500 Min. inkl., +0,18 €/Min.)</option>
-              <option value="professional" selected>Professional – 199,00 €/Monat (Web + Telefonie, 1.500 Min. inkl., +0,15 €/Min.)</option>
-              <option value="kanzlei">Kanzlei – 349,00 €/Monat (Elevated Privacy, Web + Telefonie, 1.200 Min. inkl., +0,18 €/Min.)</option>
+              <option value="starter">Starter – 89,00 €/Monat (Web-only, 300 Min. inkl.)</option>
+              <option value="professional" selected>Professional – 199,00 €/Monat (Web + Telefonie, 1.000 Min. inkl.)</option>
+              <option value="kanzlei">Kanzlei – 349,00 €/Monat (Elevated Privacy, Web + Telefonie, 1.200 Min. inkl.)</option>
             </select>
           </div>
           <div class="form-group">
@@ -567,7 +605,7 @@
         ]
       },
       gastronomy: {
-        label: "Gastronomie & Bäckerei",
+        label: "Gastronomie, Bäckerei & Pizza-Service",
         sensitivity: "standard",
         defaultPkg: "starter",
         defaultChannel: "web",
@@ -645,9 +683,9 @@
     };
 
     const PKG_PRICES = {
-      starter: { name: "Starter", net: 89, min: 500, over: 0.18 },
-      professional: { name: "Professional", net: 199, min: 1500, over: 0.15 },
-      kanzlei: { name: "Kanzlei", net: 349, min: 1200, over: 0.18 }
+      starter: { name: "Starter", net: 89, min: 300, over: null },
+      professional: { name: "Professional", net: 199, min: 1000, over: null },
+      kanzlei: { name: "Kanzlei", net: 349, min: 1200, over: null }
     };
 
     let currentBranch = "trades";
@@ -673,12 +711,21 @@
       document.getElementById("vp-selected").innerHTML = sel ? `Gewählt: <b>${sel.name}</b> (<code>${sel.voice_id}</code>) – ${sel.beschreibung}` : "";
     }
     function pickVoice(id) { document.getElementById("ob-voice").value = id; renderVoicePicker(); runOnboardingPipeline(); }
-    function setBranch(bKey) {
+    // opts.keepValues: nur Branche wechseln, bereits bestätigte Angaben und Freigabe-Häkchen nicht überschreiben
+    // (genutzt vom Sprach-Onboarding).
+    function setBranch(bKey, opts) {
       currentBranch = bKey;
       ["trades", "butcher", "auto_repair", "gastronomy", "property_management", "law_office", "medical_practice", "tax_advisory"].forEach(k => {
         document.getElementById("btn-" + k).classList.toggle("active", k === bKey);
       });
       const tpl = TEMPLATES[bKey];
+      if (opts && opts.keepValues) {
+        document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
+        document.getElementById("branch-specific-hint").textContent = tpl.hint;
+        renderVoicePicker();
+        runOnboardingPipeline();
+        return;
+      }
       document.getElementById("ob-name").value = tpl.defaultName;
       document.getElementById("ob-handoff").value = tpl.defaultHandoff;
       document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
@@ -837,6 +884,7 @@
           recording_approved: recEn ? recApp : false,
           retention_days: recEn ? retDays : null
         },
+        ...(window.VVA_IMPORT && window.VVA_IMPORT.faq.length ? { faq: window.VVA_IMPORT.faq, import_source: window.VVA_IMPORT.source } : {}),
         validation_errors: errors
       };
 
@@ -881,6 +929,315 @@
     setBranch("trades");
   </script>
   <p style="text-align:center;font-size:13px;opacity:.8;padding:24px 16px">Anbieter: Dominik Steiner, RealSync Dynamics &amp; AI · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>
+  <script>
+  // Schnellstart: Domain-Import (Stufe 1). Website-Daten sind unvertraut: Anzeige nur per textContent,
+  // Übernahme nur nach Häkchen des Kunden, keine automatische Aktivierung.
+  (function () {
+    const IMPORT_URL = (document.querySelector('meta[name="vva-import-url"]') || {}).content || "";
+    const card = document.getElementById("import-card");
+    if (!IMPORT_URL || !card) return;
+    card.hidden = false;
+    const ELEVATED = ["law_office", "medical_practice", "tax_advisory"];
+    const DAY_LABEL = { mon: "Mo", tue: "Di", wed: "Mi", thu: "Do", fri: "Fr", sat: "Sa", sun: "So" };
+    const ERR = {
+      CONSENT_REQUIRED: "Bitte bestätigen Sie die Einwilligung.",
+      DOMAIN_INVALID: "Bitte geben Sie eine gültige Domain ein, z. B. ihr-betrieb.de.",
+      DOMAIN_IP_NOT_ALLOWED: "Bitte eine Domain statt einer IP-Adresse eingeben.",
+      DOMAIN_NOT_ALLOWED: "Diese Adresse kann nicht abgerufen werden.",
+      SITE_UNREACHABLE: "Die Webseite war nicht erreichbar oder lieferte keine lesbaren Seiten.",
+      RATE_LIMITED: "Heute wurden schon viele Abrufe gestartet. Bitte morgen erneut versuchen oder Daten von Hand eintragen.",
+      IMPORT_DISABLED: "Der Schnellstart ist gerade nicht verfügbar. Bitte tragen Sie die Daten von Hand ein."
+    };
+    const $ = (id) => document.getElementById(id);
+    const status = $("imp-status");
+    let draft = null, domain = null;
+
+    function setStatus(t, warn) { status.textContent = t; status.style.color = warn ? "#fbbf24" : ""; }
+    function row(id, label, value, checked, disabled) {
+      const wrap = document.createElement("label");
+      wrap.style.cssText = "display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--border)";
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = id; cb.checked = !!checked; cb.disabled = !!disabled;
+      const txt = document.createElement("span");
+      const b = document.createElement("strong"); b.textContent = label + ": ";
+      txt.appendChild(b); txt.appendChild(document.createTextNode(value));
+      wrap.appendChild(cb); wrap.appendChild(txt);
+      return wrap;
+    }
+    function hoursText(h) {
+      return Object.keys(DAY_LABEL).map((d) => {
+        const x = h[d];
+        return DAY_LABEL[d] + " " + (!x ? "?" : x.closed ? "geschlossen" : x.from + "–" + x.to);
+      }).join(" · ");
+    }
+
+    $("imp-go").addEventListener("click", async () => {
+      $("imp-review").hidden = true;
+      if (ELEVATED.includes(currentBranch)) {
+        setStatus("Für Kanzlei, Praxis und Steuerberatung ist der Schnellstart erst nach der Datenschutzprüfung freigeschaltet. Bitte Daten von Hand eintragen.", true);
+        return;
+      }
+      if (!$("imp-consent").checked) { setStatus(ERR.CONSENT_REQUIRED, true); return; }
+      const value = $("imp-domain").value.trim();
+      if (!value) { setStatus(ERR.DOMAIN_INVALID, true); return; }
+      $("imp-go").disabled = true;
+      setStatus("Webseite wird gelesen …");
+      try {
+        const res = await fetch(IMPORT_URL, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ domain: value, consent: true })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) { setStatus(ERR[data.error] || "Der Abruf ist fehlgeschlagen. Bitte Daten von Hand eintragen.", true); return; }
+        if (ELEVATED.includes(currentBranch)) { // Branche während des Abrufs gewechselt
+          setStatus("Für Kanzlei, Praxis und Steuerberatung ist der Schnellstart erst nach der Datenschutzprüfung freigeschaltet. Bitte Daten von Hand eintragen.", true);
+          return;
+        }
+        draft = data.draft; domain = data.domain;
+        renderReview(data);
+      } catch (e) {
+        setStatus("Der Abruf ist fehlgeschlagen. Bitte Daten von Hand eintragen.", true);
+      } finally {
+        $("imp-go").disabled = false;
+      }
+    });
+
+    function renderReview(data) {
+      const box = $("imp-fields"); box.textContent = "";
+      const d = data.draft;
+      let count = 0;
+      if (d.branch_guess && TEMPLATES[d.branch_guess]) {
+        const elev = ELEVATED.includes(d.branch_guess);
+        box.appendChild(row("imp-f-branch", "Branche", TEMPLATES[d.branch_guess].label + (elev ? " (erst nach Datenschutzprüfung)" : ""), !elev && d.branch_guess !== currentBranch, elev));
+        count++;
+      }
+      if (d.business_name) { box.appendChild(row("imp-f-name", "Betriebsname", d.business_name, true)); count++; }
+      if (d.opening_hours) {
+        box.appendChild(row("imp-f-hours", "Öffnungszeiten", hoursText(d.opening_hours) + (d.opening_hours_note ? " – Hinweis: " + d.opening_hours_note : ""), true));
+        count++;
+      }
+      if (d.faq && d.faq.length) {
+        box.appendChild(row("imp-f-faq", "Häufige Fragen (" + d.faq.length + ")", d.faq.map((f) => f.frage + " → " + f.antwort).join(" | "), true));
+        count++;
+      }
+      const info = [];
+      if (d.address) info.push("Adresse: " + d.address);
+      if (d.phone) info.push("Telefon: " + d.phone + " (nicht als Übergabe-Nummer übernommen – dort gehört die direkte Durchwahl Ihres Teams hin)");
+      if (d.email) info.push("E-Mail: " + d.email);
+      if (d.services && d.services.length) info.push("Leistungen: " + d.services.join(", "));
+      info.push("Quelle: " + (data.sources || []).join(", "));
+      $("imp-info").textContent = info.join("\n");
+      $("imp-info").style.whiteSpace = "pre-line";
+      const warn = (data.warnings || []).map((w) => w.replace(/^[A-Z_]+:\s*/, "")).join(" ");
+      setStatus(count ? "Vorschlag geladen. " + warn : "Es wurden keine übernehmbaren Angaben gefunden. " + warn, !count || !!warn);
+      $("imp-apply").hidden = !count;
+      $("imp-review").hidden = false;
+    }
+
+    $("imp-apply").addEventListener("click", () => {
+      if (!draft) return;
+      if (ELEVATED.includes(currentBranch)) {
+        draft = null;
+        $("imp-review").hidden = true;
+        setStatus("Für Kanzlei, Praxis und Steuerberatung ist der Schnellstart erst nach der Datenschutzprüfung freigeschaltet. Bitte Daten von Hand eintragen.", true);
+        return;
+      }
+      const on = (id) => { const el = $(id); return el && el.checked && !el.disabled; };
+      const applied = [];
+      if (on("imp-f-branch")) { setBranch(draft.branch_guess); applied.push("branch"); }
+      if (on("imp-f-name")) { $("ob-name").value = draft.business_name; applied.push("business_name"); }
+      if (on("imp-f-hours")) {
+        Object.keys(DAY_LABEL).forEach((d) => {
+          const x = draft.opening_hours[d];
+          if (!x) return; // unbekannt → bestehenden Wert lassen
+          $("bh-" + d + "-closed").checked = !!x.closed;
+          if (!x.closed) { $("bh-" + d + "-from").value = x.from; $("bh-" + d + "-to").value = x.to; }
+        });
+        applied.push("opening_hours");
+      }
+      window.VVA_IMPORT = {
+        faq: on("imp-f-faq") ? draft.faq.slice(0, 8) : [],
+        source: { domain: domain, imported_at: new Date().toISOString(), fields_accepted: applied.concat(on("imp-f-faq") ? ["faq"] : []) }
+      };
+      runOnboardingPipeline();
+      setStatus("Übernommen: " + (window.VVA_IMPORT.source.fields_accepted.join(", ") || "nichts") + ". Bitte prüfen Sie die Angaben in den folgenden Schritten.");
+      $("imp-review").hidden = true;
+    });
+  })();
+  </script>
+  <script>
+  // Sprach-Onboarding (Stufe 2, Entwurf). Der Assistent darf nur bestätigte Werte in erlaubte Felder
+  // eintragen; alle Werte werden hier noch einmal geprüft. Kein Absenden, keine Freischaltung.
+  (function () {
+    const VOICE_URL = (document.querySelector('meta[name="vva-voice-url"]') || {}).content || "";
+    const card = document.getElementById("voice-card");
+    if (!VOICE_URL || !card) return;
+    card.hidden = false;
+    const $ = (id) => document.getElementById(id);
+    const MAX_SECONDS = 600;
+    const ELEVATED = ["law_office", "medical_practice", "tax_advisory"];
+    const BRANCHES = ["trades", "butcher", "auto_repair", "gastronomy", "property_management"];
+    const LOCKED_MSG = "Für Kanzlei, Praxis und Steuerberatung (auch das Kanzlei-Paket) ist das Sprach-Onboarding erst nach der Datenschutzprüfung freigeschaltet.";
+    const locked = () => ELEVATED.includes(currentBranch) || document.getElementById("ob-pkg").value === "kanzlei";
+    const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const DAY_LABEL = { mon: "Mo", tue: "Di", wed: "Mi", thu: "Do", fri: "Fr", sat: "Sa", sun: "So" };
+    const FIELDS = {
+      business_name: { el: "ob-name", label: "Betriebsname", max: 120 },
+      handoff_target: { el: "ob-handoff", label: "Übergabe-Ziel", max: 120 },
+      branch: { label: "Branche", values: BRANCHES },
+      package: { el: "ob-pkg", label: "Paket", values: ["starter", "professional"] },
+      channel: { el: "ob-channel", label: "Kanal", values: ["web", "telephony"] },
+      closures: { el: "ob-closures", label: "Betriebsferien", max: 600 }
+    };
+    const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+    let ws = null, stream = null, ctx = null, node = null, playAt = 0, sources = [], startedAt = 0, tick = null, pendingResponse = false;
+
+    function setStatus(t, warn) { $("voice-status").textContent = t; $("voice-status").style.color = warn ? "#fbbf24" : ""; }
+    function log(t) { const li = document.createElement("li"); li.textContent = t; $("voice-log").appendChild(li); }
+    function flash(id) { const el = $(id); if (!el) return; el.style.outline = "2px solid #34d399"; setTimeout(() => { el.style.outline = ""; }, 2500); }
+
+    function validate(name, a) {
+      if (name === "get_form_state") return { ok: true };
+      if (!a || typeof a !== "object") return { ok: false, error: "BAD_ARGS" };
+      if (name === "set_field") {
+        const f = typeof a.field === "string" && Object.prototype.hasOwnProperty.call(FIELDS, a.field) ? FIELDS[a.field] : null;
+        if (!f || typeof a.value !== "string") return { ok: false, error: "FIELD_NOT_ALLOWED" };
+        const v = a.value.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim();
+        if (f.values) return f.values.includes(v) ? { ok: true, v } : { ok: false, error: "VALUE_NOT_ALLOWED" };
+        return v && v.length <= f.max ? { ok: true, v } : { ok: false, error: "BAD_LENGTH" };
+      }
+      if (name === "set_opening_hours") {
+        if (!DAYS.includes(a.day) || typeof a.closed !== "boolean") return { ok: false, error: "BAD_DAY" };
+        if (a.closed) return { ok: true };
+        return TIME.test(a.from || "") && TIME.test(a.to || "") && a.from < a.to ? { ok: true } : { ok: false, error: "BAD_TIME" };
+      }
+      return { ok: false, error: "UNKNOWN_TOOL" };
+    }
+
+    function formState() {
+      const hours = {};
+      DAYS.forEach((d) => { hours[d] = $("bh-" + d + "-closed").checked ? "geschlossen" : $("bh-" + d + "-from").value + "-" + $("bh-" + d + "-to").value; });
+      return { branch: currentBranch, business_name: $("ob-name").value, handoff_target: $("ob-handoff").value, package: $("ob-pkg").value, channel: $("ob-channel").value, opening_hours: hours, closures: $("ob-closures").value };
+    }
+
+    function runTool(name, args) {
+      if (locked()) { setTimeout(() => stop(LOCKED_MSG, true), 0); return { ok: false, error: "BRANCH_LOCKED" }; }
+      const r = validate(name, args);
+      if (!r.ok) return r;
+      if (name === "get_form_state") return { ok: true, form: formState() };
+      if (name === "set_field") {
+        const f = FIELDS[args.field];
+        if (args.field === "branch") setBranch(r.v, { keepValues: true }); else { $(f.el).value = r.v; flash(f.el); }
+        log("Eingetragen: " + f.label + " = " + r.v);
+      } else {
+        const d = args.day;
+        $("bh-" + d + "-closed").checked = args.closed;
+        if (!args.closed) { $("bh-" + d + "-from").value = args.from; $("bh-" + d + "-to").value = args.to; flash("bh-" + d + "-from"); }
+        log("Eingetragen: Öffnungszeit " + DAY_LABEL[d] + " = " + (args.closed ? "geschlossen" : args.from + "–" + args.to));
+      }
+      runOnboardingPipeline();
+      return { ok: true };
+    }
+
+    function b64ToInt16(b64) {
+      const bin = atob(b64); const buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      return new Int16Array(buf.buffer, 0, buf.length >> 1);
+    }
+    function int16ToB64(i16) {
+      const u8 = new Uint8Array(i16.buffer); let s = "";
+      for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+      return btoa(s);
+    }
+    function play(b64) {
+      const pcm = b64ToInt16(b64); if (!pcm.length || !ctx) return;
+      const buf = ctx.createBuffer(1, pcm.length, 24000); const ch = buf.getChannelData(0);
+      for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+      const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+      playAt = Math.max(playAt, ctx.currentTime); src.start(playAt); playAt += buf.duration;
+      sources.push(src); src.onended = () => { sources = sources.filter((x) => x !== src); };
+    }
+    function stopPlayback() { sources.forEach((s) => { try { s.stop(); } catch (e) {} }); sources = []; playAt = 0; }
+
+    function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+    function onMessage(ev) {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === "response.output_audio.delta" && typeof m.delta === "string") play(m.delta);
+      else if (m.type === "input_audio_buffer.speech_started") stopPlayback();
+      else if (m.type === "response.function_call_arguments.done") {
+        let args = {}; try { args = JSON.parse(m.arguments || "{}"); } catch (e) {}
+        const out = runTool(m.name, args);
+        send({ type: "conversation.item.create", item: { type: "function_call_output", call_id: m.call_id, output: JSON.stringify(out) } });
+        if (!pendingResponse) { pendingResponse = true; setTimeout(() => { pendingResponse = false; send({ type: "response.create" }); }, 0); }
+      } else if (m.type === "vva.notice") {
+        if (m.code === "ENDING_SOON") setStatus("Noch etwa eine Minute, dann endet die Sitzung automatisch.");
+        if (m.code === "TIME_LIMIT") setStatus("Die Sitzung hat die 10-Minuten-Grenze erreicht. Bitte prüfen Sie die eingetragenen Angaben.");
+      } else if (m.type === "error") setStatus("Der Assistent meldet einen Fehler. Bitte von Hand weiter ausfüllen.", true);
+    }
+
+    async function start() {
+      if (locked()) { setStatus(LOCKED_MSG, true); return; }
+      if (!$("voice-consent").checked) { setStatus("Bitte bestätigen Sie die Einwilligung.", true); return; }
+      $("voice-toggle").disabled = true;
+      setStatus("Mikrofon wird angefragt …");
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+      } catch (e) { $("voice-toggle").disabled = false; setStatus("Ohne Mikrofonfreigabe ist das Sprach-Onboarding nicht möglich.", true); return; }
+      if (locked()) { stop(LOCKED_MSG, true); return; } // während der Mikrofon-Abfrage gewechselt
+      try {
+      ctx = new AudioContext({ sampleRate: 24000 });
+      const worklet = "class P extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0}process(i){const c=i[0]&&i[0][0];if(c){this.b.push(new Float32Array(c));this.n+=c.length;if(this.n>=2400){const o=new Float32Array(this.n);let k=0;for(const x of this.b){o.set(x,k);k+=x.length}this.port.postMessage(o,[o.buffer]);this.b=[];this.n=0}}return true}}registerProcessor('vva-mic',P);";
+      const url = URL.createObjectURL(new Blob([worklet], { type: "application/javascript" }));
+      await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+      node = new AudioWorkletNode(ctx, "vva-mic");
+      ctx.createMediaStreamSource(stream).connect(node);
+      if (locked()) { stop(LOCKED_MSG, true); return; }
+      node.port.onmessage = (e) => {
+        if (locked()) { stop(LOCKED_MSG, true); return; } // vor jeder Übertragung prüfen
+        const f = e.data; const i16 = new Int16Array(f.length);
+        for (let i = 0; i < f.length; i++) { const x = Math.max(-1, Math.min(1, f[i])); i16[i] = x < 0 ? x * 0x8000 : x * 0x7fff; }
+        send({ type: "input_audio_buffer.append", audio: int16ToB64(i16) });
+      };
+      } catch (e) { stop("Ihr Browser unterstützt die Audio-Verarbeitung nicht. Bitte füllen Sie das Formular von Hand aus.", true); return; }
+      ws = new WebSocket(VOICE_URL + (VOICE_URL.includes("?") ? "&" : "?") + "consent=1");
+      ws.onopen = () => {
+        startedAt = Date.now();
+        $("voice-toggle").disabled = false; $("voice-toggle").textContent = "Sprach-Assistent beenden"; $("voice-toggle").setAttribute("aria-pressed", "true");
+        setStatus("Verbunden. Sagen Sie zum Beispiel: „Wir sind eine Pizzeria in Neuhaus.“");
+        tick = setInterval(() => {
+          const left = MAX_SECONDS - Math.floor((Date.now() - startedAt) / 1000);
+          $("voice-timer").textContent = "noch " + Math.floor(Math.max(0, left) / 60) + ":" + String(Math.max(0, left) % 60).padStart(2, "0");
+          if (left <= 0) stop("Die Sitzung hat die 10-Minuten-Grenze erreicht. Bitte prüfen Sie die eingetragenen Angaben.");
+        }, 1000);
+      };
+      const sock = ws;
+      ws.onmessage = onMessage;
+      ws.onclose = (e) => {
+        if (ws !== sock) return; // bereits vom Nutzer beendet
+        const msg = startedAt ? (e.reason === "TIME_LIMIT" ? "Die Sitzung hat die 10-Minuten-Grenze erreicht. Bitte prüfen Sie die eingetragenen Angaben." : "Sitzung beendet. Bitte prüfen Sie die eingetragenen Angaben.") : "Das Sprach-Onboarding ist gerade nicht erreichbar (oder das Tageslimit ist erreicht). Bitte füllen Sie das Formular von Hand aus.";
+        stop(msg, !startedAt);
+      };
+    }
+
+    function stop(msg, warn) {
+      clearInterval(tick); tick = null;
+      const s = ws; ws = null; if (s && s.readyState <= 1) { try { s.close(1000, "CLIENT_CLOSED"); } catch (e) {} }
+      stopPlayback();
+      if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null;
+      if (node) { node.port.onmessage = null; node.disconnect(); node = null; }
+      if (ctx) { ctx.close().catch(() => {}); ctx = null; }
+      startedAt = 0;
+      $("voice-toggle").disabled = false; $("voice-toggle").textContent = "Sprach-Assistent starten"; $("voice-toggle").setAttribute("aria-pressed", "false"); $("voice-timer").textContent = "";
+      if (msg) setStatus(msg, warn);
+    }
+
+    // Wechsel auf eine gesperrte Branche oder das Kanzlei-Paket beendet eine laufende Sitzung sofort.
+    function recheck() { if (stream && locked()) stop(LOCKED_MSG, true); }
+    document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest(".branch-btn")) setTimeout(recheck, 0); }, true);
+    $("ob-pkg").addEventListener("change", recheck);
+    $("voice-toggle").addEventListener("click", () => { if (ws) stop("Sitzung beendet. Bitte prüfen Sie die eingetragenen Angaben."); else start(); });
+    window.addEventListener("pagehide", () => { if (ws) stop(); });
+  })();
+  </script>
   <script src="chatbot.js"></script>
 </body>
 </html>
