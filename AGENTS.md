@@ -38,7 +38,7 @@
 ## 5. Technische Regeln Landingpage
 - Bestehende Komponenten und Styles wiederverwenden, kein neues Framework, keine externen Skripte oder Tracker.
 - `.page` muss `overflow:clip` behalten (sonst verschieben Anker-Sprünge die Seite, siehe Commit 3cfd00c).
-- Erhalten: 6 Demo-Player, `voices.json`, Anker `#demos #stimmen #branchen #sicherheit #pakete #faq #telefon`, Links auf Onboarding/Anleitung/Telefonie.
+- Erhalten: 6 Demo-Player, `voices.json`, Anker `#demos #stimmen #branchen #sicherheit #pakete #service #faq #telefon`, WhatsApp-Link des Onboarding-Service, Links auf Onboarding/Anleitung/Telefonie.
 - Barrierefreiheit: Textkontrast ≥ 4,5:1 (kein `#8A95AC` für Text), sichtbarer Fokus, `<main>`, Touch-Ziele ≥ 24 px, `prefers-reduced-motion` respektieren.
 
 ## 6. Prüfung vor jedem PR
