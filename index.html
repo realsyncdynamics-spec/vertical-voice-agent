@@ -305,7 +305,7 @@ var B=[['trades','Handwerk','standard','Terminannahme, Rückruf-Ticket, Notdiens
 function esc(s){return s.replace(/&/g,'&amp;')}
 var hov=0,st0,ring=document.getElementById('ring'),grid=document.getElementById('bgrid'),active=0,auto=true,tiles=[];
 B.forEach(function(b,i){
-  var t=document.createElement('button');t.className='tile';t.setAttribute('aria-label',b[1]);
+  var t=document.createElement('button');t.className='tile';t.type='button';
   t.style.transform='rotateY('+i*45+'deg) translateZ(250px)';
   t.innerHTML='<span class="back"></span><span class="face"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+ICON[b[0]]+'"/></svg><span class="nm">'+esc(b[1])+'</span><span class="tr">'+b[2]+'</span></span>';
   t.onclick=function(){active=i;auto=false;render()};ring.appendChild(t);tiles.push(t);
@@ -316,6 +316,7 @@ function render(){
   ring.style.transform='scale('+sc+') rotateX(-6deg) rotateY('+(-active*45)+'deg)';
   tiles.forEach(function(t,i){var d=Math.min(Math.abs(i-active),8-Math.abs(i-active)),on=i===active,f=t.querySelector('.face');
     t.style.opacity=d===0?1:d===1?.85:.45;
+    t.style.pointerEvents=d>1?'none':'';t.tabIndex=d>1?-1:0;
     f.style.background=on?'linear-gradient(160deg,#1F2A44 0%,#0A1020 100%)':'linear-gradient(145deg,#F7F9FC 0%,#E3E8F0 35%,#C7CFDE 70%,#9AA5BC 100%)';
     f.style.color=on?'#F2F5FA':'#0A1020';
     f.style.boxShadow='inset 0 1px 0 #fff,inset 0 -2px 0 rgba(10,16,32,.18),0 0 0 1px rgba(10,16,32,.06),'+(on?'0 24px 48px rgba(10,16,32,.28)':'0 8px 24px rgba(10,16,32,.08)');});
