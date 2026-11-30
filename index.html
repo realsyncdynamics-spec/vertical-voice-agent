@@ -54,6 +54,15 @@ h1 span{display:block;animation:tIn 1100ms cubic-bezier(.2,.8,.2,1) both}
 .faq details[open] summary::after{content:'–'}
 .faq summary:focus-visible{outline:2px solid #0A1020;outline-offset:3px;border-radius:6px}
 .faq p{margin:0 0 24px;max-width:70ch;font:300 16px/1.6 'Inter',sans-serif;color:#4A5878}
+.sticky-cta{display:none}
+@media (max-width:767.98px){
+  .sticky-cta{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-top:1px solid #DFE4ED;box-shadow:0 -6px 20px rgba(10,16,32,.08);transition:transform 250ms,visibility 250ms}
+  .sticky-cta.off{transform:translateY(110%);visibility:hidden}
+  .sticky-cta a{flex:1 1 0;justify-content:center;height:48px;padding:0 12px;font-size:13px;white-space:nowrap}
+  body{padding-bottom:80px}
+  #vva-chat-button{bottom:88px!important}
+  #vva-chatbot{bottom:148px!important;height:min(520px,calc(100vh - 190px))!important}
+}
 .trust{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .trust .badge{color:#4A5878;border-color:#C7CFDE;background:#fff}
 .ul{font:500 13px 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#4A5878;border-bottom:1px solid #C7CFDE;padding-bottom:3px}
@@ -281,6 +290,11 @@ a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3p
 </footer>
 </div>
 
+<nav class="sticky-cta off" id="stickyCta" aria-label="Schnellzugriff">
+  <a class="btn" href="#demos">▶ Demo anhören</a>
+  <a class="btn2" href="onboarding.html">Selbst einrichten</a>
+</nav>
+
 <script>
 (function(){
 var ICON={trades:'M15 12l-8.5 8.5a2.12 2.12 0 0 1-3-3L12 9M17.64 15 22 10.64M20.91 11.7l-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91',butcher:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12M9.5 9.5v5M14.5 9.5v5',auto_repair:'M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2M7 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0M15 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0',gastronomy:'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7',property_management:'M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18ZM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4',law_office:'m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2',medical_practice:'M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1M8 15a6 6 0 0 0 12 0v-3M20 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',tax_advisory:'M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01'};
@@ -312,6 +326,11 @@ setInterval(function(){if(auto&&!hov&&!document.hidden){active=(active+1)%8;rend
 window.addEventListener('resize',render);render();
 })();
 (function(){var a=new Audio(),cur=null;a.preload="none";function reset(){if(cur){cur.textContent="▶";cur.classList.remove("on");cur.parentNode.querySelector(".vd-bar i").style.width="0"}}document.querySelectorAll(".vd-btn").forEach(function(b){b.addEventListener("click",function(){if(cur===b&&!a.paused){a.pause();b.textContent="▶";b.classList.remove("on");return}if(cur!==b){reset();a.src=b.dataset.src;cur=b}a.play();b.textContent="❚❚";b.classList.add("on")})});a.addEventListener("timeupdate",function(){if(cur&&a.duration)cur.parentNode.querySelector(".vd-bar i").style.width=(a.currentTime/a.duration*100)+"%"});a.addEventListener("ended",function(){reset();cur=null})})();
+(function(){var bar=document.getElementById('stickyCta');if(!bar||!('IntersectionObserver' in window)){if(bar)bar.classList.remove('off');return}
+var hero=document.querySelector('.hero'),foot=document.querySelector('footer'),hv=true,fv=false;
+function upd(){bar.classList.toggle('off',hv||fv)}
+new IntersectionObserver(function(e){hv=e[0].isIntersecting;upd()}).observe(hero);
+new IntersectionObserver(function(e){fv=e[0].isIntersecting;upd()}).observe(foot);})();
 </script>
 <script src="chatbot.js"></script>
 </body>
