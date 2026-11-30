@@ -46,6 +46,14 @@ h1 span{display:block;animation:tIn 1100ms cubic-bezier(.2,.8,.2,1) both}
 .branchen{margin:16px 0 0;max-width:46ch;font:400 15px/1.5 'Inter',sans-serif;color:#4A5878}
 .btn2{display:inline-flex;align-items:center;height:52px;padding:0 24px;border-radius:8px;border:1px solid #C7CFDE;background:#fff;color:#0A1020!important;font:500 14px 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;transition:background 200ms}
 .btn2:hover{background:#EEF1F6}
+.faq{margin-top:40px;border-bottom:1px solid #DFE4ED;max-width:900px}
+.faq details{border-top:1px solid #DFE4ED}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;padding:22px 0;font:500 19px/1.3 'Inter Tight',sans-serif;letter-spacing:-.02em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';font:400 22px/1 'Inter',sans-serif;color:#4A5878}
+.faq details[open] summary::after{content:'–'}
+.faq summary:focus-visible{outline:2px solid #0A1020;outline-offset:3px;border-radius:6px}
+.faq p{margin:0 0 24px;max-width:70ch;font:300 16px/1.6 'Inter',sans-serif;color:#4A5878}
 .trust{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .trust .badge{color:#4A5878;border-color:#C7CFDE;background:#fff}
 .ul{font:500 13px 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#4A5878;border-bottom:1px solid #C7CFDE;padding-bottom:3px}
@@ -115,7 +123,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3p
 <nav class="ease">
   <div class="logo"><i></i><span>Vertical Voice Agent</span></div>
   <div class="links">
-    <a href="#branchen">Branchen</a><a href="#stimmen">Stimmen</a><a href="#sicherheit">Fail-Closed</a><a href="#pakete">Pakete</a><a href="telefonie.html">Telefonie</a>
+    <a href="#branchen">Branchen</a><a href="#stimmen">Stimmen</a><a href="#sicherheit">Fail-Closed</a><a href="#pakete">Pakete</a><a href="#faq">FAQ</a><a href="telefonie.html">Telefonie</a>
     <a class="cta" href="onboarding.html">Selbst einrichten</a>
   </div>
 </nav>
@@ -247,6 +255,20 @@ a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3p
       <a class="pbtn" href="onboarding.html">Selbst einrichten</a></div>
   </div>
   <p class="note">Lieber mit persönlichem Angebot? Optional im Onboarding anfragbar. Unterlagen: <a class="ul" href="produktmappe.html">Produktmappe</a> · <a class="ul" href="vertical-voice-agent-pitch-deck.pptx">Pitch-Deck</a> · <a class="ul" href="anleitung.html">Klickanleitung</a> · <a class="ul" href="telefonie.html">Telefonie anbinden</a></p>
+</section>
+
+<section class="sec" id="faq">
+  <div class="eyebrow">Häufige Fragen</div>
+  <h2 class="h2">Fragen und Antworten.</h2>
+  <div class="faq">
+    <details><summary>Wie richte ich den Assistenten ein?</summary><p>Selbst, im Self-Service in wenigen Schritten über die <a class="ul" href="onboarding.html">Einrichtung</a>. Dort wählen Sie auch Ihre Stimme aus den 28 Grok-Stimmen. Die <a class="ul" href="anleitung.html">Klickanleitung</a> zeigt jeden Schritt. Ein persönliches Angebot ist optional im Onboarding anfragbar.</p></details>
+    <details><summary>Kann der Assistent ans Telefon?</summary><p>Die Telefonie-Option gibt es in den Paketen Professional und Kanzlei / Praxis. Der Telefonie-Kanal ist bis zu Ihrer ausdrücklichen Freigabe gesperrt; ohne Freigabe sind ausschließlich Web-Demos möglich. <a class="ul" href="telefonie.html">Telefonie anbinden – was Sie brauchen</a></p></details>
+    <details><summary>Bucht er Termine selbst?</summary><p>Nur dort, wo Sie es freigeben. Vor jeder Buchung prüft er Öffnungszeiten, Feiertage, Betriebsferien und Ihren Google- oder Outlook-Kalender. Ohne Buchungsfreigabe (z.&nbsp;B. Metzgerei) erstellt er ein Rückruf-Ticket mit Name, Nummer und Anliegen.</p></details>
+    <details><summary>Werden Gespräche aufgezeichnet?</summary><p>Standardmäßig nicht. Audio oder Transkripte werden nur mit Ihrer ausdrücklichen Freigabe und einer festgelegten Aufbewahrungsfrist gespeichert.</p></details>
+    <details><summary>Was passiert bei dringenden Anliegen?</summary><p>Branchen-Trigger wie Gasgeruch, Unfall, Fristsache, Atemnot oder schwere Allergien führen direkt zu Ihrem Team.</p></details>
+    <details><summary>Was gilt für Kanzlei, Praxis und Steuerberatung?</summary><p>Für Berufsgeheimnisträger ist eine dokumentierte Datenschutzprüfung zwingende technische Voraussetzung; im Paket Kanzlei / Praxis ist sie inklusive. Der Assistent erteilt keine Rechts-, Steuer- oder medizinische Beratung und prüft keine Fristen.</p></details>
+    <details><summary>Gibt es versteckte Gebühren?</summary><p>Es gibt keine versteckten Einrichtungsgebühren. Alle Preise sind monatliche Endpreise; gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Details unter <a class="ul" href="#pakete">Pakete</a>.</p></details>
+  </div>
 </section>
 
 <footer class="sec" style="padding-bottom:64px">
