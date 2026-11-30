@@ -41,7 +41,7 @@ function quotaEnv(env) {
           instances.set(id, new ImportQuota(state));
         }
         const inst = instances.get(id);
-        return { fetch: (u, init) => inst.fetch(new Request('https://q/admit', init)) };
+        return { fetch: (u, init) => inst.fetch(new Request(u, init)) };
       },
     },
   };
@@ -160,6 +160,19 @@ test('Relay: Mengenlimit und Abbruch der Gegenseite', async () => {
   assert.equal(d2.pairs[0].s.closed.code, 1011);
 });
 
-test('Relay: xAI nicht erreichbar → 502', async () => {
-  assert.equal((await handle(wsReq(), BASE_ENV, makeDeps({ upstreamOk: false }))).status, 502);
+test('Relay: xAI nicht erreichbar → 502, Sitzung wird zurückgegeben, Versuche bleiben gedrosselt', async () => {
+  const env = quotaEnv(BASE_ENV);
+  for (let i = 0; i < 3; i++) assert.equal((await handle(wsReq({ ip: '7.7.7.7' }), env, makeDeps({ upstreamOk: false }))).status, 502);
+  assert.equal((await handle(wsReq({ ip: '7.7.7.7' }), env, makeDeps())).status, 101, 'nach Ausfall von xAI bleibt die Sitzung nutzbar');
+  for (let i = 0; i < 6; i++) await handle(wsReq({ ip: '7.7.7.7' }), env, makeDeps({ upstreamOk: false }));
+  assert.equal((await handle(wsReq({ ip: '7.7.7.7' }), env, makeDeps())).status, 429, 'Versuchslimit (10) greift');
+});
+
+test('Größen in UTF-8-Bytes, geerbte Feldnamen abgelehnt', () => {
+  const big = JSON.stringify({ type: 'response.create', pad: '€'.repeat(100_000) });
+  assert.ok(big.length < VOICE_LIMITS.maxFrameBytes);
+  assert.equal(filterClientMessage(big).drop, 'FRAME_TOO_LARGE');
+  for (const f of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    assert.equal(validateToolCall('set_field', { field: f, value: 'X' }).error, 'FIELD_NOT_ALLOWED', f);
+  }
 });

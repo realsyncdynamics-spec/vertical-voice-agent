@@ -96,6 +96,13 @@ export function buildSessionUpdate(env = {}) {
 }
 
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+const ENC = new TextEncoder();
+
+/** Größe einer WebSocket-Nachricht in Bytes (Text als UTF-8, Binär per byteLength). */
+export function frameBytes(data) {
+  if (typeof data === 'string') return ENC.encode(data).length;
+  return data?.byteLength || 0;
+}
 
 /**
  * Baut eine Browser-Nachricht nach Allowlist neu auf. Gibt das weiterzuleitende Objekt zurück
@@ -103,7 +110,7 @@ const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
  */
 export function filterClientMessage(raw) {
   if (typeof raw !== 'string') return { drop: 'NOT_TEXT' };
-  if (raw.length > VOICE_LIMITS.maxFrameBytes) return { drop: 'FRAME_TOO_LARGE' };
+  if (frameBytes(raw) > VOICE_LIMITS.maxFrameBytes) return { drop: 'FRAME_TOO_LARGE' };
   let m;
   try { m = JSON.parse(raw); } catch { return { drop: 'INVALID_JSON' }; }
   if (!m || typeof m !== 'object') return { drop: 'INVALID_JSON' };
@@ -136,7 +143,7 @@ export function validateToolCall(name, args) {
   if (name === 'get_form_state') return { ok: true, value: {} };
   if (!args || typeof args !== 'object') return { ok: false, error: 'BAD_ARGS' };
   if (name === 'set_field') {
-    const rule = VOICE_FIELDS[args.field];
+    const rule = typeof args.field === 'string' && Object.prototype.hasOwnProperty.call(VOICE_FIELDS, args.field) ? VOICE_FIELDS[args.field] : null;
     if (!rule) return { ok: false, error: 'FIELD_NOT_ALLOWED' };
     if (typeof args.value !== 'string') return { ok: false, error: 'BAD_VALUE' };
     const value = args.value.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim();

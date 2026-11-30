@@ -711,12 +711,21 @@
       document.getElementById("vp-selected").innerHTML = sel ? `Gewählt: <b>${sel.name}</b> (<code>${sel.voice_id}</code>) – ${sel.beschreibung}` : "";
     }
     function pickVoice(id) { document.getElementById("ob-voice").value = id; renderVoicePicker(); runOnboardingPipeline(); }
-    function setBranch(bKey) {
+    // opts.keepValues: nur Branche wechseln, bereits bestätigte Angaben und Freigabe-Häkchen nicht überschreiben
+    // (genutzt vom Sprach-Onboarding).
+    function setBranch(bKey, opts) {
       currentBranch = bKey;
       ["trades", "butcher", "auto_repair", "gastronomy", "property_management", "law_office", "medical_practice", "tax_advisory"].forEach(k => {
         document.getElementById("btn-" + k).classList.toggle("active", k === bKey);
       });
       const tpl = TEMPLATES[bKey];
+      if (opts && opts.keepValues) {
+        document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
+        document.getElementById("branch-specific-hint").textContent = tpl.hint;
+        renderVoicePicker();
+        runOnboardingPipeline();
+        return;
+      }
       document.getElementById("ob-name").value = tpl.defaultName;
       document.getElementById("ob-handoff").value = tpl.defaultHandoff;
       document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
@@ -1067,6 +1076,8 @@
     const MAX_SECONDS = 600;
     const ELEVATED = ["law_office", "medical_practice", "tax_advisory"];
     const BRANCHES = ["trades", "butcher", "auto_repair", "gastronomy", "property_management"];
+    const LOCKED_MSG = "Für Kanzlei, Praxis und Steuerberatung (auch das Kanzlei-Paket) ist das Sprach-Onboarding erst nach der Datenschutzprüfung freigeschaltet.";
+    const locked = () => ELEVATED.includes(currentBranch) || document.getElementById("ob-pkg").value === "kanzlei";
     const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
     const DAY_LABEL = { mon: "Mo", tue: "Di", wed: "Mi", thu: "Do", fri: "Fr", sat: "Sa", sun: "So" };
     const FIELDS = {
@@ -1088,7 +1099,7 @@
       if (name === "get_form_state") return { ok: true };
       if (!a || typeof a !== "object") return { ok: false, error: "BAD_ARGS" };
       if (name === "set_field") {
-        const f = FIELDS[a.field];
+        const f = typeof a.field === "string" && Object.prototype.hasOwnProperty.call(FIELDS, a.field) ? FIELDS[a.field] : null;
         if (!f || typeof a.value !== "string") return { ok: false, error: "FIELD_NOT_ALLOWED" };
         const v = a.value.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim();
         if (f.values) return f.values.includes(v) ? { ok: true, v } : { ok: false, error: "VALUE_NOT_ALLOWED" };
@@ -1109,13 +1120,13 @@
     }
 
     function runTool(name, args) {
-      if (ELEVATED.includes(currentBranch)) return { ok: false, error: "BRANCH_LOCKED" };
+      if (locked()) { setTimeout(() => stop(LOCKED_MSG, true), 0); return { ok: false, error: "BRANCH_LOCKED" }; }
       const r = validate(name, args);
       if (!r.ok) return r;
       if (name === "get_form_state") return { ok: true, form: formState() };
       if (name === "set_field") {
         const f = FIELDS[args.field];
-        if (args.field === "branch") setBranch(r.v); else { $(f.el).value = r.v; flash(f.el); }
+        if (args.field === "branch") setBranch(r.v, { keepValues: true }); else { $(f.el).value = r.v; flash(f.el); }
         log("Eingetragen: " + f.label + " = " + r.v);
       } else {
         const d = args.day;
@@ -1164,13 +1175,14 @@
     }
 
     async function start() {
-      if (ELEVATED.includes(currentBranch)) { setStatus("Für Kanzlei, Praxis und Steuerberatung ist das Sprach-Onboarding erst nach der Datenschutzprüfung freigeschaltet.", true); return; }
+      if (locked()) { setStatus(LOCKED_MSG, true); return; }
       if (!$("voice-consent").checked) { setStatus("Bitte bestätigen Sie die Einwilligung.", true); return; }
       $("voice-toggle").disabled = true;
       setStatus("Mikrofon wird angefragt …");
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
       } catch (e) { $("voice-toggle").disabled = false; setStatus("Ohne Mikrofonfreigabe ist das Sprach-Onboarding nicht möglich.", true); return; }
+      if (locked()) { stop(LOCKED_MSG, true); return; } // während der Mikrofon-Abfrage gewechselt
       try {
       ctx = new AudioContext({ sampleRate: 24000 });
       const worklet = "class P extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0}process(i){const c=i[0]&&i[0][0];if(c){this.b.push(new Float32Array(c));this.n+=c.length;if(this.n>=2400){const o=new Float32Array(this.n);let k=0;for(const x of this.b){o.set(x,k);k+=x.length}this.port.postMessage(o,[o.buffer]);this.b=[];this.n=0}}return true}}registerProcessor('vva-mic',P);";
@@ -1178,7 +1190,9 @@
       await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
       node = new AudioWorkletNode(ctx, "vva-mic");
       ctx.createMediaStreamSource(stream).connect(node);
+      if (locked()) { stop(LOCKED_MSG, true); return; }
       node.port.onmessage = (e) => {
+        if (locked()) { stop(LOCKED_MSG, true); return; } // vor jeder Übertragung prüfen
         const f = e.data; const i16 = new Int16Array(f.length);
         for (let i = 0; i < f.length; i++) { const x = Math.max(-1, Math.min(1, f[i])); i16[i] = x < 0 ? x * 0x8000 : x * 0x7fff; }
         send({ type: "input_audio_buffer.append", audio: int16ToB64(i16) });
@@ -1216,6 +1230,10 @@
       if (msg) setStatus(msg, warn);
     }
 
+    // Wechsel auf eine gesperrte Branche oder das Kanzlei-Paket beendet eine laufende Sitzung sofort.
+    function recheck() { if (stream && locked()) stop(LOCKED_MSG, true); }
+    document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest(".branch-btn")) setTimeout(recheck, 0); }, true);
+    $("ob-pkg").addEventListener("change", recheck);
     $("voice-toggle").addEventListener("click", () => { if (ws) stop("Sitzung beendet. Bitte prüfen Sie die eingetragenen Angaben."); else start(); });
     window.addEventListener("pagehide", () => { if (ws) stop(); });
   })();

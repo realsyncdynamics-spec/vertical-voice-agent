@@ -20,7 +20,7 @@ import {
   LIMITS, validateDomain, allowedTarget, pickSubpages, htmlToText, parseJsonLd,
   buildMessages, DRAFT_SCHEMA, mergeDrafts, warningsFor,
 } from './core.js';
-import { VOICE_LIMITS, buildSessionUpdate, filterClientMessage } from './voice.js';
+import { VOICE_LIMITS, buildSessionUpdate, filterClientMessage, frameBytes } from './voice.js';
 
 const UA = 'SYNC-Voice-Onboarding/1.0 (+https://voice.realsyncdynamicsai.de)';
 const MAX_BODY_BYTES = 2048;
@@ -183,12 +183,15 @@ async function extractWithAi(fetchImpl, env, host, pages) {
   try { return JSON.parse(content); } catch { return null; }
 }
 
+function quotaKey(request, scope) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  return `${scope}:${new Date().toISOString().slice(0, 10)}:${ip}`;
+}
+
 async function rateLimit(request, env, scope = 'import', max = Number(env.RATE_LIMIT_PER_DAY || 10)) {
   if (!env.IMPORT_QUOTA) return env.REQUIRE_RATE_LIMIT === 'true' ? { status: 503, error: 'RATE_LIMIT_UNAVAILABLE' } : null;
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  const key = `${scope}:${new Date().toISOString().slice(0, 10)}:${ip}`;
   // Eine Durable-Object-Instanz je Schlüssel: Prüfen und Hochzählen laufen serialisiert in EINEM Aufruf.
-  const stub = env.IMPORT_QUOTA.get(env.IMPORT_QUOTA.idFromName(key));
+  const stub = env.IMPORT_QUOTA.get(env.IMPORT_QUOTA.idFromName(quotaKey(request, scope)));
   let res;
   try {
     res = await stub.fetch('https://quota/admit', { method: 'POST', body: JSON.stringify({ max }) });
@@ -198,6 +201,14 @@ async function rateLimit(request, env, scope = 'import', max = Number(env.RATE_L
   if (res.status === 429) return { status: 429, error: 'RATE_LIMITED' };
   if (!res.ok) return { status: 503, error: 'RATE_LIMIT_UNAVAILABLE' };
   return null;
+}
+
+/** Gibt eine Reservierung zurück (z. B. wenn der Verbindungsaufbau zu xAI scheitert). */
+async function releaseQuota(request, env, scope) {
+  if (!env.IMPORT_QUOTA) return;
+  try {
+    await env.IMPORT_QUOTA.get(env.IMPORT_QUOTA.idFromName(quotaKey(request, scope))).fetch('https://quota/release', { method: 'POST', body: '{}' });
+  } catch {}
 }
 
 /**
@@ -210,6 +221,9 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
   if (env.VOICE_ENABLED !== 'true') return json(503, { ok: false, error: 'VOICE_DISABLED' });
   if (new URL(request.url).searchParams.get('consent') !== '1') return json(400, { ok: false, error: 'CONSENT_REQUIRED' });
   if (!env.XAI_API_KEY) return json(503, { ok: false, error: 'VOICE_NOT_CONFIGURED' });
+  // Zwei Zähler: Verbindungsversuche (gedrosselt, werden nie zurückgegeben) und Sitzungen (nur erfolgreiche zählen).
+  const attempts = await rateLimit(request, env, 'voice-attempt', Number(env.VOICE_ATTEMPTS_PER_DAY || 10));
+  if (attempts) return json(attempts.status, { ok: false, error: attempts.error });
   const limited = await rateLimit(request, env, 'voice', Number(env.VOICE_SESSIONS_PER_DAY || 3));
   if (limited) return json(limited.status, { ok: false, error: limited.error });
 
@@ -222,7 +236,10 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
     });
     up = res.webSocket;
   } catch { up = null; }
-  if (!up) return json(502, { ok: false, error: 'VOICE_UPSTREAM_UNAVAILABLE' });
+  if (!up) {
+    await releaseQuota(request, env, 'voice'); // fehlgeschlagener Aufbau verbraucht keine Sitzung
+    return json(502, { ok: false, error: 'VOICE_UPSTREAM_UNAVAILABLE' });
+  }
 
   const Pair = deps.WebSocketPair || globalThis.WebSocketPair;
   const timer = deps.setTimeout || setTimeout;
@@ -250,8 +267,7 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
   up.addEventListener('error', () => end(1011, 'UPSTREAM_ERROR'));
   server.addEventListener('message', (e) => {
     if (closed) return;
-    const size = typeof e.data === 'string' ? e.data.length : (e.data?.byteLength || 0);
-    clientBytes += size;
+    clientBytes += frameBytes(e.data);
     if (clientBytes > VOICE_LIMITS.maxClientBytes) { notice('VOLUME_LIMIT'); end(1009, 'VOLUME_LIMIT'); return; }
     const r = filterClientMessage(e.data);
     if (r.forward) { try { up.send(JSON.stringify(r.forward)); } catch {} }
@@ -266,6 +282,11 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
 export class ImportQuota {
   constructor(state) { this.state = state; }
   async fetch(request) {
+    if (new URL(request.url).pathname === '/release') {
+      const n = (await this.state.storage.get('count')) || 0;
+      if (n > 0) await this.state.storage.put('count', n - 1);
+      return new Response('ok', { status: 200 });
+    }
     const { max } = await request.json().catch(() => ({}));
     const limit = Number.isFinite(max) && max > 0 ? max : 10;
     const count = (await this.state.storage.get('count')) || 0;
