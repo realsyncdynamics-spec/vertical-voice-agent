@@ -16,17 +16,18 @@ Schnellstart fürs Onboarding: Der Kunde gibt seine Domain ein, der Worker liest
 | `IMPORT_ENABLED` ≠ `"true"` | 503 |
 | Origin nicht in `ALLOWED_ORIGINS` | 403, kein CORS-Header |
 | keine Einwilligung | 400 |
-| `REQUIRE_RATE_LIMIT="true"` ohne KV | 503 |
-| > `RATE_LIMIT_PER_DAY` Abrufe pro IP und Tag | 429 |
+| `REQUIRE_RATE_LIMIT="true"` ohne Durable Object `IMPORT_QUOTA` | 503 |
+| Request-Body > 2048 Bytes (gestreamt geprüft) | 413 |
+| > `RATE_LIMIT_PER_DAY` Abrufe pro IP und Tag (atomar, je IP eine Durable-Object-Instanz) | 429 |
 | kein `XAI_API_KEY` | nur JSON-LD, Warnung |
 
 Kanzlei, Praxis, Steuerberatung: Im Onboarding gesperrt, solange eine dieser Branchen gewählt ist (erst nach Datenschutzprüfung).
 
 ## Tests
-`npm test` (18 Tests, Node, ohne Netzwerk).
+`npm test` (Node, ohne Netzwerk).
 
 ## Vor einem Deployment (Owner-Freigabe nötig)
-1. KV-Namespace für das Tageslimit anlegen, ID in `wrangler.toml` eintragen.
+1. Durable Object `ImportQuota` wird mit dem ersten Deployment angelegt (Migration v1 in `wrangler.toml`).
 2. `XAI_TEXT_MODEL` gegen docs.x.ai prüfen; eigenen API-Key als Secret setzen.
 3. Datenschutzerklärung um den Domain-Import (Abruf öffentlicher Seiten, Auswertung durch xAI in den USA) ergänzen.
 4. `IMPORT_ENABLED="true"` setzen, Worker-URL in `onboarding.html` (`<meta name="vva-import-url">`) eintragen.

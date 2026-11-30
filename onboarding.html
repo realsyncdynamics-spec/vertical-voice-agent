@@ -956,7 +956,7 @@
       const value = $("imp-domain").value.trim();
       if (!value) { setStatus(ERR.DOMAIN_INVALID, true); return; }
       $("imp-go").disabled = true;
-      setStatus("Webseite wird gelesen … das dauert meist unter 30 Sekunden.");
+      setStatus("Webseite wird gelesen …");
       try {
         const res = await fetch(IMPORT_URL, {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -964,6 +964,10 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) { setStatus(ERR[data.error] || "Der Abruf ist fehlgeschlagen. Bitte Daten von Hand eintragen.", true); return; }
+        if (ELEVATED.includes(currentBranch)) { // Branche während des Abrufs gewechselt
+          setStatus("Für Kanzlei, Praxis und Steuerberatung ist der Schnellstart erst nach der Datenschutzprüfung freigeschaltet. Bitte Daten von Hand eintragen.", true);
+          return;
+        }
         draft = data.draft; domain = data.domain;
         renderReview(data);
       } catch (e) {
@@ -1007,6 +1011,12 @@
 
     $("imp-apply").addEventListener("click", () => {
       if (!draft) return;
+      if (ELEVATED.includes(currentBranch)) {
+        draft = null;
+        $("imp-review").hidden = true;
+        setStatus("Für Kanzlei, Praxis und Steuerberatung ist der Schnellstart erst nach der Datenschutzprüfung freigeschaltet. Bitte Daten von Hand eintragen.", true);
+        return;
+      }
       const on = (id) => { const el = $(id); return el && el.checked && !el.disabled; };
       const applied = [];
       if (on("imp-f-branch")) { setBranch(draft.branch_guess); applied.push("branch"); }

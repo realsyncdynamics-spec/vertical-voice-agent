@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateDomain, allowedTarget, pickSubpages, htmlToText, parseJsonLd, normalizeDraft, mergeDrafts, warningsFor } from '../src/core.js';
-import { handle } from '../src/index.js';
+import { handle, ImportQuota } from '../src/index.js';
 
 const ORIGIN = 'https://voice.realsyncdynamicsai.de';
 const ENV = { IMPORT_ENABLED: 'true', ALLOWED_ORIGINS: ORIGIN, XAI_TEXT_MODEL: 'grok-test' };
@@ -74,7 +74,8 @@ test('parseJsonLd: Name, Telefon, Adresse, Öffnungszeiten', () => {
   assert.equal(d.address, 'Hauptstr. 1, 98724 Neuhaus am Rennweg');
   assert.deepEqual(d.opening_hours.mon, { closed: false, from: '11:00', to: '22:00' });
   assert.deepEqual(d.opening_hours.sat, { closed: false, from: '12:00', to: '23:00' });
-  assert.deepEqual(d.opening_hours.sun, { closed: true });
+  assert.equal(d.opening_hours.sun, null); // nicht angegeben = unbekannt
+  assert.equal(d.opening_hours.wed, null);
 });
 
 test('normalizeDraft: verwirft ungültige Werte (Injection-Schutz)', () => {
@@ -182,12 +183,61 @@ test('handle: Nicht-HTML und zu große Seiten werden ignoriert', async () => {
   assert.equal((await handle(req({ domain: 'a-betrieb.de', consent: true }), ENV, { fetchImpl: f2 })).status, 422);
 });
 
-test('handle: Tageslimit pro IP über KV', async () => {
-  const store = new Map();
-  const RATE_KV = { get: async (k) => store.get(k) ?? null, put: async (k, v) => { store.set(k, v); } };
-  const env = { ...ENV, RATE_KV, RATE_LIMIT_PER_DAY: '2', REQUIRE_RATE_LIMIT: 'true' };
+function fakeQuota() {
+  // Bildet ein Durable Object nach: eine Instanz je Name, Aufrufe je Instanz nacheinander.
+  const instances = new Map();
+  const queue = new Map();
+  return {
+    idFromName: (n) => n,
+    get: (id) => ({
+      fetch: async (url, init) => {
+        if (!instances.has(id)) {
+          const store = new Map();
+          const state = { storage: { get: async (k) => store.get(k), put: async (k, v) => { store.set(k, v); }, getAlarm: async () => null, setAlarm: async () => {}, deleteAll: async () => store.clear() } };
+          instances.set(id, new ImportQuota(state));
+        }
+        const prev = queue.get(id) || Promise.resolve();
+        const run = prev.then(() => instances.get(id).fetch(new Request(url, init)));
+        queue.set(id, run.catch(() => {}));
+        return run;
+      },
+    }),
+  };
+}
+
+test('handle: Tageslimit pro IP, atomar auch bei gleichzeitigen Anfragen', async () => {
+  const env = { ...ENV, IMPORT_QUOTA: fakeQuota(), RATE_LIMIT_PER_DAY: '2', REQUIRE_RATE_LIMIT: 'true' };
   const f = fakeFetch({ pages: { 'https://a-betrieb.de/': () => html(HOME) } });
-  for (let i = 0; i < 2; i++) assert.equal((await handle(req({ domain: 'a-betrieb.de', consent: true }), env, { fetchImpl: f })).status, 200);
-  assert.equal((await handle(req({ domain: 'a-betrieb.de', consent: true }), env, { fetchImpl: f })).status, 429);
+  const parallel = await Promise.all(Array.from({ length: 5 }, () => handle(req({ domain: 'a-betrieb.de', consent: true }), env, { fetchImpl: f })));
+  assert.deepEqual(parallel.map((r) => r.status).sort(), [200, 200, 429, 429, 429]);
   assert.equal((await handle(req({ domain: 'a-betrieb.de', consent: true }, { ip: '5.6.7.8' }), env, { fetchImpl: f })).status, 200);
+});
+
+test('handle: Body-Grenze wird beim Streamen erzwungen (ohne Content-Length)', async () => {
+  const big = new ReadableStream({ start(c) { for (let i = 0; i < 10; i++) c.enqueue(new TextEncoder().encode('x'.repeat(1000))); c.close(); } });
+  const r = new Request('https://w.example/import', { method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json' }, body: big, duplex: 'half' });
+  assert.equal((await handle(r, ENV, { fetchImpl: fakeFetch() })).status, 413);
+  const declared = new Request('https://w.example/import', { method: 'POST', headers: { Origin: ORIGIN, 'Content-Length': '999999' }, body: '{}' });
+  assert.equal((await handle(declared, ENV, { fetchImpl: fakeFetch() })).status, 413);
+});
+
+test('handle: fehlerhafte Unterseite behält Startseiten-Daten', async () => {
+  const f = fakeFetch({ pages: { 'https://pizzeria-bella.de/': html(HOME), 'https://pizzeria-bella.de/kontakt': () => { throw new Error('timeout'); }, 'https://pizzeria-bella.de/speisekarte': html('<p>Margherita</p>') } });
+  const r = await handle(req({ domain: 'pizzeria-bella.de', consent: true }), ENV, { fetchImpl: f });
+  const b = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(b.draft.business_name, 'Pizzeria Bella Rennsteig');
+  assert.ok(b.warnings.some((w) => w.startsWith('UNTERSEITEN')));
+});
+
+test('handle: fehlende JSON-LD-Felder werden aus Unterseiten ergänzt, Startseite hat Vorrang', async () => {
+  const home = '<html><head><script type="application/ld+json">{"@type":"LocalBusiness","name":"Start Name","telephone":"+49 1"}</script></head><body><a href="/kontakt">Kontakt</a></body></html>';
+  const kontakt = '<html><head><script type="application/ld+json">{"@type":"LocalBusiness","name":"Anderer Name","telephone":"+49 2","openingHoursSpecification":[{"dayOfWeek":"Monday","opens":"09:00","closes":"12:00"},{"dayOfWeek":"Monday","opens":"14:00","closes":"18:00"}]}</script></head></html>';
+  const f = fakeFetch({ pages: { 'https://a-betrieb.de/': html(home), 'https://a-betrieb.de/kontakt': html(kontakt) } });
+  const b = await (await handle(req({ domain: 'a-betrieb.de', consent: true }), ENV, { fetchImpl: f })).json();
+  assert.equal(b.draft.business_name, 'Start Name');
+  assert.equal(b.draft.phone, '+49 1');
+  assert.deepEqual(b.draft.opening_hours.mon, { closed: false, from: '09:00', to: '18:00' });
+  assert.equal(b.draft.opening_hours.tue, null);
+  assert.match(b.draft.opening_hours_note, /Mittagspause.*Mo/);
 });

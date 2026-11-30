@@ -8,6 +8,7 @@ export const TEMPLATE_KEYS = [
 ];
 export const ELEVATED_KEYS = ['law_office', 'medical_practice', 'tax_advisory'];
 export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const DAY_DE = { mon: 'Mo', tue: 'Di', wed: 'Mi', thu: 'Do', fri: 'Fr', sat: 'Sa', sun: 'So' };
 
 export const LIMITS = {
   maxPages: 5,
@@ -147,7 +148,12 @@ export function parseJsonLd(html) {
     out.address = [a.streetAddress, [a.postalCode, a.addressLocality].filter(Boolean).join(' ')].filter(Boolean).join(', ').slice(0, 200);
   } else if (typeof a === 'string') out.address = a.slice(0, 200);
   const hours = hoursFromSchema(biz.openingHoursSpecification, biz.openingHours);
-  if (hours) out.opening_hours = hours;
+  if (hours) {
+    const split = DAYS.filter((d) => hours[d] && hours[d].split);
+    for (const d of split) delete hours[d].split;
+    out.opening_hours = hours;
+    if (split.length) out.opening_hours_note = 'Mittagspause/geteilte Zeiten zusammengefasst (' + split.map((d) => DAY_DE[d]).join(', ') + '): bitte prüfen.';
+  }
   return out;
 }
 
@@ -175,7 +181,7 @@ function hoursFromSchema(spec, simple) {
     for (const d of expandDays(mm[1])) add(d, mm[2], mm[3]);
   }
   if (!Object.keys(res).length) return null;
-  for (const d of DAYS) if (!res[d]) res[d] = { closed: true };
+  for (const d of DAYS) if (!res[d]) res[d] = null; // nicht angegeben = unbekannt, nicht „geschlossen“
   return res;
 }
 
@@ -279,7 +285,10 @@ export function mergeDrafts(ld, ai) {
   const base = normalizeDraft(ai || {});
   const det = normalizeDraft(ld || {});
   for (const k of ['business_name', 'address', 'phone', 'email']) if (det[k]) base[k] = det[k];
-  if (det.opening_hours) base.opening_hours = det.opening_hours;
+  if (det.opening_hours) {
+    base.opening_hours = det.opening_hours;
+    base.opening_hours_note = det.opening_hours_note;
+  }
   return base;
 }
 
