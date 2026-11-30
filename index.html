@@ -118,6 +118,9 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr
 footer strong{font-weight:500;color:#0A1020}
 footer .eyebrow{margin-bottom:12px}
 a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:16px;top:-80px;z-index:100;padding:12px 18px;border-radius:8px;background:#0A1020;color:#F2F5FA!important;font:500 14px 'Inter',sans-serif}
+.skip:focus{top:12px}
+.tile:focus-visible .face{outline:2px solid #0A1020;outline-offset:3px}
 .gv-wrap{margin-top:80px}.gv-h{margin:16px 0 0;font:500 clamp(26px,3vw,40px)/1.1 'Inter Tight',sans-serif;letter-spacing:-.03em}
 .gv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1px;background:#DFE4ED;border:1px solid #DFE4ED;margin-top:12px}
 .gv{background:#fff;padding:18px 20px;display:flex;flex-direction:column;gap:4px}.gv b{font:500 18px 'Inter Tight',sans-serif}.gv code{font:500 11px 'JetBrains Mono',monospace;color:#5F6B85}.gv span{font:300 13px/1.45 'Inter',sans-serif;color:#4A5878}
@@ -126,6 +129,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3p
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
 <div class="page">
 <div class="haze1"></div><div class="haze2"></div>
 
@@ -176,12 +180,12 @@ a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3p
   <h2 class="h2">So klingt ein Anruf in Ihrer Branche</h2>
   <p class="p">Kurze Beispiele, wie Ihr Telefonassistent am Telefon klingt – ohne Anmeldung, einfach abspielen.</p>
   <div class="vd-grid">
-    <div class="vd-card"><button class="vd-btn" data-src="audio/handwerk.mp3?v=grok1" aria-label="Handwerk abspielen">▶</button><div class="vd-txt"><strong>Handwerk</strong><span>Malerbetrieb · Grok-Stimme castor</span><div class="vd-bar"><i></i></div></div></div>
-    <div class="vd-card"><button class="vd-btn" data-src="audio/gastronomie.mp3?v=grok1" aria-label="Gastronomie &amp; Bäckerei abspielen">▶</button><div class="vd-txt"><strong>Gastronomie &amp; Bäckerei</strong><span>Vorbestellung · Grok-Stimme ursa</span><div class="vd-bar"><i></i></div></div></div>
-    <div class="vd-card"><button class="vd-btn" data-src="audio/kfz.mp3?v=grok1" aria-label="KFZ-Werkstatt abspielen">▶</button><div class="vd-txt"><strong>KFZ-Werkstatt</strong><span>Terminannahme · Grok-Stimme atlas</span><div class="vd-bar"><i></i></div></div></div>
-    <div class="vd-card"><button class="vd-btn" data-src="audio/metzgerei.mp3?v=grok1" aria-label="Metzgerei abspielen">▶</button><div class="vd-txt"><strong>Metzgerei</strong><span>Kurze Ladenbegrüßung · Grok-Stimme sal</span><div class="vd-bar"><i></i></div></div></div>
-    <div class="vd-card"><button class="vd-btn" data-src="audio/hausverwaltung.mp3?v=grok1" aria-label="Hausverwaltung abspielen">▶</button><div class="vd-txt"><strong>Hausverwaltung</strong><span>Schadensmeldung · Grok-Stimme rigel</span><div class="vd-bar"><i></i></div></div></div>
-    <div class="vd-card"><button class="vd-btn" data-src="audio/praxis.mp3?v=grok1" aria-label="Arztpraxis abspielen">▶</button><div class="vd-txt"><strong>Arztpraxis (Elevated)</strong><span>Terminassistenz · Grok-Stimme aurora, ohne med. Auskunft</span><div class="vd-bar"><i></i></div></div></div>
+    <div class="vd-card"><button type="button" class="vd-btn" aria-pressed="false" data-src="audio/handwerk.mp3?v=grok1" aria-label="Handwerk abspielen">▶</button><div class="vd-txt"><strong>Handwerk</strong><span>Malerbetrieb · Grok-Stimme castor</span><div class="vd-bar"><i></i></div></div></div>
+    <div class="vd-card"><button type="button" class="vd-btn" aria-pressed="false" data-src="audio/gastronomie.mp3?v=grok1" aria-label="Gastronomie &amp; Bäckerei abspielen">▶</button><div class="vd-txt"><strong>Gastronomie &amp; Bäckerei</strong><span>Vorbestellung · Grok-Stimme ursa</span><div class="vd-bar"><i></i></div></div></div>
+    <div class="vd-card"><button type="button" class="vd-btn" aria-pressed="false" data-src="audio/kfz.mp3?v=grok1" aria-label="KFZ-Werkstatt abspielen">▶</button><div class="vd-txt"><strong>KFZ-Werkstatt</strong><span>Terminannahme · Grok-Stimme atlas</span><div class="vd-bar"><i></i></div></div></div>
+    <div class="vd-card"><button type="button" class="vd-btn" aria-pressed="false" data-src="audio/metzgerei.mp3?v=grok1" aria-label="Metzgerei abspielen">▶</button><div class="vd-txt"><strong>Metzgerei</strong><span>Kurze Ladenbegrüßung · Grok-Stimme sal</span><div class="vd-bar"><i></i></div></div></div>
+    <div class="vd-card"><button type="button" class="vd-btn" aria-pressed="false" data-src="audio/hausverwaltung.mp3?v=grok1" aria-label="Hausverwaltung abspielen">▶</button><div class="vd-txt"><strong>Hausverwaltung</strong><span>Schadensmeldung · Grok-Stimme rigel</span><div class="vd-bar"><i></i></div></div></div>
+    <div class="vd-card"><button type="button" class="vd-btn" aria-pressed="false" data-src="audio/praxis.mp3?v=grok1" aria-label="Arztpraxis abspielen">▶</button><div class="vd-txt"><strong>Arztpraxis (Elevated)</strong><span>Terminassistenz · Grok-Stimme aurora, ohne med. Auskunft</span><div class="vd-bar"><i></i></div></div></div>
   </div>
   <p class="note">Beispielaufnahmen mit Grok Voice (xAI Grok TTS). Ihre eigene Stimme wählen Sie im Onboarding aus allen 28 Grok-Stimmen. Betriebsnamen sind fiktiv. Die Beispiele sind illustrativ.</p>
 
@@ -326,10 +330,11 @@ document.getElementById('prev').onclick=function(){active=(active+7)%8;auto=fals
 document.getElementById('next').onclick=function(){active=(active+1)%8;auto=false;render()};
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)auto=false;
 st0=ring.parentNode;st0.addEventListener('mouseenter',function(){hov=1});st0.addEventListener('mouseleave',function(){hov=0});
+var ctl=st0.parentNode;ctl.addEventListener('focusin',function(){auto=false});
 setInterval(function(){if(auto&&!hov&&!document.hidden){active=(active+1)%8;render()}},3200);
 window.addEventListener('resize',render);render();
 })();
-(function(){var a=new Audio(),cur=null;a.preload="none";function reset(){if(cur){cur.textContent="▶";cur.classList.remove("on");cur.parentNode.querySelector(".vd-bar i").style.width="0"}}document.querySelectorAll(".vd-btn").forEach(function(b){b.addEventListener("click",function(){if(cur===b&&!a.paused){a.pause();b.textContent="▶";b.classList.remove("on");return}if(cur!==b){reset();a.src=b.dataset.src;cur=b}a.play();b.textContent="❚❚";b.classList.add("on")})});a.addEventListener("timeupdate",function(){if(cur&&a.duration)cur.parentNode.querySelector(".vd-bar i").style.width=(a.currentTime/a.duration*100)+"%"});a.addEventListener("ended",function(){reset();cur=null})})();
+(function(){var a=new Audio(),cur=null;a.preload="none";function reset(){if(cur){cur.textContent="▶";cur.classList.remove("on");cur.setAttribute("aria-pressed","false");cur.parentNode.querySelector(".vd-bar i").style.width="0"}}document.querySelectorAll(".vd-btn").forEach(function(b){b.addEventListener("click",function(){if(cur===b&&!a.paused){a.pause();b.textContent="▶";b.classList.remove("on");b.setAttribute("aria-pressed","false");return}if(cur!==b){reset();a.src=b.dataset.src;cur=b}a.play();b.textContent="❚❚";b.classList.add("on");b.setAttribute("aria-pressed","true")})});a.addEventListener("timeupdate",function(){if(cur&&a.duration)cur.parentNode.querySelector(".vd-bar i").style.width=(a.currentTime/a.duration*100)+"%"});a.addEventListener("ended",function(){reset();cur=null})})();
 (function(){var bar=document.getElementById('stickyCta');if(!bar||!('IntersectionObserver' in window)){if(bar)bar.classList.remove('off');return}
 var hero=document.querySelector('.hero'),foot=document.querySelector('footer'),hv=true,fv=false;
 function upd(){bar.classList.toggle('off',hv||fv)}
