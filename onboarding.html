@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+  <meta name="vva-import-url" content="">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Automatisiertes Branchen-Onboarding – Vertical Voice Agent</title>
@@ -272,6 +273,28 @@
             </button>
           </div>
           <div id="branch-specific-hint" style="font-size: 0.85rem; color: var(--text-muted);"></div>
+        </div>
+
+        <!-- SCHNELLSTART: Domain-Import (nur sichtbar, wenn eine Import-Adresse konfiguriert ist) -->
+        <div class="card" id="import-card" hidden>
+          <div class="step-title"><span class="step-num">⚡</span> Schnellstart: Daten von Ihrer Webseite übernehmen (optional)</div>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin:0 0 12px">Geben Sie Ihre Domain ein. Wir lesen wenige öffentliche Seiten (Startseite, Kontakt, Impressum, Leistungen) und schlagen Ihnen Betriebsname, Öffnungszeiten und häufige Fragen vor. Sie prüfen jede Angabe und übernehmen nur, was stimmt.</p>
+          <div class="form-group">
+            <label for="imp-domain">Ihre Domain</label>
+            <input type="text" id="imp-domain" inputmode="url" autocomplete="url" placeholder="z. B. pizzeria-beispiel.de" maxlength="253" />
+          </div>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.86rem;margin-bottom:12px">
+            <input type="checkbox" id="imp-consent" />
+            <span>Ich bin berechtigt, für diesen Betrieb zu handeln. Ich willige ein, dass öffentliche Seiten dieser Domain abgerufen und von einer KI (xAI, Verarbeitung in den USA) ausgewertet werden. Gespeichert wird dabei nichts.</span>
+          </label>
+          <button type="button" class="btn btn-primary" id="imp-go">Daten abrufen</button>
+          <div id="imp-status" role="status" aria-live="polite" style="margin-top:10px;font-size:0.9rem"></div>
+          <div id="imp-review" hidden style="margin-top:14px">
+            <div style="font-weight:600;margin-bottom:8px">Vorschlag prüfen – nur angehakte Angaben werden übernommen</div>
+            <div id="imp-fields"></div>
+            <div id="imp-info" style="margin-top:10px;font-size:0.85rem;color:var(--text-muted)"></div>
+            <button type="button" class="btn btn-primary" id="imp-apply" style="margin-top:12px">Ausgewählte Angaben übernehmen</button>
+          </div>
         </div>
 
         <!-- STEP 2 -->
@@ -837,6 +860,7 @@
           recording_approved: recEn ? recApp : false,
           retention_days: recEn ? retDays : null
         },
+        ...(window.VVA_IMPORT && window.VVA_IMPORT.faq.length ? { faq: window.VVA_IMPORT.faq, import_source: window.VVA_IMPORT.source } : {}),
         validation_errors: errors
       };
 
@@ -881,6 +905,131 @@
     setBranch("trades");
   </script>
   <p style="text-align:center;font-size:13px;opacity:.8;padding:24px 16px">Anbieter: Dominik Steiner, RealSync Dynamics &amp; AI · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>
+  <script>
+  // Schnellstart: Domain-Import (Stufe 1). Website-Daten sind unvertraut: Anzeige nur per textContent,
+  // Übernahme nur nach Häkchen des Kunden, keine automatische Aktivierung.
+  (function () {
+    const IMPORT_URL = (document.querySelector('meta[name="vva-import-url"]') || {}).content || "";
+    const card = document.getElementById("import-card");
+    if (!IMPORT_URL || !card) return;
+    card.hidden = false;
+    const ELEVATED = ["law_office", "medical_practice", "tax_advisory"];
+    const DAY_LABEL = { mon: "Mo", tue: "Di", wed: "Mi", thu: "Do", fri: "Fr", sat: "Sa", sun: "So" };
+    const ERR = {
+      CONSENT_REQUIRED: "Bitte bestätigen Sie die Einwilligung.",
+      DOMAIN_INVALID: "Bitte geben Sie eine gültige Domain ein, z. B. ihr-betrieb.de.",
+      DOMAIN_IP_NOT_ALLOWED: "Bitte eine Domain statt einer IP-Adresse eingeben.",
+      DOMAIN_NOT_ALLOWED: "Diese Adresse kann nicht abgerufen werden.",
+      SITE_UNREACHABLE: "Die Webseite war nicht erreichbar oder lieferte keine lesbaren Seiten.",
+      RATE_LIMITED: "Heute wurden schon viele Abrufe gestartet. Bitte morgen erneut versuchen oder Daten von Hand eintragen.",
+      IMPORT_DISABLED: "Der Schnellstart ist gerade nicht verfügbar. Bitte tragen Sie die Daten von Hand ein."
+    };
+    const $ = (id) => document.getElementById(id);
+    const status = $("imp-status");
+    let draft = null, domain = null;
+
+    function setStatus(t, warn) { status.textContent = t; status.style.color = warn ? "#fbbf24" : ""; }
+    function row(id, label, value, checked, disabled) {
+      const wrap = document.createElement("label");
+      wrap.style.cssText = "display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--border)";
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = id; cb.checked = !!checked; cb.disabled = !!disabled;
+      const txt = document.createElement("span");
+      const b = document.createElement("strong"); b.textContent = label + ": ";
+      txt.appendChild(b); txt.appendChild(document.createTextNode(value));
+      wrap.appendChild(cb); wrap.appendChild(txt);
+      return wrap;
+    }
+    function hoursText(h) {
+      return Object.keys(DAY_LABEL).map((d) => {
+        const x = h[d];
+        return DAY_LABEL[d] + " " + (!x ? "?" : x.closed ? "geschlossen" : x.from + "–" + x.to);
+      }).join(" · ");
+    }
+
+    $("imp-go").addEventListener("click", async () => {
+      $("imp-review").hidden = true;
+      if (ELEVATED.includes(currentBranch)) {
+        setStatus("Für Kanzlei, Praxis und Steuerberatung ist der Schnellstart erst nach der Datenschutzprüfung freigeschaltet. Bitte Daten von Hand eintragen.", true);
+        return;
+      }
+      if (!$("imp-consent").checked) { setStatus(ERR.CONSENT_REQUIRED, true); return; }
+      const value = $("imp-domain").value.trim();
+      if (!value) { setStatus(ERR.DOMAIN_INVALID, true); return; }
+      $("imp-go").disabled = true;
+      setStatus("Webseite wird gelesen … das dauert meist unter 30 Sekunden.");
+      try {
+        const res = await fetch(IMPORT_URL, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ domain: value, consent: true })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) { setStatus(ERR[data.error] || "Der Abruf ist fehlgeschlagen. Bitte Daten von Hand eintragen.", true); return; }
+        draft = data.draft; domain = data.domain;
+        renderReview(data);
+      } catch (e) {
+        setStatus("Der Abruf ist fehlgeschlagen. Bitte Daten von Hand eintragen.", true);
+      } finally {
+        $("imp-go").disabled = false;
+      }
+    });
+
+    function renderReview(data) {
+      const box = $("imp-fields"); box.textContent = "";
+      const d = data.draft;
+      let count = 0;
+      if (d.branch_guess && TEMPLATES[d.branch_guess]) {
+        const elev = ELEVATED.includes(d.branch_guess);
+        box.appendChild(row("imp-f-branch", "Branche", TEMPLATES[d.branch_guess].label + (elev ? " (erst nach Datenschutzprüfung)" : ""), !elev && d.branch_guess !== currentBranch, elev));
+        count++;
+      }
+      if (d.business_name) { box.appendChild(row("imp-f-name", "Betriebsname", d.business_name, true)); count++; }
+      if (d.opening_hours) {
+        box.appendChild(row("imp-f-hours", "Öffnungszeiten", hoursText(d.opening_hours) + (d.opening_hours_note ? " – Hinweis: " + d.opening_hours_note : ""), true));
+        count++;
+      }
+      if (d.faq && d.faq.length) {
+        box.appendChild(row("imp-f-faq", "Häufige Fragen (" + d.faq.length + ")", d.faq.map((f) => f.frage + " → " + f.antwort).join(" | "), true));
+        count++;
+      }
+      const info = [];
+      if (d.address) info.push("Adresse: " + d.address);
+      if (d.phone) info.push("Telefon: " + d.phone + " (nicht als Übergabe-Nummer übernommen – dort gehört die direkte Durchwahl Ihres Teams hin)");
+      if (d.email) info.push("E-Mail: " + d.email);
+      if (d.services && d.services.length) info.push("Leistungen: " + d.services.join(", "));
+      info.push("Quelle: " + (data.sources || []).join(", "));
+      $("imp-info").textContent = info.join("\n");
+      $("imp-info").style.whiteSpace = "pre-line";
+      const warn = (data.warnings || []).map((w) => w.replace(/^[A-Z_]+:\s*/, "")).join(" ");
+      setStatus(count ? "Vorschlag geladen. " + warn : "Es wurden keine übernehmbaren Angaben gefunden. " + warn, !count || !!warn);
+      $("imp-apply").hidden = !count;
+      $("imp-review").hidden = false;
+    }
+
+    $("imp-apply").addEventListener("click", () => {
+      if (!draft) return;
+      const on = (id) => { const el = $(id); return el && el.checked && !el.disabled; };
+      const applied = [];
+      if (on("imp-f-branch")) { setBranch(draft.branch_guess); applied.push("branch"); }
+      if (on("imp-f-name")) { $("ob-name").value = draft.business_name; applied.push("business_name"); }
+      if (on("imp-f-hours")) {
+        Object.keys(DAY_LABEL).forEach((d) => {
+          const x = draft.opening_hours[d];
+          if (!x) return; // unbekannt → bestehenden Wert lassen
+          $("bh-" + d + "-closed").checked = !!x.closed;
+          if (!x.closed) { $("bh-" + d + "-from").value = x.from; $("bh-" + d + "-to").value = x.to; }
+        });
+        applied.push("opening_hours");
+      }
+      window.VVA_IMPORT = {
+        faq: on("imp-f-faq") ? draft.faq.slice(0, 8) : [],
+        source: { domain: domain, imported_at: new Date().toISOString(), fields_accepted: applied.concat(on("imp-f-faq") ? ["faq"] : []) }
+      };
+      runOnboardingPipeline();
+      setStatus("Übernommen: " + (window.VVA_IMPORT.source.fields_accepted.join(", ") || "nichts") + ". Bitte prüfen Sie die Angaben in den folgenden Schritten.");
+      $("imp-review").hidden = true;
+    });
+  })();
+  </script>
   <script src="chatbot.js"></script>
 </body>
 </html>
