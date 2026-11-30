@@ -70,7 +70,7 @@
   function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
   function init(){
     const btn = el("button","position:fixed;right:20px;bottom:20px;z-index:9999;border:none;border-radius:999px;padding:14px 18px;font-weight:600;cursor:pointer;color:#fff;background:linear-gradient(135deg,#38bdf8,#0284c7);box-shadow:0 8px 24px rgba(0,0,0,.4);font-family:inherit","💬 Fragen? Hilfe-Bot");
-    btn.id="vva-chat-button"; btn.setAttribute("aria-label","Hilfe-Chat öffnen");
+    btn.id="vva-chat-button"; btn.setAttribute("aria-label","Fragen? Hilfe-Bot öffnen");
     const box = el("div","position:fixed;right:20px;bottom:80px;z-index:9999;width:min(380px,calc(100vw - 40px));height:min(520px,calc(100vh - 120px));display:none;flex-direction:column;background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);font-family:inherit;font-size:14px;overflow:hidden");
     box.id="vva-chatbot";
     box.innerHTML = '<div style="padding:12px 14px;background:#1e293b;display:flex;justify-content:space-between;align-items:center"><strong>Hilfe-Bot · Vertical Voice Agent</strong><button id="vva-x" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer" aria-label="Schließen">×</button></div>'
