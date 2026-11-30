@@ -292,9 +292,9 @@
           <div class="form-group">
             <label for="ob-pkg">Paket (Stand 24.10.2026, keine USt. gemäß § 19 UStG)</label>
             <select id="ob-pkg" onchange="runOnboardingPipeline()">
-              <option value="starter">Starter – 89,00 €/Monat (Web-only, 500 Min. inkl., +0,18 €/Min.)</option>
-              <option value="professional" selected>Professional – 199,00 €/Monat (Web + Telefonie, 1.500 Min. inkl., +0,15 €/Min.)</option>
-              <option value="kanzlei">Kanzlei – 349,00 €/Monat (Elevated Privacy, Web + Telefonie, 1.200 Min. inkl., +0,18 €/Min.)</option>
+              <option value="starter">Starter – 89,00 €/Monat (Web-only, 500 Min. inkl.)</option>
+              <option value="professional" selected>Professional – 199,00 €/Monat (Web + Telefonie, 1.500 Min. inkl.)</option>
+              <option value="kanzlei">Kanzlei – 349,00 €/Monat (Elevated Privacy, Web + Telefonie, 1.200 Min. inkl.)</option>
             </select>
           </div>
           <div class="form-group">
@@ -645,9 +645,9 @@
     };
 
     const PKG_PRICES = {
-      starter: { name: "Starter", net: 89, min: 500, over: 0.18 },
-      professional: { name: "Professional", net: 199, min: 1500, over: 0.15 },
-      kanzlei: { name: "Kanzlei", net: 349, min: 1200, over: 0.18 }
+      starter: { name: "Starter", net: 89, min: 500, over: null },
+      professional: { name: "Professional", net: 199, min: 1500, over: null },
+      kanzlei: { name: "Kanzlei", net: 349, min: 1200, over: null }
     };
 
     let currentBranch = "trades";
