@@ -10,6 +10,13 @@ ALLOWED_ORIGINS = "https://voice.realsyncdynamicsai.de"
 REQUIRE_RATE_LIMIT = "true"
 RATE_LIMIT_PER_DAY = "10"
 XAI_TEXT_MODEL = "grok-4.3"                       # vor dem Deployment gegen docs.x.ai prüfen
+# Stufe 2 Sprach-Onboarding (WebSocket /voice) – fail-closed
+VOICE_ENABLED = "false"
+VOICE_MAX_SECONDS = "600"                         # Owner-Vorgabe; Code begrenzt zusätzlich hart auf 600
+VOICE_SESSIONS_PER_DAY = "3"
+VOICE_ATTEMPTS_PER_DAY = "10"                     # Verbindungsversuche inkl. Fehlschläge
+VOICE_NAME = "eve"
+XAI_VOICE_MODEL = "grok-voice-latest"             # vor dem Deployment gegen docs.x.ai prüfen
 # Secret nur per `wrangler secret put XAI_API_KEY --name vva-onboarding-import-test`
 
 # Tageslimit pro IP: atomarer Zähler je Schlüssel (Durable Object, serialisiert)
