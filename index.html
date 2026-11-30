@@ -20,7 +20,7 @@ a{color:#4A5878;text-decoration:none}a:hover{color:#0A1020}
 @keyframes tHaze{0%,100%{transform:translate(-10%,-6%) scale(1)}50%{transform:translate(6%,4%) scale(1.15)}}
 @keyframes tSheen{0%{transform:translateX(-160%) skewX(-18deg)}100%{transform:translateX(260%) skewX(-18deg)}}
 @keyframes tLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.page{min-height:100vh;position:relative;overflow:hidden}
+.page{min-height:100vh;position:relative;overflow:hidden;overflow:clip}
 .haze1{position:absolute;top:-20%;left:-10%;width:70vw;height:70vw;max-width:900px;max-height:900px;border-radius:50%;background:radial-gradient(circle,rgba(227,232,240,.9) 0%,rgba(247,249,252,.6) 40%,transparent 70%);filter:blur(40px);animation:tHaze 18s ease-in-out infinite;pointer-events:none}
 .haze2{position:absolute;bottom:-30%;right:-15%;width:60vw;height:60vw;max-width:800px;max-height:800px;border-radius:50%;background:radial-gradient(circle,rgba(255,244,228,.9) 0%,rgba(247,249,252,.5) 45%,transparent 70%);filter:blur(50px);animation:tHaze 22s ease-in-out -8s infinite reverse;pointer-events:none}
 .ease{animation:tIn 900ms cubic-bezier(.2,.8,.2,1) both}
