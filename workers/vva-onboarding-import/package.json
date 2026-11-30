@@ -1,0 +1,2 @@
+{ "name": "vva-onboarding-import", "private": true, "type": "module",
+  "scripts": { "test": "node --test test/import.test.mjs" } }

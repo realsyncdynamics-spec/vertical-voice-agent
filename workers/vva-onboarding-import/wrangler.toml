@@ -1,0 +1,18 @@
+# ENTWURF – nicht bereitgestellt. Deployment nur nach ausdrücklicher Owner-Freigabe.
+name = "vva-onboarding-import-test"
+main = "src/index.js"
+compatibility_date = "2026-08-01"
+workers_dev = true
+
+[vars]
+IMPORT_ENABLED = "false"                          # fail-closed: erst nach Freigabe "true"
+ALLOWED_ORIGINS = "https://voice.realsyncdynamicsai.de"
+REQUIRE_RATE_LIMIT = "true"
+RATE_LIMIT_PER_DAY = "10"
+XAI_TEXT_MODEL = "grok-4.3"                       # vor dem Deployment gegen docs.x.ai prüfen
+# Secret nur per `wrangler secret put XAI_API_KEY --name vva-onboarding-import-test`
+
+# KV für das Tageslimit pro IP – vor dem Deployment anlegen und ID eintragen:
+# [[kv_namespaces]]
+# binding = "RATE_KV"
+# id = "REPLACE_WITH_KV_ID"
