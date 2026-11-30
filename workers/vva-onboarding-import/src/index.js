@@ -9,12 +9,18 @@
 //   REQUIRE_RATE_LIMIT === "true" ohne IMPORT_QUOTA → 503 RATE_LIMIT_UNAVAILABLE
 //   Body > 2048 Bytes (gestreamt geprüft)          → 413
 // Ohne XAI_API_KEY wird nur schema.org (JSON-LD) ausgewertet (Warnung im Ergebnis).
+//
+// GET /voice?consent=1  (WebSocket, Stufe 2 Sprach-Onboarding, Entwurf)
+//   VOICE_ENABLED !== "true" → 503 · Origin nicht erlaubt → 403 · ohne consent=1 → 400
+//   ohne XAI_API_KEY → 503 · > VOICE_SESSIONS_PER_DAY pro IP → 429
+//   Relay zu xAI Grok Voice; Konfiguration nur serverseitig; harte Obergrenze 600 s.
 // Es wird nichts gespeichert und kein Seiteninhalt geloggt.
 
 import {
   LIMITS, validateDomain, allowedTarget, pickSubpages, htmlToText, parseJsonLd,
   buildMessages, DRAFT_SCHEMA, mergeDrafts, warningsFor,
 } from './core.js';
+import { VOICE_LIMITS, buildSessionUpdate, filterClientMessage } from './voice.js';
 
 const UA = 'SYNC-Voice-Onboarding/1.0 (+https://voice.realsyncdynamicsai.de)';
 const MAX_BODY_BYTES = 2048;
@@ -38,6 +44,7 @@ export async function handle(request, env, deps) {
   });
 
   if (url.pathname === '/health') return json(200, { ok: true, import_enabled: env.IMPORT_ENABLED === 'true', ai_configured: Boolean(env.XAI_API_KEY) });
+  if (url.pathname === '/voice') return voiceRelay(request, env, deps, json, allowed, origin);
   if (url.pathname !== '/import') return json(404, { ok: false, error: 'NOT_FOUND' });
   if (request.method === 'OPTIONS') return new Response(null, { status: allowed.includes(origin) ? 204 : 403, headers: cors });
   if (request.method !== 'POST') return json(405, { ok: false, error: 'POST_ONLY' });
@@ -176,11 +183,10 @@ async function extractWithAi(fetchImpl, env, host, pages) {
   try { return JSON.parse(content); } catch { return null; }
 }
 
-async function rateLimit(request, env) {
-  const max = Number(env.RATE_LIMIT_PER_DAY || 10);
+async function rateLimit(request, env, scope = 'import', max = Number(env.RATE_LIMIT_PER_DAY || 10)) {
   if (!env.IMPORT_QUOTA) return env.REQUIRE_RATE_LIMIT === 'true' ? { status: 503, error: 'RATE_LIMIT_UNAVAILABLE' } : null;
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  const key = `import:${new Date().toISOString().slice(0, 10)}:${ip}`;
+  const key = `${scope}:${new Date().toISOString().slice(0, 10)}:${ip}`;
   // Eine Durable-Object-Instanz je Schlüssel: Prüfen und Hochzählen laufen serialisiert in EINEM Aufruf.
   const stub = env.IMPORT_QUOTA.get(env.IMPORT_QUOTA.idFromName(key));
   let res;
@@ -192,6 +198,68 @@ async function rateLimit(request, env) {
   if (res.status === 429) return { status: 429, error: 'RATE_LIMITED' };
   if (!res.ok) return { status: 503, error: 'RATE_LIMIT_UNAVAILABLE' };
   return null;
+}
+
+/**
+ * Sprach-Onboarding: Browser <-> Worker <-> xAI. Der Worker setzt die Sitzung (Prompt, Stimme, Werkzeuge),
+ * baut jede Browser-Nachricht nach Allowlist neu auf und beendet die Sitzung spätestens nach 600 s.
+ */
+export async function voiceRelay(request, env, deps, json, allowed, origin) {
+  if (request.method !== 'GET' || (request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return json(426, { ok: false, error: 'WEBSOCKET_REQUIRED' });
+  if (!allowed.includes(origin)) return json(403, { ok: false, error: 'ORIGIN_NOT_ALLOWED' });
+  if (env.VOICE_ENABLED !== 'true') return json(503, { ok: false, error: 'VOICE_DISABLED' });
+  if (new URL(request.url).searchParams.get('consent') !== '1') return json(400, { ok: false, error: 'CONSENT_REQUIRED' });
+  if (!env.XAI_API_KEY) return json(503, { ok: false, error: 'VOICE_NOT_CONFIGURED' });
+  const limited = await rateLimit(request, env, 'voice', Number(env.VOICE_SESSIONS_PER_DAY || 3));
+  if (limited) return json(limited.status, { ok: false, error: limited.error });
+
+  const maxSeconds = Math.min(VOICE_LIMITS.maxSeconds, Number(env.VOICE_MAX_SECONDS || VOICE_LIMITS.maxSeconds));
+  const model = encodeURIComponent(env.XAI_VOICE_MODEL || 'grok-voice-latest');
+  let up;
+  try {
+    const res = await deps.fetchImpl(`https://api.x.ai/v1/realtime?model=${model}`, {
+      headers: { 'Upgrade': 'websocket', 'Authorization': `Bearer ${env.XAI_API_KEY}` },
+    });
+    up = res.webSocket;
+  } catch { up = null; }
+  if (!up) return json(502, { ok: false, error: 'VOICE_UPSTREAM_UNAVAILABLE' });
+
+  const Pair = deps.WebSocketPair || globalThis.WebSocketPair;
+  const timer = deps.setTimeout || setTimeout;
+  const clear = deps.clearTimeout || clearTimeout;
+  const [client, server] = Object.values(new Pair());
+  up.accept();
+  server.accept();
+  up.send(JSON.stringify(buildSessionUpdate(env)));
+
+  let closed = false;
+  let clientBytes = 0;
+  const notice = (code, extra = {}) => { try { server.send(JSON.stringify({ type: 'vva.notice', code, ...extra })); } catch {} };
+  const end = (code, reason) => {
+    if (closed) return;
+    closed = true;
+    clear(warnT); clear(endT);
+    try { up.close(1000, 'relay closed'); } catch {}
+    try { server.close(code, reason); } catch {}
+  };
+  const warnT = timer(() => notice('ENDING_SOON', { seconds_left: Math.max(0, maxSeconds - VOICE_LIMITS.warnSeconds) }), Math.min(VOICE_LIMITS.warnSeconds, maxSeconds) * 1000);
+  const endT = timer(() => { notice('TIME_LIMIT'); end(1000, 'TIME_LIMIT'); }, maxSeconds * 1000);
+
+  up.addEventListener('message', (e) => { if (!closed && typeof e.data === 'string') { try { server.send(e.data); } catch {} } });
+  up.addEventListener('close', () => end(1011, 'UPSTREAM_CLOSED'));
+  up.addEventListener('error', () => end(1011, 'UPSTREAM_ERROR'));
+  server.addEventListener('message', (e) => {
+    if (closed) return;
+    const size = typeof e.data === 'string' ? e.data.length : (e.data?.byteLength || 0);
+    clientBytes += size;
+    if (clientBytes > VOICE_LIMITS.maxClientBytes) { notice('VOLUME_LIMIT'); end(1009, 'VOLUME_LIMIT'); return; }
+    const r = filterClientMessage(e.data);
+    if (r.forward) { try { up.send(JSON.stringify(r.forward)); } catch {} }
+  });
+  server.addEventListener('close', () => end(1000, 'CLIENT_CLOSED'));
+  server.addEventListener('error', () => end(1011, 'CLIENT_ERROR'));
+
+  return deps.upgradeResponse ? deps.upgradeResponse(client) : new Response(null, { status: 101, webSocket: client });
 }
 
 /** Tageszähler je IP. Durable Objects verarbeiten Anfragen einer Instanz nacheinander. */

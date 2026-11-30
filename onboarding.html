@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
   <meta name="vva-import-url" content="">
+  <meta name="vva-voice-url" content="">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Automatisiertes Branchen-Onboarding – Vertical Voice Agent</title>
@@ -295,6 +296,20 @@
             <div id="imp-info" style="margin-top:10px;font-size:0.85rem;color:var(--text-muted)"></div>
             <button type="button" class="btn btn-primary" id="imp-apply" style="margin-top:12px">Ausgewählte Angaben übernehmen</button>
           </div>
+        </div>
+
+        <!-- SPRACH-ONBOARDING (Stufe 2, nur sichtbar, wenn eine Sprach-Adresse konfiguriert ist) -->
+        <div class="card" id="voice-card" hidden>
+          <div class="step-title"><span class="step-num">🎙</span> Onboarding per Sprache (optional, Beta)</div>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin:0 0 12px">Ein KI-Assistent fragt Sie nach Betriebsname, Branche, Paket und Öffnungszeiten und trägt bestätigte Angaben in das Formular ein. Abgeschickt wird nichts: Sie prüfen alles selbst. Eine Sitzung dauert höchstens 10 Minuten.</p>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.86rem;margin-bottom:12px">
+            <input type="checkbox" id="voice-consent" />
+            <span>Ich willige ein, dass mein Mikrofon-Audio während der Sitzung über RealSync an xAI (Verarbeitung in den USA) übertragen und dort ausgewertet wird. RealSync speichert keine Aufnahmen.</span>
+          </label>
+          <button type="button" class="btn btn-primary" id="voice-toggle" aria-pressed="false">Sprach-Assistent starten</button>
+          <span id="voice-timer" style="margin-left:10px;font-size:0.85rem;color:var(--text-muted)" aria-hidden="true"></span>
+          <div id="voice-status" role="status" aria-live="polite" style="margin-top:10px;font-size:0.9rem"></div>
+          <ul id="voice-log" style="margin:10px 0 0;padding-left:18px;font-size:0.85rem"></ul>
         </div>
 
         <!-- STEP 2 -->
@@ -1038,6 +1053,171 @@
       setStatus("Übernommen: " + (window.VVA_IMPORT.source.fields_accepted.join(", ") || "nichts") + ". Bitte prüfen Sie die Angaben in den folgenden Schritten.");
       $("imp-review").hidden = true;
     });
+  })();
+  </script>
+  <script>
+  // Sprach-Onboarding (Stufe 2, Entwurf). Der Assistent darf nur bestätigte Werte in erlaubte Felder
+  // eintragen; alle Werte werden hier noch einmal geprüft. Kein Absenden, keine Freischaltung.
+  (function () {
+    const VOICE_URL = (document.querySelector('meta[name="vva-voice-url"]') || {}).content || "";
+    const card = document.getElementById("voice-card");
+    if (!VOICE_URL || !card) return;
+    card.hidden = false;
+    const $ = (id) => document.getElementById(id);
+    const MAX_SECONDS = 600;
+    const ELEVATED = ["law_office", "medical_practice", "tax_advisory"];
+    const BRANCHES = ["trades", "butcher", "auto_repair", "gastronomy", "property_management"];
+    const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const DAY_LABEL = { mon: "Mo", tue: "Di", wed: "Mi", thu: "Do", fri: "Fr", sat: "Sa", sun: "So" };
+    const FIELDS = {
+      business_name: { el: "ob-name", label: "Betriebsname", max: 120 },
+      handoff_target: { el: "ob-handoff", label: "Übergabe-Ziel", max: 120 },
+      branch: { label: "Branche", values: BRANCHES },
+      package: { el: "ob-pkg", label: "Paket", values: ["starter", "professional"] },
+      channel: { el: "ob-channel", label: "Kanal", values: ["web", "telephony"] },
+      closures: { el: "ob-closures", label: "Betriebsferien", max: 600 }
+    };
+    const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+    let ws = null, stream = null, ctx = null, node = null, playAt = 0, sources = [], startedAt = 0, tick = null, pendingResponse = false;
+
+    function setStatus(t, warn) { $("voice-status").textContent = t; $("voice-status").style.color = warn ? "#fbbf24" : ""; }
+    function log(t) { const li = document.createElement("li"); li.textContent = t; $("voice-log").appendChild(li); }
+    function flash(id) { const el = $(id); if (!el) return; el.style.outline = "2px solid #34d399"; setTimeout(() => { el.style.outline = ""; }, 2500); }
+
+    function validate(name, a) {
+      if (name === "get_form_state") return { ok: true };
+      if (!a || typeof a !== "object") return { ok: false, error: "BAD_ARGS" };
+      if (name === "set_field") {
+        const f = FIELDS[a.field];
+        if (!f || typeof a.value !== "string") return { ok: false, error: "FIELD_NOT_ALLOWED" };
+        const v = a.value.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim();
+        if (f.values) return f.values.includes(v) ? { ok: true, v } : { ok: false, error: "VALUE_NOT_ALLOWED" };
+        return v && v.length <= f.max ? { ok: true, v } : { ok: false, error: "BAD_LENGTH" };
+      }
+      if (name === "set_opening_hours") {
+        if (!DAYS.includes(a.day) || typeof a.closed !== "boolean") return { ok: false, error: "BAD_DAY" };
+        if (a.closed) return { ok: true };
+        return TIME.test(a.from || "") && TIME.test(a.to || "") && a.from < a.to ? { ok: true } : { ok: false, error: "BAD_TIME" };
+      }
+      return { ok: false, error: "UNKNOWN_TOOL" };
+    }
+
+    function formState() {
+      const hours = {};
+      DAYS.forEach((d) => { hours[d] = $("bh-" + d + "-closed").checked ? "geschlossen" : $("bh-" + d + "-from").value + "-" + $("bh-" + d + "-to").value; });
+      return { branch: currentBranch, business_name: $("ob-name").value, handoff_target: $("ob-handoff").value, package: $("ob-pkg").value, channel: $("ob-channel").value, opening_hours: hours, closures: $("ob-closures").value };
+    }
+
+    function runTool(name, args) {
+      if (ELEVATED.includes(currentBranch)) return { ok: false, error: "BRANCH_LOCKED" };
+      const r = validate(name, args);
+      if (!r.ok) return r;
+      if (name === "get_form_state") return { ok: true, form: formState() };
+      if (name === "set_field") {
+        const f = FIELDS[args.field];
+        if (args.field === "branch") setBranch(r.v); else { $(f.el).value = r.v; flash(f.el); }
+        log("Eingetragen: " + f.label + " = " + r.v);
+      } else {
+        const d = args.day;
+        $("bh-" + d + "-closed").checked = args.closed;
+        if (!args.closed) { $("bh-" + d + "-from").value = args.from; $("bh-" + d + "-to").value = args.to; flash("bh-" + d + "-from"); }
+        log("Eingetragen: Öffnungszeit " + DAY_LABEL[d] + " = " + (args.closed ? "geschlossen" : args.from + "–" + args.to));
+      }
+      runOnboardingPipeline();
+      return { ok: true };
+    }
+
+    function b64ToInt16(b64) {
+      const bin = atob(b64); const buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      return new Int16Array(buf.buffer, 0, buf.length >> 1);
+    }
+    function int16ToB64(i16) {
+      const u8 = new Uint8Array(i16.buffer); let s = "";
+      for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+      return btoa(s);
+    }
+    function play(b64) {
+      const pcm = b64ToInt16(b64); if (!pcm.length || !ctx) return;
+      const buf = ctx.createBuffer(1, pcm.length, 24000); const ch = buf.getChannelData(0);
+      for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+      const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+      playAt = Math.max(playAt, ctx.currentTime); src.start(playAt); playAt += buf.duration;
+      sources.push(src); src.onended = () => { sources = sources.filter((x) => x !== src); };
+    }
+    function stopPlayback() { sources.forEach((s) => { try { s.stop(); } catch (e) {} }); sources = []; playAt = 0; }
+
+    function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+    function onMessage(ev) {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === "response.output_audio.delta" && typeof m.delta === "string") play(m.delta);
+      else if (m.type === "input_audio_buffer.speech_started") stopPlayback();
+      else if (m.type === "response.function_call_arguments.done") {
+        let args = {}; try { args = JSON.parse(m.arguments || "{}"); } catch (e) {}
+        const out = runTool(m.name, args);
+        send({ type: "conversation.item.create", item: { type: "function_call_output", call_id: m.call_id, output: JSON.stringify(out) } });
+        if (!pendingResponse) { pendingResponse = true; setTimeout(() => { pendingResponse = false; send({ type: "response.create" }); }, 0); }
+      } else if (m.type === "vva.notice") {
+        if (m.code === "ENDING_SOON") setStatus("Noch etwa eine Minute, dann endet die Sitzung automatisch.");
+        if (m.code === "TIME_LIMIT") setStatus("Die Sitzung hat die 10-Minuten-Grenze erreicht. Bitte prüfen Sie die eingetragenen Angaben.");
+      } else if (m.type === "error") setStatus("Der Assistent meldet einen Fehler. Bitte von Hand weiter ausfüllen.", true);
+    }
+
+    async function start() {
+      if (ELEVATED.includes(currentBranch)) { setStatus("Für Kanzlei, Praxis und Steuerberatung ist das Sprach-Onboarding erst nach der Datenschutzprüfung freigeschaltet.", true); return; }
+      if (!$("voice-consent").checked) { setStatus("Bitte bestätigen Sie die Einwilligung.", true); return; }
+      $("voice-toggle").disabled = true;
+      setStatus("Mikrofon wird angefragt …");
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+      } catch (e) { $("voice-toggle").disabled = false; setStatus("Ohne Mikrofonfreigabe ist das Sprach-Onboarding nicht möglich.", true); return; }
+      try {
+      ctx = new AudioContext({ sampleRate: 24000 });
+      const worklet = "class P extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0}process(i){const c=i[0]&&i[0][0];if(c){this.b.push(new Float32Array(c));this.n+=c.length;if(this.n>=2400){const o=new Float32Array(this.n);let k=0;for(const x of this.b){o.set(x,k);k+=x.length}this.port.postMessage(o,[o.buffer]);this.b=[];this.n=0}}return true}}registerProcessor('vva-mic',P);";
+      const url = URL.createObjectURL(new Blob([worklet], { type: "application/javascript" }));
+      await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+      node = new AudioWorkletNode(ctx, "vva-mic");
+      ctx.createMediaStreamSource(stream).connect(node);
+      node.port.onmessage = (e) => {
+        const f = e.data; const i16 = new Int16Array(f.length);
+        for (let i = 0; i < f.length; i++) { const x = Math.max(-1, Math.min(1, f[i])); i16[i] = x < 0 ? x * 0x8000 : x * 0x7fff; }
+        send({ type: "input_audio_buffer.append", audio: int16ToB64(i16) });
+      };
+      } catch (e) { stop("Ihr Browser unterstützt die Audio-Verarbeitung nicht. Bitte füllen Sie das Formular von Hand aus.", true); return; }
+      ws = new WebSocket(VOICE_URL + (VOICE_URL.includes("?") ? "&" : "?") + "consent=1");
+      ws.onopen = () => {
+        startedAt = Date.now();
+        $("voice-toggle").disabled = false; $("voice-toggle").textContent = "Sprach-Assistent beenden"; $("voice-toggle").setAttribute("aria-pressed", "true");
+        setStatus("Verbunden. Sagen Sie zum Beispiel: „Wir sind eine Pizzeria in Neuhaus.“");
+        tick = setInterval(() => {
+          const left = MAX_SECONDS - Math.floor((Date.now() - startedAt) / 1000);
+          $("voice-timer").textContent = "noch " + Math.floor(Math.max(0, left) / 60) + ":" + String(Math.max(0, left) % 60).padStart(2, "0");
+          if (left <= 0) stop("Die Sitzung hat die 10-Minuten-Grenze erreicht. Bitte prüfen Sie die eingetragenen Angaben.");
+        }, 1000);
+      };
+      const sock = ws;
+      ws.onmessage = onMessage;
+      ws.onclose = (e) => {
+        if (ws !== sock) return; // bereits vom Nutzer beendet
+        const msg = startedAt ? (e.reason === "TIME_LIMIT" ? "Die Sitzung hat die 10-Minuten-Grenze erreicht. Bitte prüfen Sie die eingetragenen Angaben." : "Sitzung beendet. Bitte prüfen Sie die eingetragenen Angaben.") : "Das Sprach-Onboarding ist gerade nicht erreichbar (oder das Tageslimit ist erreicht). Bitte füllen Sie das Formular von Hand aus.";
+        stop(msg, !startedAt);
+      };
+    }
+
+    function stop(msg, warn) {
+      clearInterval(tick); tick = null;
+      const s = ws; ws = null; if (s && s.readyState <= 1) { try { s.close(1000, "CLIENT_CLOSED"); } catch (e) {} }
+      stopPlayback();
+      if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null;
+      if (node) { node.port.onmessage = null; node.disconnect(); node = null; }
+      if (ctx) { ctx.close().catch(() => {}); ctx = null; }
+      startedAt = 0;
+      $("voice-toggle").disabled = false; $("voice-toggle").textContent = "Sprach-Assistent starten"; $("voice-toggle").setAttribute("aria-pressed", "false"); $("voice-timer").textContent = "";
+      if (msg) setStatus(msg, warn);
+    }
+
+    $("voice-toggle").addEventListener("click", () => { if (ws) stop("Sitzung beendet. Bitte prüfen Sie die eingetragenen Angaben."); else start(); });
+    window.addEventListener("pagehide", () => { if (ws) stop(); });
   })();
   </script>
   <script src="chatbot.js"></script>
