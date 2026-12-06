@@ -513,7 +513,29 @@
         </div>
 
         <div class="card">
-          <div class="step-title"><span class="step-num">5</span> Rufnummer – Auswahl für später</div>
+          <div class="step-title"><span class="step-num">5</span> Kalender & Werkzeuge – Bedarf erfassen</div>
+          <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:12px">Fragen Sie, welches System für Termine und Aufträge verbindlich ist. Diese Angaben dokumentieren nur den Bedarf; eine Verbindung oder Freigabe entsteht dadurch nicht.</p>
+          <div class="form-group"><label for="calendar-system">Welchen Kalender oder Buchungsdienst nutzt der Betrieb?</label><select id="calendar-system"><option value="unknown">Weiß ich noch nicht</option><option value="google">Google Kalender / Google Workspace</option><option value="microsoft">Microsoft 365 / Outlook</option><option value="booking_api">Andere Buchungssoftware mit API oder Connector</option><option value="none">Kein Kalender, Termine zunächst nur aufnehmen</option></select></div>
+          <div class="form-group"><strong>Welche Kalenderaktionen sollen später möglich sein?</strong>
+            <label class="check-row"><input type="checkbox" name="calendar-action" value="availability" /><span>Verfügbarkeit abfragen und freie Zeiten nennen</span></label>
+            <label class="check-row"><input type="checkbox" name="calendar-action" value="create" /><span>Termin nach ausdrücklicher Bestätigung eintragen</span></label>
+            <label class="check-row"><input type="checkbox" name="calendar-action" value="reschedule" /><span>Bestehenden Termin finden und nach Bestätigung umbuchen</span></label>
+            <label class="check-row"><input type="checkbox" name="calendar-action" value="cancel" /><span>Termin nach eindeutiger Zuordnung und Bestätigung absagen</span></label>
+          </div>
+          <div class="form-group"><strong>Welche weiteren Systeme sollen angebunden werden?</strong>
+            <label class="check-row"><input type="checkbox" name="tool-system" value="crm" /><span>CRM/Kundendaten: Kontakt finden oder Rückrufaufgabe anlegen</span></label>
+            <label class="check-row"><input type="checkbox" name="tool-system" value="ticketing" /><span>Tickets/Helpdesk: Anliegen oder Störung dokumentieren</span></label>
+            <label class="check-row"><input type="checkbox" name="tool-system" value="dispatch" /><span>Disposition/Auftragsverwaltung: Einsatz oder Auftrag anfragen</span></label>
+            <label class="check-row"><input type="checkbox" name="tool-system" value="orders" /><span>Bestell-/Kassensystem: Bestellung aufnehmen oder Status prüfen</span></label>
+            <label class="check-row"><input type="checkbox" name="tool-system" value="email_sms" /><span>E-Mail/SMS: Bestätigung oder Rückrufhinweis senden</span></label>
+            <label class="check-row"><input type="checkbox" name="tool-system" value="api_webhook" /><span>Anderes System per API/Webhook oder Automationsplattform</span></label>
+          </div>
+          <div class="form-group"><label for="integration-names">Name des Systems / Ansprechperson (falls bekannt)</label><input id="integration-names" type="text" maxlength="240" placeholder="z. B. Praxissoftware, CRM oder Auftragsprogramm" /></div>
+          <p id="integration-guide" style="font-size:.84rem;color:var(--text-muted)"></p>
+          <p style="font-size:.82rem;color:var(--text-muted)">Echte Aktionen brauchen eine unterstützte API/Connector, Kundenfreigabe, sichere OAuth-Verbindung und klare Regeln. Ohne Schnittstelle bleibt es bei Anliegenaufnahme und menschlicher Bestätigung.</p>
+        </div>
+        <div class="card">
+          <div class="step-title"><span class="step-num">6</span> Rufnummer – Auswahl für später</div>
           <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:10px">Die technische Verfügbarkeit hängt vom Telefonie-Anbieter und der Anbindung ab. Diese Auswahl reserviert oder schaltet keine Nummer.</p>
           <label class="check-row"><input type="radio" name="number-choice" value="keep" /><span>Bestehende Nummer behalten und – falls unterstützt – bedingt oder vollständig weiterleiten.</span></label>
           <label class="check-row"><input type="radio" name="number-choice" value="new" /><span>Neue Nummer für den Agenten verwenden. Für einen isolierten Test oft einfacher; Verfügbarkeit und Kosten beim Anbieter prüfen.</span></label>
@@ -720,6 +742,16 @@
       document.getElementById("vp-selected").innerHTML = sel ? `Gewählt: <b>${sel.name}</b> (<code>${sel.voice_id}</code>) – ${sel.beschreibung}` : "";
     }
     function pickVoice(id) { document.getElementById("ob-voice").value = id; renderVoicePicker(); runOnboardingPipeline(); }
+    const INTEGRATION_GUIDES = {
+      trades: "Typisch: Kalender für Vor-Ort-Termine, Ticket/Auftragsverwaltung für Störungen, Disposition für Notfälle.",
+      butcher: "Typisch: Bestell-/Kassensystem für Vorbestellungen und Warenverfügbarkeit; Allergene aus bestätigter Produktinformation.",
+      law_office: "Typisch: Kanzleikalender und Akten-/CRM-System. Nur minimale Kontaktdaten erfassen; keine vertraulichen Falldetails ohne geprüften Prozess.",
+      auto_repair: "Typisch: Werkstattplanung und Auftragsverwaltung; Fahrzeugdaten nur nach festgelegtem Datenschutzprozess.",
+      gastronomy: "Typisch: Reservierungssystem, Bestell-/Kassensystem und Liefergebiet; Allergene aus freigegebener Quelle.",
+      property_management: "Typisch: Ticketsystem und Objekt-/Mieterverwaltung, bei Notfällen zusätzlich Bereitschafts- oder Dispositionsweg.",
+      medical_practice: "Typisch: Praxiskalender und ggf. Praxisverwaltungssystem. Schnittstelle und Datenschutzbedingungen vorab prüfen.",
+      tax_advisory: "Typisch: Kanzleikalender und CRM/Dokumentenworkflow; sensible Mandatsdaten nur nach geprüftem Berechtigungskonzept."
+    };
     const INDUSTRY_GUIDES = {
       trades: "Handwerk: Einsatzort, Gewerk, Problem, seit wann, akute Gefahr, Zugang und Zeitfenster. Bei Gas, Wasser oder Strom Gefahr einschätzen und sofort an Menschen übergeben; keine Preis- oder Reparaturzusage.",
       butcher: "Metzgerei: Produkt, Menge, Abholzeit, Filiale, Name und Rückrufnummer. Bei Allergenen, Spuren oder Reklamationen Fachpersonal fragen; keine Spurenfreiheitsgarantie.",
@@ -741,6 +773,7 @@
       if (opts && opts.keepValues) {
         document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
         document.getElementById("branch-specific-hint").textContent = tpl.hint;
+      document.getElementById("integration-guide").textContent = INTEGRATION_GUIDES[bKey];
       document.getElementById("industry-guide").textContent = INDUSTRY_GUIDES[bKey];
       document.getElementById("industry-guide").textContent = INDUSTRY_GUIDES[bKey];
         renderVoicePicker();
@@ -755,6 +788,7 @@
       document.getElementById("chk-telephony").checked = false;
       document.getElementById("chk-privacy").checked = false;
       document.getElementById("branch-specific-hint").textContent = tpl.hint;
+      document.getElementById("integration-guide").textContent = INTEGRATION_GUIDES[bKey];
       document.getElementById("ob-voice").value = (VOICE_REC[bKey] || ["eve"])[0];
       renderVoicePicker();
       runOnboardingPipeline();
@@ -885,7 +919,14 @@
         phone_number_choice: (document.querySelector('input[name="number-choice"]:checked') || {}).value || "later",
         industry_faq: (document.getElementById("faq-editor").value || "").split("\n").map(line => line.split("|")).filter(parts => parts.length >= 2 && parts[0].trim() && parts.slice(1).join("|").trim()).map(parts => ({ frage: parts[0].trim(), antwort: parts.slice(1).join("|").trim() })),
         calendar_actions_available: false,
-        calendar_notice: "Der Telefon-Worker kann aktuell keine Termine suchen, buchen, umbuchen oder stornieren."
+        calendar_notice: "Der Telefon-Worker kann aktuell keine Termine suchen, buchen, umbuchen oder stornieren.",
+        integration_requirements: {
+          calendar_system: document.getElementById("calendar-system").value,
+          requested_calendar_actions: Array.from(document.querySelectorAll('input[name="calendar-action"]:checked')).map(el => el.value),
+          requested_tools: Array.from(document.querySelectorAll('input[name="tool-system"]:checked')).map(el => el.value),
+          system_names: document.getElementById("integration-names").value.trim(),
+          status: "requested_only_not_connected"
+        }
         handoff_contact: handoff,
         opening_hours: hours,
         business_hours: businessHours,
