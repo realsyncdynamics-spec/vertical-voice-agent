@@ -276,6 +276,14 @@
           <div id="branch-specific-hint" style="font-size: 0.85rem; color: var(--text-muted);"></div>
         </div>
 
+        <!-- GESPRÄCHSPROFIL: Branchenregeln aus branchen/profile.js (eine Datenquelle für Onboarding, Landingpage-Vorlage und Tests) -->
+        <div class="card" id="profile-card">
+          <div class="step-title"><span class="step-num">1b</span> Gesprächsprofil der Branche</div>
+          <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:12px">Pflichtfragen, Rückfragen und Übergaben für das Telefongespräch. Handwerk ist der Pilot; die übrigen Profile sind Vorlagen und noch nicht live freigegeben.</p>
+          <div class="branch-selector" id="profile-buttons" role="group" aria-label="Gesprächsprofil wählen" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));"></div>
+          <div id="profile-detail" style="font-size:.88rem;margin-top:12px"></div>
+        </div>
+
         <!-- SCHNELLSTART: Domain-Import (nur sichtbar, wenn eine Import-Adresse konfiguriert ist) -->
         <div class="card" id="import-card" hidden>
           <div class="step-title"><span class="step-num">⚡</span> Schnellstart: Daten von Ihrer Webseite übernehmen (optional)</div>
@@ -366,6 +374,35 @@
             <label for="ob-outlook-mailbox">Outlook-Postfach des verbundenen Kontos (nur Outlook, optional)</label>
             <input type="email" id="ob-outlook-mailbox" placeholder="z. B. termine@ihr-betrieb.de" oninput="runOnboardingPipeline()" />
           </div>
+        </div>
+
+        <!-- BETRIEBSART: Kalender & Tools gezielt abfragen. Nichts wird verbunden; ohne echte Integration gilt "Anfrage". -->
+        <div class="card" id="mode-card">
+          <div class="step-title"><span class="step-num">2b</span> Kalender &amp; Werkzeuge – Betriebsart</div>
+          <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:12px">Welches System nutzt der Betrieb tatsächlich, wer verwaltet es, und was darf der Assistent? Ohne erfolgreiche Aktion in einem angebundenen System sagt der Assistent keinen Termin und keine Bestellung zu.</p>
+          <fieldset style="border:0;padding:0;margin:0 0 12px">
+            <legend style="font-weight:600;font-size:.9rem;margin-bottom:6px">Was darf der Assistent?</legend>
+            <div id="mode-options"></div>
+          </fieldset>
+          <div class="form-group">
+            <label for="ob-system">Genutztes System für Termine oder Aufträge</label>
+            <select id="ob-system" onchange="runOnboardingPipeline()"></select>
+            <div id="ob-system-note" style="font-size:.82rem;margin-top:6px"></div>
+          </div>
+          <div class="form-group">
+            <label for="ob-system-admin">Wer verwaltet das System? (Name oder Rolle)</label>
+            <input type="text" id="ob-system-admin" maxlength="120" placeholder="z. B. Büro, Frau Muster" oninput="runOnboardingPipeline()" />
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div class="form-group" style="flex:1 1 140px"><label for="ob-duration">Termindauer (Minuten)</label><input type="number" id="ob-duration" min="5" max="480" step="5" value="60" oninput="runOnboardingPipeline()" /></div>
+            <div class="form-group" style="flex:1 1 140px"><label for="ob-buffer">Puffer zwischen Terminen (Minuten)</label><input type="number" id="ob-buffer" min="0" max="240" step="5" value="15" oninput="runOnboardingPipeline()" /></div>
+          </div>
+          <label class="check-row" id="row-booking-approval">
+            <input type="checkbox" id="chk-booking-approval" onchange="runOnboardingPipeline()" />
+            <span>Der Betrieb hat das <strong>Buchen</strong> durch den Assistenten schriftlich freigegeben (nur für Betriebsart „Buchen“).</span>
+          </label>
+          <p style="font-size:.82rem;color:var(--text-muted)">Rückfallweg (fest): Klappt eine Aktion nicht oder ist nichts angebunden, legt der Assistent eine Rückrufbitte an und sagt „Wir melden uns zur Bestätigung.“ KI-Hinweis und Übergaberegeln bleiben in jeder Betriebsart aktiv.</p>
+          <div id="mode-status" role="status" style="font-size:.86rem;margin-top:8px"></div>
         </div>
 
         <!-- STEP 3: HOURS / HOLIDAYS -->
@@ -507,7 +544,7 @@
           </div>
           <div id="validation-summary" style="margin-bottom: 16px; font-size: 0.9rem;"></div>
 
-          <h4 style="font-size: 0.92rem; margin-bottom: 10px; color: #cbd5e1;">Automatischer 3-Stufen-Branchen-Smoke-Test:</h4>
+          <h4 style="font-size: 0.92rem; margin-bottom: 10px; color: #cbd5e1;">Beispielhafte Branchen-Szenarien (Anzeige, keine Ausführung):</h4>
           <div id="smoke-list"></div>
         </div>
 
@@ -526,6 +563,7 @@
     </div>
   </div>
 
+  <script src="branchen/profile.js"></script>
   <script>
     const TEMPLATES = {
       trades: {
@@ -711,10 +749,96 @@
       document.getElementById("vp-selected").innerHTML = sel ? `Gewählt: <b>${sel.name}</b> (<code>${sel.voice_id}</code>) – ${sel.beschreibung}` : "";
     }
     function pickVoice(id) { document.getElementById("ob-voice").value = id; renderVoicePicker(); runOnboardingPipeline(); }
+    // ---- Gesprächsprofil + Betriebsart (Daten: branchen/profile.js) ----
+    const SP = window.SYNC_PROFILE || { PROFILE: {}, BETRIEBSARTEN: [], SYSTEME: [], NACH_VORLAGE: {} };
+    let currentProfile = null;
+    function el(tag, text, attrs) { const n = document.createElement(tag); if (text != null) n.textContent = text; Object.assign(n, attrs || {}); return n; }
+    function listBlock(title, items) {
+      const w = el("div"); w.style.marginTop = "10px";
+      w.appendChild(el("strong", title));
+      const ul = el("ul"); ul.style.cssText = "margin:4px 0 0;padding-left:18px";
+      items.forEach(t => ul.appendChild(el("li", t))); w.appendChild(ul); return w;
+    }
+    function renderProfileButtons() {
+      const box = document.getElementById("profile-buttons"); if (!box) return; box.textContent = "";
+      Object.keys(SP.PROFILE).forEach(k => {
+        const p = SP.PROFILE[k];
+        const b = el("button", null, { type: "button", className: "branch-btn" + (k === currentProfile ? " active" : "") });
+        b.id = "prof-" + k; b.setAttribute("aria-pressed", String(k === currentProfile));
+        b.appendChild(el("strong", p.label)); b.appendChild(el("span", p.pilot ? "Pilot" : "Vorlage · nicht live"));
+        b.addEventListener("click", () => setProfile(k)); box.appendChild(b);
+      });
+    }
+    function renderProfile() {
+      renderProfileButtons();
+      const d = document.getElementById("profile-detail"); if (!d) return; d.textContent = "";
+      const p = currentProfile && SP.PROFILE[currentProfile];
+      if (!p) { d.appendChild(el("p", "Für diese Branchenvorlage gibt es noch kein eigenes Gesprächsprofil. Es gelten die Regeln der Vorlage.")); return; }
+      const st = el("p", p.pilot ? "Status: Pilot – abnahmefähig im Onboarding; Telefonie bleibt gesperrt." : "Status: Vorlage – keine Live-Freigabe.");
+      st.style.fontWeight = "600"; d.appendChild(st);
+      d.appendChild(listBlock("Gut lösbar", p.gutLoesbar));
+      d.appendChild(listBlock("Erst mit Anbindung oder menschlicher Bestätigung", p.erstMitAnbindung));
+      d.appendChild(listBlock("Pflichtfragen", p.pflichtfragen));
+      d.appendChild(listBlock("Typische Anrufgründe", p.anrufgruende));
+      d.appendChild(listBlock("Sinnvolle Rückfragen", p.rueckfragen));
+      d.appendChild(listBlock("Abbruchgrenzen – sagt der Assistent nie zu", p.grenzen));
+      d.appendChild(listBlock("Übergabe an einen Menschen", p.uebergabe));
+      const tf = el("div"); tf.style.marginTop = "10px"; tf.appendChild(el("strong", "Testfälle mit fiktiven Daten"));
+      p.testfaelle.forEach(t => {
+        const c = el("div"); c.className = "smoke-item"; c.id = "tf-" + t.id;
+        c.appendChild(el("div", `${t.typ === "standard" ? "Standardanruf" : t.typ === "unklar" ? "Unklarer Fall" : "Übergabe"}: ${t.titel}`));
+        c.appendChild(el("div", `Anrufer: „${t.anrufer}“`));
+        c.appendChild(el("div", `Erwartet: ${t.erwartet.aktion}${t.erwartet.danach ? " → " + t.erwartet.danach : ""}${t.erwartet.guard ? " (feste Stichwort-Übergabe)" : ""}`));
+        c.lastChild.style.color = "var(--text-muted)"; tf.appendChild(c);
+      });
+      d.appendChild(tf);
+      const lp = el("p"); lp.style.marginTop = "10px"; lp.appendChild(el("strong", "Landingpage-Entwürfe: "));
+      p.landing.varianten.forEach((v, i) => { if (i) lp.appendChild(document.createTextNode(" · ")); lp.appendChild(el("a", `Variante ${v.id.toUpperCase()} (${v.stil})`, { href: `branchen/vorlage.html?profil=${p.key}&variante=${v.id}` })); });
+      d.appendChild(lp);
+    }
+    function setProfile(key) {
+      const p = SP.PROFILE[key]; if (!p) return;
+      currentProfile = key;
+      if (currentBranch !== p.template) setBranch(p.template); else { renderProfile(); runOnboardingPipeline(); }
+      const sys = document.getElementById("ob-system");
+      if (sys && p.empfohleneSysteme && !p.empfohleneSysteme.includes(sys.value)) sys.value = p.empfohleneSysteme[0];
+      runOnboardingPipeline();
+    }
+    function renderModes() {
+      const box = document.getElementById("mode-options"); if (!box) return;
+      SP.BETRIEBSARTEN.forEach(m => {
+        const l = el("label"); l.className = "check-row";
+        const r = el("input", null, { type: "radio", name: "ob-mode", value: m.key, checked: !!m.standard, id: "mode-" + m.key });
+        r.addEventListener("change", runOnboardingPipeline);
+        const t = el("span"); t.appendChild(el("strong", m.label + (m.key === "anfrage" ? " (Standard)" : " – nicht angebunden")));
+        t.appendChild(document.createTextNode(" " + m.text)); l.appendChild(r); l.appendChild(t); box.appendChild(l);
+      });
+      const sel = document.getElementById("ob-system");
+      SP.SYSTEME.forEach(s => sel.appendChild(el("option", s.label + (s.angebunden ? "" : " (nicht angebunden)"), { value: s.key })));
+    }
+    function modeState() {
+      const req = (document.querySelector('input[name="ob-mode"]:checked') || {}).value || "anfrage";
+      const sysKey = (document.getElementById("ob-system") || {}).value || "keins";
+      const sys = SP.SYSTEME.find(s => s.key === sysKey) || { angebunden: false, label: sysKey };
+      const approved = !!(document.getElementById("chk-booking-approval") || {}).checked;
+      const errs = [], warns = [];
+      if (req === "buchen" && !approved) errs.push("BOOKING_WITHOUT_WRITTEN_APPROVAL");
+      if (req !== "anfrage" && sysKey === "keins") errs.push("MODE_REQUIRES_SYSTEM");
+      // Es gibt derzeit keine echte Integration: effektiv immer "anfrage".
+      const connected = req !== "anfrage" && sys.angebunden && sysKey !== "keins";
+      if (req !== "anfrage" && !connected) warns.push("INTEGRATION_NOT_CONNECTED");
+      return { requested: req, effective: connected ? req : "anfrage", system: sysKey, systemConnected: !!sys.angebunden && sysKey !== "keins", approved, errs, warns,
+        admin: ((document.getElementById("ob-system-admin") || {}).value || "").trim(),
+        duration: Number((document.getElementById("ob-duration") || {}).value) || null,
+        buffer: Number((document.getElementById("ob-buffer") || {}).value) };
+    }
+
     // opts.keepValues: nur Branche wechseln, bereits bestätigte Angaben und Freigabe-Häkchen nicht überschreiben
     // (genutzt vom Sprach-Onboarding).
     function setBranch(bKey, opts) {
       currentBranch = bKey;
+      if (!currentProfile || !SP.PROFILE[currentProfile] || SP.PROFILE[currentProfile].template !== bKey) currentProfile = (SP.NACH_VORLAGE[bKey] || [])[0] || null;
+      renderProfile();
       ["trades", "butcher", "auto_repair", "gastronomy", "property_management", "law_office", "medical_practice", "tax_advisory"].forEach(k => {
         document.getElementById("btn-" + k).classList.toggle("active", k === bKey);
       });
@@ -778,7 +902,7 @@
       document.getElementById("row-outlook-mailbox").style.display = calProvider === "outlook_calendar" ? "" : "none";
       document.getElementById("ob-calendar-note").textContent = calProvider === "outlook_calendar"
         ? "Hinweis: Bei Outlook kann es zu Verbindungsproblemen kommen. Termine lassen sich über die Anbindung derzeit nicht löschen – abgesagte Termine müssen Sie ggf. selbst in Outlook entfernen. Gebucht wird immer im Kalender des verbundenen Outlook-Kontos."
-        : "Empfohlen: Freie Zeiten werden vor jeder Buchung zweimal geprüft; Termine lassen sich über die Anbindung auch wieder entfernen.";
+        : "Hinweis: Eine Kalenderanbindung ist derzeit nicht aktiv. Bis dahin werden Termine nur als Wunsch aufgenommen (siehe Betriebsart).";
 
       const aiDisc = document.getElementById("chk-disclosure").checked;
       const telApp = document.getElementById("chk-telephony").checked;
@@ -805,6 +929,15 @@
       if (closureErrs.length) errors.push("CLOSURE_CONFIG_INVALID");
       if (tpl.sensitivity === "elevated" && !privDoc) {
         errors.push("MISSING_PRIVACY_REVIEW_FOR_ELEVATED");
+      }
+      const MS = modeState();
+      MS.errs.forEach(e => errors.push(e));
+      const msBox = document.getElementById("mode-status");
+      if (msBox) {
+        const sysOpt = SP.SYSTEME.find(s => s.key === MS.system);
+        document.getElementById("ob-system-note").textContent = MS.system === "keins" ? "Kein System: Der Assistent arbeitet mit Anfrage und Rückruf." : `${sysOpt ? sysOpt.label : MS.system}: nicht angebunden. Eine Verbindung ist in diesem Onboarding nicht möglich.`;
+        msBox.textContent = `Gewünscht: ${MS.requested} · Wirksam: ${MS.effective}` + (MS.warns.length ? " – Lesen/Buchen ist nicht angebunden; bis zur echten Integration gilt „Nur Anfrage / Rückruf“." : "") + (MS.errs.length ? ` · Fehler: ${MS.errs.join(", ")}` : "");
+        msBox.style.color = MS.errs.length ? "#f87171" : MS.warns.length ? "#fbbf24" : "";
       }
 
       const valid = errors.length === 0;
@@ -885,6 +1018,13 @@
           retention_days: recEn ? retDays : null
         },
         ...(window.VVA_IMPORT && window.VVA_IMPORT.faq.length ? { faq: window.VVA_IMPORT.faq, import_source: window.VVA_IMPORT.source } : {}),
+        ...(currentProfile ? { conversation_profile: currentProfile, conversation_profile_status: SP.PROFILE[currentProfile].pilot ? "pilot" : "template_not_live" } : {}),
+        operating_mode: {
+          requested: MS.requested, effective: MS.effective, system: MS.system, system_connected: MS.systemConnected,
+          system_admin: MS.admin || null, appointment_minutes: MS.duration, buffer_minutes: MS.buffer,
+          booking_written_approval: MS.approved, fallback: "create_ticket (Rückrufbitte) – keine Zusage ohne erfolgreiche Aktion"
+        },
+        validation_warnings: MS.warns,
         validation_errors: errors
       };
 
@@ -914,6 +1054,9 @@
 - **Fail-Closed-Validierung:** \`valid=${r.valid}\` -> Effektiver Status: \`${r.effective_status}\`
 - **Freigegebene Tools:** ${r.enabled_tools.length ? r.enabled_tools.join(", ") : "[] (gesperrt)"}
 - **Validierungsfehler:** ${r.validation_errors.length ? r.validation_errors.join(", ") : "Keine"}
+- **Gesprächsprofil:** ${r.conversation_profile ? r.conversation_profile + " (" + r.conversation_profile_status + ")" : "keins"}
+- **Betriebsart:** gewünscht \`${r.operating_mode.requested}\`, wirksam \`${r.operating_mode.effective}\` · System: \`${r.operating_mode.system}\` (${r.operating_mode.system_connected ? "angebunden" : "nicht angebunden"}) · Verwaltet von: ${r.operating_mode.system_admin || "offen"} · Dauer/Puffer: ${r.operating_mode.appointment_minutes} / ${r.operating_mode.buffer_minutes} Min. · Buchungsfreigabe: ${r.operating_mode.booking_written_approval ? "ja" : "nein"}
+- **Rückfallweg:** ${r.operating_mode.fallback}
 
 ## Konfigurierte Begrüßung
 > ${r.greeting}
@@ -926,7 +1069,9 @@
     }
 
     // Init
+    renderModes();
     setBranch("trades");
+    (function () { const k = new URLSearchParams(location.search).get("profil"); if (k && SP.PROFILE[k]) setProfile(k); })();
   </script>
   <p style="text-align:center;font-size:13px;opacity:.8;padding:24px 16px">Anbieter: Dominik Steiner, RealSync Dynamics &amp; AI · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>
   <script>
