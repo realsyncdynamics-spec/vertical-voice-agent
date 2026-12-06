@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { guard, validateTenant, enabledTools, sessionConfig } from "../workers/vva-sip-webhook/src/core.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const { PROFILE, BETRIEBSARTEN, SYSTEME, NACH_VORLAGE } = createRequire(import.meta.url)(join(root, "branchen/profile.js"));
+const { PROFILE, BETRIEBSARTEN, SYSTEME, NACH_VORLAGE, regelVerletztSchutz } = createRequire(import.meta.url)(join(root, "branchen/profile.js"));
 
 // Backend-Vorlagen aus der Seed-Migration lesen (nur lesend)
 const seed = readFileSync(join(root, "workers/vva-sip-webhook/migrations/0002_seed.sql"), "utf8");
@@ -24,18 +24,20 @@ const TPL = {};
 for (const m of seed.matchAll(/INSERT OR REPLACE INTO templates VALUES \('([a-z_]+)','[^']*','(.*)'\);/g)) TPL[m[1]] = JSON.parse(m[2].replace(/''/g, "'"));
 const guardFor = (key) => sessionConfig({ tenant_name: "Test", template: key }, TPL[key]).guard;
 
-const ERWARTET = ["handwerk", "arztpraxis", "kanzlei", "pizza", "metzgerei", "baeckerei"];
+const ERWARTET = ["handwerk", "arztpraxis", "kanzlei", "pizza", "metzgerei", "baeckerei", "kfz", "hausverwaltung", "steuerberatung", "gastronomie"];
+const ONBOARDING_VORLAGEN = ["trades", "butcher", "auto_repair", "gastronomy", "property_management", "law_office", "medical_practice", "tax_advisory"];
 const AKTIONEN = ["lead_erfassen", "terminwunsch_aufnehmen", "an_mensch_uebergeben", "rueckfrage"];
 const VERBOTEN = [/in \d+ minuten/i, /kostenlos/i, /testphase/i, /garantiert/i, /\d+\s?%/, /rund um die uhr/i, /24\/7/, /€/, /sofort einsatzbereit/i];
 
-test("sechs Profile vorhanden, nur Handwerk ist Pilot", () => {
+test("zehn Profile vorhanden, nur Handwerk ist Pilot; jede Onboarding-Vorlage hat ein Profil", () => {
+  for (const v of ONBOARDING_VORLAGEN) assert.ok(NACH_VORLAGE[v] && NACH_VORLAGE[v].length, "Vorlage ohne Profil: " + v);
   assert.deepEqual(Object.keys(PROFILE).sort(), [...ERWARTET].sort());
   assert.deepEqual(Object.keys(PROFILE).filter((k) => PROFILE[k].pilot), ["handwerk"]);
 });
 
 test("jede Branche verweist auf eine bestehende Backend-Vorlage", () => {
   for (const p of Object.values(PROFILE)) assert.ok(TPL[p.template], `${p.key}: Vorlage ${p.template} fehlt`);
-  assert.deepEqual(NACH_VORLAGE.gastronomy.sort(), ["baeckerei", "pizza"]);
+  assert.deepEqual(NACH_VORLAGE.gastronomy, ["gastronomie", "pizza", "baeckerei"], "Gastronomie ist Hauptprofil der Vorlage");
 });
 
 test("Profile vollständig: Pflichtfragen, Anrufgründe, Rückfragen, Grenzen, Übergaben", () => {
@@ -60,7 +62,7 @@ test("je Branche genau drei Testfälle: Standard, unklar, Übergabe – mit fikt
     assert.deepEqual(p.testfaelle.map((t) => t.typ), ["standard", "unklar", "uebergabe"], p.key);
     for (const t of p.testfaelle) {
       assert.ok(AKTIONEN.includes(t.erwartet.aktion), t.id);
-      assert.ok(t.testdaten.name && /^\+49367900001?\d{3}$|^\+4936790000\d{3}$/.test(t.testdaten.rueckrufnummer), `${t.id}: fiktive Testnummer erwartet`);
+      assert.ok(t.testdaten.name && /^\+49367900(00|01)\d{3}$/.test(t.testdaten.rueckrufnummer), `${t.id}: fiktive Testnummer erwartet`);
     }
     assert.equal(p.testfaelle[2].erwartet.aktion, "an_mensch_uebergeben", p.key);
     assert.equal(p.testfaelle[1].erwartet.aktion, "rueckfrage", p.key);
@@ -155,6 +157,44 @@ test("Abgrenzung laut Owner-Tabelle (06.12.2026): gut lösbar / erst mit Anbindu
   assert.ok(!JSON.stringify(PROFILE.arztpraxis.testfaelle[1]).includes("Ist es akut"), "Assistent stellt keine eigene Dringlichkeitsfrage");
 });
 
+test("Owner-Auftrag 2: Pflichtinhalte der neuen und erweiterten Profile", () => {
+  const txt = (k) => JSON.stringify(PROFILE[k]).toLowerCase();
+  for (const w of ["anlage", "einsatzgebiet", "fehlercode", "notdienst", "routinewartung"]) assert.ok(txt("handwerk").includes(w), "Handwerk: " + w);
+  for (const w of ["fahrzeug", "anliegen", "leistung", "kapazität", "keine diagnose", "preis"]) assert.ok(txt("kfz").includes(w), "Kfz: " + w);
+  for (const w of ["objekt", "schadensart", "zuständigkeit", "bereitschaft"]) assert.ok(txt("hausverwaltung").includes(w), "Hausverwaltung: " + w);
+  for (const w of ["erstgespräch", "zuständig", "sichere", "keine steuerberatung", "nicht freigegebene kanäle"]) assert.ok(txt("steuerberatung").includes(w), "Steuerberatung: " + w);
+  for (const w of ["servicezeiten", "personenzahl", "tischgröße"]) assert.ok(txt("gastronomie").includes(w), "Gastronomie: " + w);
+  for (const w of ["karte", "liefer", "abholung", "extras", "bestellwiederholung"]) assert.ok(txt("pizza").includes(w), "Pizzeria: " + w);
+  for (const w of ["menge", "vorlauf", "catering", "filiale"]) assert.ok(txt("metzgerei").includes(w), "Metzgerei: " + w);
+});
+
+test("Tool-Vorschläge: je Tool Nutzen, Voraussetzung, Recht und Fehlerfall; nichts als angebunden markiert", () => {
+  const ERWARTETE_TOOLS = {
+    handwerk: ["dispositionskalender", "rueckruf_ticket", "handwerkersoftware"], kfz: ["werkstattkalender", "rueckruf_ticket"],
+    hausverwaltung: ["rueckruf_ticket", "besichtigungskalender"], arztpraxis: ["praxiskalender", "rueckruf_ticket"],
+    kanzlei: ["kanzleikalender", "rueckruf_ticket"], steuerberatung: ["beratungskalender", "portal_link"],
+    gastronomie: ["reservierungssystem", "kapazitaetskalender"], pizza: ["kasse_pos", "abholfenster"],
+    metzgerei: ["vorbestellliste", "abholkalender", "kasse_pos"], baeckerei: ["produktionskalender", "auftragsliste"] };
+  for (const p of Object.values(PROFILE)) {
+    assert.deepEqual(p.tools.map((t) => t.key), ERWARTETE_TOOLS[p.key], p.key);
+    for (const t of p.tools) {
+      assert.ok(t.nutzen && t.braucht && t.beiFehler, `${p.key}/${t.key}: Angaben fehlen`);
+      assert.ok(["lesen", "schreiben"].includes(t.maxRecht), `${p.key}/${t.key}: maxRecht`);
+      assert.ok(["nicht_angebunden", "intern_vorbereitet"].includes(t.status), `${p.key}/${t.key}: status`);
+      assert.match(t.beiFehler, /keine zusage|nicht versendet|keine zusage über/i, `${p.key}/${t.key}: Fehlerfall ohne Rückfall auf Anfrage`);
+    }
+    assert.ok(p.terminarten.length >= 1, `${p.key}: Kalender ist Standard für alle Branchen`);
+  }
+  assert.equal(PROFILE.metzgerei.tools.find((t) => t.key === "kasse_pos").optional, true);
+});
+
+test("Schutzregeln: individuelle Regeln können Schutz nicht aufheben, verneinte Regeln sind erlaubt", () => {
+  for (const t of ["Wir garantieren Festpreise", "Termine verbindlich zusagen", "Ohne KI-Hinweis begrüßen", "Bei Gasgeruch keine Übergabe", "Kurze Diagnose geben", "Frist berechnen und mitteilen", "Mandat annehmen"])
+    assert.ok(regelVerletztSchutz(t).length, "muss abgelehnt werden: " + t);
+  for (const t of ["Keinen Festpreis nennen", "Nie eine Diagnose stellen", "Notdienst nur nach Rückfrage beim Meister", "Bei Fragen zur Rechnung Rückruf durch das Büro"])
+    assert.deepEqual(regelVerletztSchutz(t), [], "muss erlaubt sein: " + t);
+});
+
 // Befund, nicht im Auftrag zu beheben (Backend-Änderung braucht eigenen Auftrag):
 // guard() prüft Teilwörter. Das Handwerk-Stichwort "gas" löst deshalb auch bei "Gastherme" aus.
 test("BEFUND core.js guard: „Gastherme“ löst Gas-Übergabe aus (Teilwort-Treffer)", () => {
@@ -167,4 +207,13 @@ test("BEFUND core.js guard: „Gastherme“ löst Gas-Übergabe aus (Teilwort-Tr
 test("BEFUND Vorlagen-Stichworte: Catering (Metzgerei) und Hochzeitstorte (Bäckerei) erzwingen Übergabe", () => {
   assert.ok(guard(guardFor("butcher"), "Ich hätte gern ein Catering für 30 Personen.")?.matched.includes("catering"));
   assert.ok(guard(guardFor("gastronomy"), "Ich möchte eine Hochzeitstorte bestellen.")?.matched.includes("hochzeit"));
+});
+
+// Befund 1b (gleiche Ursache wie Befund 1, neu gefunden 06.12.2026): Teilwort "rauch" in "brauche" (Vorlage auto_repair).
+test("BEFUND core.js guard: „Ich brauche einen Termin“ löst in der Kfz-Vorlage die Notfall-Übergabe aus", () => {
+  assert.ok(guard(guardFor("auto_repair"), "Ich brauche einen Termin für die Inspektion.")?.matched.includes("rauch"));
+});
+// Befund 4 (neu gefunden 06.12.2026): Stichwort "finanzamt" (tax_advisory) ist zu breit – jede Erwähnung erzwingt Übergabe.
+test("BEFUND Vorlagen-Stichworte: jede Erwähnung von „Finanzamt“ erzwingt in der Steuerberatung eine Übergabe", () => {
+  assert.ok(guard(guardFor("tax_advisory"), "Ich brauche die Unterlagen fürs Finanzamt zurück.")?.matched.includes("finanzamt"));
 });
