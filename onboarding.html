@@ -540,6 +540,7 @@
           <div class="form-group"><label for="landing-page-choice">Soll für diesen Betrieb eine individuelle Landingpage vorbereitet werden?</label><select id="landing-page-choice"><option value="later">Später entscheiden</option><option value="yes">Ja, Entwurf anfragen</option><option value="no">Nein</option></select></div>
           <div class="form-group"><label for="landing-page-url">Gewünschter Seitenname oder URL (optional)</label><input id="landing-page-url" type="text" maxlength="160" placeholder="z. B. /voice/handwerk/musterbetrieb" /></div>
           <div class="form-group"><label for="landing-page-content">Besonderheiten, Leistungen und gewünschter Handlungsaufruf</label><textarea id="landing-page-content" rows="3" maxlength="1200" placeholder="z. B. Notdienstzeiten, Einsatzgebiet, Rückruf oder Terminwunsch"></textarea></div>
+          <div class="form-group"><strong>Branchenspezifischer Landingpage-Vorschlag</strong><p id="landing-page-template-preview" style="white-space:pre-line;font-size:.86rem;color:var(--text-muted);margin-top:8px"></p></div>
           <p style="font-size:.82rem;color:var(--text-muted)">Die Auswahl erstellt oder veröffentlicht noch keine Seite. Für alle acht Branchen können zunächst wiederverwendbare Vorlagen entstehen; kundenspezifische Seiten benötigen geprüfte Inhalte und Freigabe.</p>
         </div>
         <div class="card">
@@ -750,6 +751,16 @@
       document.getElementById("vp-selected").innerHTML = sel ? `Gewählt: <b>${sel.name}</b> (<code>${sel.voice_id}</code>) – ${sel.beschreibung}` : "";
     }
     function pickVoice(id) { document.getElementById("ob-voice").value = id; renderVoicePicker(); runOnboardingPipeline(); }
+    const LANDING_PAGE_TEMPLATES = {
+      trades: { name: "Handwerk", headline: "Mehr Zeit auf der Baustelle. Wir nehmen Anrufe an.", promise: "Rückruf- und Terminwünsche strukturiert erfassen, dringende Störungen nach Ihren Regeln weiterleiten.", sections: "Leistungen und Einsatzgebiet · Notfall-/Bereitschaftsablauf · Ablauf vom Anruf bis zum Rückruf · FAQ zu Terminen und Anfahrt", faq: "Welche Gewerke übernehmen Sie? | In welchen Orten sind Sie unterwegs? | Was passiert bei einem Notfall?", cta: "Rückruf anfragen" },
+      butcher: { name: "Metzgerei", headline: "Vorbestellen, Öffnungszeiten erfahren, Team erreichen.", promise: "Telefonische Vorbestellungen und Rückfragen aufnehmen, ohne Verfügbarkeit oder Allergenfreiheit zu versprechen.", sections: "Sortiment und Filialen · Vorbestellfristen und Abholung · geprüfte Allergenhinweise · FAQ zu Angeboten", faq: "Bis wann kann ich vorbestellen? | Wo hole ich die Bestellung ab? | Wie erhalte ich eine verbindliche Allergen-Auskunft?", cta: "Vorbestellung anfragen" },
+      law_office: { name: "Rechtsanwaltskanzlei", headline: "Kein wichtiger Anruf geht im Kanzleialltag verloren.", promise: "Anliegen und Rückrufwünsche geordnet aufnehmen; keine Rechtsberatung, Fristenprüfung oder Mandatsannahme durch den Agenten.", sections: "Tätigkeitsgebiete · Ablauf der Erstkontaktaufnahme · dringende Fristsachen und menschliche Übergabe · FAQ zu Erstgespräch und Unterlagen", faq: "Welche Informationen helfen beim Rückruf? | Wie erreiche ich die Kanzlei bei einer dringenden Fristsache? | Wann entsteht ein Mandat?", cta: "Rückruf durch die Kanzlei anfragen" },
+      auto_repair: { name: "KFZ-Werkstatt", headline: "Werkstattanfragen annehmen, Serviceannahme entlasten.", promise: "Terminwünsche und Fahrzeuganliegen strukturiert erfassen; Sicherheitsfälle direkt an Ihr Team weiterleiten.", sections: "Leistungen und Marken · Termin- und Annahmeprozess · Panne/Warnleuchte: sichere Übergabe · FAQ zu Inspektion und Reifen", faq: "Welche Fahrzeugdaten soll ich bereithalten? | Wie vereinbare ich einen Werkstatttermin? | Was mache ich bei einer Panne?", cta: "Werkstatttermin anfragen" },
+      gastronomy: { name: "Gastronomie, Bäckerei & Pizza", headline: "Bestellungen und Reservierungen auch dann aufnehmen, wenn es voll ist.", promise: "Bestell- und Reservierungswünsche nach Ihren Regeln aufnehmen; Verfügbarkeit und Allergene nur aus freigegebenen Informationen nennen.", sections: "Speisekarte/Angebot · Liefergebiet oder Reservierungsregeln · Abholung und Öffnungszeiten · FAQ zu Allergenen", faq: "Liefern Sie an meine Adresse? | Kann ich für heute vorbestellen? | Wo frage ich verbindliche Allergeninformationen an?", cta: "Bestellung oder Reservierung anfragen" },
+      property_management: { name: "Hausverwaltung", headline: "Meldungen geordnet aufnehmen. Dringendes richtig weiterleiten.", promise: "Objekt, Problem und Erreichbarkeit erfassen; Notfälle über den vereinbarten Bereitschaftsweg melden.", sections: "Mieter- und Eigentümer-Service · Schadensmeldung Schritt für Schritt · Notfallkontakte und Zuständigkeit · FAQ zu Rückmeldung", faq: "Welche Angaben braucht die Verwaltung bei einem Schaden? | Wen erreiche ich außerhalb der Geschäftszeit? | Wie erhalte ich eine Vorgangsnummer?", cta: "Schaden oder Anliegen melden" },
+      medical_practice: { name: "Arzt- & Zahnarztpraxis", headline: "Das Praxisteam bleibt erreichbar – auch während der Behandlung.", promise: "Termin- und Rückrufwünsche nach Praxisregeln erfassen; keine Diagnose oder Befundauskunft durch den Agenten.", sections: "Sprechzeiten und Leistungen · Terminwunsch und Rezeptanliegen nach Praxisregeln · dringende Fälle und 112-Hinweis · FAQ zu Erreichbarkeit", faq: "Wie kann ich einen Terminwunsch hinterlassen? | Wie erreiche ich das Praxisteam bei dringenden Beschwerden? | Wo frage ich Befunde an?", cta: "Rückruf oder Terminwunsch hinterlassen" },
+      tax_advisory: { name: "Steuerberatung", headline: "Mandantenanrufe strukturiert aufnehmen – Fristsachen sichtbar machen.", promise: "Anliegenkategorie und Rückrufwunsch erfassen; keine Steuerberatung, Fristprüfung oder Zusage durch den Agenten.", sections: "Beratungsfelder · Kontaktaufnahme und Rückruf · dringende Fristthemen an das Kanzleiteam · FAQ zu Unterlagen und Erstgespräch", faq: "Welche Unterlagen soll ich für einen Rückruf bereithalten? | Wie kennzeichne ich ein dringendes Schreiben? | Wann meldet sich das Kanzleiteam?", cta: "Rückruf durch das Kanzleiteam anfragen" }
+    };
     const INTEGRATION_GUIDES = {
       trades: "Typisch: Kalender für Vor-Ort-Termine, Ticket/Auftragsverwaltung für Störungen, Disposition für Notfälle.",
       butcher: "Typisch: Bestell-/Kassensystem für Vorbestellungen und Warenverfügbarkeit; Allergene aus bestätigter Produktinformation.",
@@ -782,6 +793,8 @@
         document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
         document.getElementById("branch-specific-hint").textContent = tpl.hint;
       document.getElementById("integration-guide").textContent = INTEGRATION_GUIDES[bKey];
+      const lp = LANDING_PAGE_TEMPLATES[bKey];
+      document.getElementById("landing-page-template-preview").textContent = "Vorschlag für " + lp.name + "\n\nHeadline: " + lp.headline + "\nVersprechen: " + lp.promise + "\nSeitenaufbau: " + lp.sections + "\nFAQ-Start: " + lp.faq + "\nCTA: " + lp.cta;
       document.getElementById("industry-guide").textContent = INDUSTRY_GUIDES[bKey];
       document.getElementById("industry-guide").textContent = INDUSTRY_GUIDES[bKey];
         renderVoicePicker();
@@ -797,6 +810,8 @@
       document.getElementById("chk-privacy").checked = false;
       document.getElementById("branch-specific-hint").textContent = tpl.hint;
       document.getElementById("integration-guide").textContent = INTEGRATION_GUIDES[bKey];
+      const lp = LANDING_PAGE_TEMPLATES[bKey];
+      document.getElementById("landing-page-template-preview").textContent = "Vorschlag für " + lp.name + "\n\nHeadline: " + lp.headline + "\nVersprechen: " + lp.promise + "\nSeitenaufbau: " + lp.sections + "\nFAQ-Start: " + lp.faq + "\nCTA: " + lp.cta;
       document.getElementById("ob-voice").value = (VOICE_REC[bKey] || ["eve"])[0];
       renderVoicePicker();
       runOnboardingPipeline();
@@ -938,6 +953,8 @@
         landing_page_requirements: {
           choice: document.getElementById("landing-page-choice").value,
           industry: currentBranch,
+          template_key: currentBranch,
+          template_suggestion: LANDING_PAGE_TEMPLATES[currentBranch],
           requested_slug: document.getElementById("landing-page-url").value.trim(),
           business_content: document.getElementById("landing-page-content").value.trim(),
           status: "request_only_not_created_or_published"
