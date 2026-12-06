@@ -504,11 +504,11 @@
             <div style="display: flex; align-items: center; gap: 10px;">
               <span class="step-num">5</span> Fail-Closed-Prüfung & Live-Status
             </div>
-            <span id="status-pill" class="badge badge-ok">ACTIVE</span>
+            <span id="status-pill" class="badge badge-warn">ENTWURF · NICHT AKTIV</span>
           </div>
           <div id="validation-summary" style="margin-bottom: 16px; font-size: 0.9rem;"></div>
 
-          <h4 style="font-size: 0.92rem; margin-bottom: 10px; color: #cbd5e1;">Automatischer 3-Stufen-Branchen-Smoke-Test:</h4>
+          <h4 style="font-size: 0.92rem; margin-bottom: 10px; color: #cbd5e1;">Beispielhafte Gesprächsszenarien (keine Live-Tests, keine Tool-Ausführung):</h4>
           <div id="smoke-list"></div>
         </div>
 
@@ -528,7 +528,7 @@
               <button type="button" class="btn btn-secondary" onclick="downloadProtocol()">Onboarding-Protokoll (.md)</button>
             </div>
           </div>
-          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Die Datei enthält alle Einstellungen (ohne Passwörter oder Zugangsdaten). Damit ist Ihr Self-Service-Onboarding abgeschlossen; die Kalenderverbindung (Google oder Outlook) erfolgt mit Ihrem eigenen Konto.</p>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Die Datei enthält Ihren Konfigurationsentwurf. Sie aktiviert weder Telefonie noch Kalender. Zugangsdaten werden nicht erfasst.</p>
           <div class="code-box" id="json-preview"></div>
         </div>
       </div>
@@ -579,7 +579,7 @@
         label: "Rechtsanwaltskanzlei",
         sensitivity: "elevated",
         defaultPkg: "kanzlei",
-        defaultChannel: "telephony",
+        defaultChannel: "web",
         defaultName: "",
         defaultHandoff: "",
         handoffLabel: "Sekretariats-Kontakt für Fristsachen & Eilrechtsschutz *",
@@ -598,7 +598,7 @@
         label: "KFZ-Werkstatt & Autohaus",
         sensitivity: "standard",
         defaultPkg: "professional",
-        defaultChannel: "telephony",
+        defaultChannel: "web",
         defaultName: "",
         defaultHandoff: "",
         handoffLabel: "Werkstattleiter- / Pannen-Kontakt für Sofort-Handoff *",
@@ -636,7 +636,7 @@
         label: "Hausverwaltung & Immobilien",
         sensitivity: "standard",
         defaultPkg: "professional",
-        defaultChannel: "telephony",
+        defaultChannel: "web",
         defaultName: "",
         defaultHandoff: "",
         handoffLabel: "Havariedienst- / Objektbetreuer-Kontakt für Notfall-Handoff *",
@@ -655,7 +655,7 @@
         label: "Arzt- & Zahnarztpraxis",
         sensitivity: "elevated",
         defaultPkg: "kanzlei",
-        defaultChannel: "telephony",
+        defaultChannel: "web",
         defaultName: "",
         defaultHandoff: "",
         handoffLabel: "Praxisteam-Kontakt für Schmerz- & Notfall-Handoff *",
@@ -674,7 +674,7 @@
         label: "Steuerberatung & Wirtschaftsprüfung",
         sensitivity: "elevated",
         defaultPkg: "kanzlei",
-        defaultChannel: "telephony",
+        defaultChannel: "web",
         defaultName: "",
         defaultHandoff: "",
         handoffLabel: "Sekretariats-Kontakt für Finanzamt-Fristen & Prüfungen *",
@@ -741,6 +741,7 @@
       if (opts && opts.keepValues) {
         document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
         document.getElementById("branch-specific-hint").textContent = tpl.hint;
+      document.getElementById("industry-guide").textContent = INDUSTRY_GUIDES[bKey];
       document.getElementById("industry-guide").textContent = INDUSTRY_GUIDES[bKey];
         renderVoicePicker();
         runOnboardingPipeline();
