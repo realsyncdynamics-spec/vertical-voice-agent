@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Branchen-Entwurf – SYNC Voice</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#0A1020;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#1F2A44}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #0A1020;outline-offset:3px;border-radius:6px}
+.page{overflow:clip}
+.draft{background:#FFF4E4;color:#5A3A00;font:500 13px/1.4 'Inter',sans-serif;padding:10px clamp(20px,6vw,80px);border-bottom:1px solid #F0D9B5}
+nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:20px clamp(20px,6vw,80px)}
+nav a{font:500 12px 'Inter',sans-serif;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:#4A5878;padding:6px 0}
+main{max-width:1100px;margin:0 auto;padding:0 clamp(20px,6vw,80px) 96px}
+.eyebrow{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#4A5878;margin-top:32px}
+h1{margin:18px 0 0;font:500 clamp(32px,4.4vw,64px)/1.04 'Inter Tight','Inter',sans-serif;letter-spacing:-.035em;text-wrap:balance}
+.lead{margin:24px 0 0;max-width:60ch;font:300 clamp(17px,1.5vw,20px)/1.55 'Inter',sans-serif;color:#4A5878}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:8px;background:#0A1020;color:#F2F5FA;font:500 14px 'Inter',sans-serif;letter-spacing:.04em;text-decoration:none}
+.btn2{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:8px;border:1px solid #C7CFDE;color:#0A1020;font:500 14px 'Inter',sans-serif;text-decoration:none}
+h2{margin:64px 0 0;font:500 clamp(24px,2.6vw,36px)/1.15 'Inter Tight','Inter',sans-serif;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:24px}
+.card{border:1px solid #DFE4ED;border-radius:12px;padding:20px;font:400 16px/1.55 'Inter',sans-serif;color:#1F2A44}
+.card b{display:block;font:500 12px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#4A5878;margin-bottom:8px}
+ul.plain{margin:16px 0 0;padding-left:20px;font:400 16px/1.7 'Inter',sans-serif;color:#1F2A44;max-width:75ch}
+.faq{margin-top:24px;border-bottom:1px solid #DFE4ED}
+.faq details{border-top:1px solid #DFE4ED}
+.faq summary{cursor:pointer;padding:20px 0;font:500 18px/1.3 'Inter Tight','Inter',sans-serif}
+.faq p{margin:0 0 20px;max-width:70ch;font:300 16px/1.6 'Inter',sans-serif;color:#4A5878}
+.note{margin-top:48px;font:400 14px/1.6 'Inter',sans-serif;color:#4A5878;max-width:75ch}
+.err{margin:48px 0;font:400 16px/1.6 'Inter',sans-serif}
+footer{padding:24px clamp(20px,6vw,80px);font:400 13px 'Inter',sans-serif;color:#4A5878;border-top:1px solid #DFE4ED}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="draft" role="note"><strong>Entwurf – nicht veröffentlicht.</strong> Branchen-Landingpage aus der gemeinsamen Vorlage. Telefonie ist bis zur ausdrücklichen Freigabe gesperrt; Kalender, Praxis-, Kanzlei- und Bestellsysteme sind noch nicht angebunden.</div>
+  <nav aria-label="Hauptnavigation">
+    <a href="../index.html">SYNC Voice</a>
+    <a href="index.html">Alle Branchen-Entwürfe</a>
+  </nav>
+  <main id="inhalt">
+    <div id="seite" hidden>
+      <div class="eyebrow" id="eyebrow"></div>
+      <h1 id="headline"></h1>
+      <p class="lead" id="nutzen"></p>
+      <div class="ctas">
+        <a class="btn" id="cta" href="../index.html#service"></a>
+        <a class="btn2" id="cta-onb" href="../onboarding.html">Onboarding mit dieser Branche öffnen</a>
+      </div>
+
+      <h2>Drei typische Anrufe</h2>
+      <div class="grid" id="szenarien"></div>
+
+      <h2>Was der Assistent übernimmt</h2>
+      <ul class="plain" id="gut"></ul>
+
+      <h2>Was erst mit Anbindung oder Ihrer Bestätigung geht</h2>
+      <ul class="plain" id="spaeter"></ul>
+
+      <h2>Was der Assistent erfragt</h2>
+      <ul class="plain" id="pflicht"></ul>
+
+      <h2>Wann er an Ihr Team übergibt</h2>
+      <ul class="plain" id="uebergabe"></ul>
+
+      <h2>Was er nicht zusagt</h2>
+      <ul class="plain" id="grenzen"></ul>
+
+      <h2>Häufige Fragen</h2>
+      <div class="faq" id="faq"></div>
+
+      <p class="note">Jede Begrüßung nennt den KI-Assistenten. Termine und Bestellungen werden nur als Wunsch aufgenommen, solange kein System angebunden und das Buchen nicht ausdrücklich freigegeben ist. Preise finden Sie auf der <a href="../index.html#pakete">Startseite unter Pakete</a>.</p>
+    </div>
+    <p class="err" id="fehler" hidden>Diese Branche oder Variante gibt es nicht. <a href="index.html">Zur Übersicht der Entwürfe</a>.</p>
+  </main>
+  <footer>Anbieter: Dominik Steiner, RealSync Dynamics &amp; AI · <a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz</a></footer>
+</div>
+<script src="profile.js"></script>
+<script>
+(function () {
+  "use strict";
+  var q = new URLSearchParams(location.search);
+  var P = window.SYNC_PROFILE.PROFILE;
+  var p = P[q.get("profil") || ""];
+  var v = p && p.landing.varianten.filter(function (x) { return x.id === (q.get("variante") || "a"); })[0];
+  if (!p || !v) { document.getElementById("fehler").hidden = false; return; }
+  var $ = function (id) { return document.getElementById(id); };
+  function list(id, items) { var ul = $(id); items.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); }); }
+  document.title = p.label + " – " + v.headline + " (Entwurf) – SYNC Voice";
+  $("eyebrow").textContent = "SYNC Voice · " + p.label + (p.pilot ? " · Pilot" : " · Vorlage") + " · Variante " + v.id.toUpperCase() + " (" + v.stil + ")";
+  $("headline").textContent = v.headline;
+  $("nutzen").textContent = v.nutzen;
+  $("cta").textContent = v.cta;
+  $("cta-onb").href = "../onboarding.html?profil=" + encodeURIComponent(p.key);
+  v.szenarien.forEach(function (s, i) {
+    var c = document.createElement("div"); c.className = "card";
+    var b = document.createElement("b"); b.textContent = "Anruf " + (i + 1);
+    c.appendChild(b); c.appendChild(document.createTextNode(s)); $("szenarien").appendChild(c);
+  });
+  list("gut", p.gutLoesbar);
+  list("spaeter", p.erstMitAnbindung);
+  list("pflicht", p.pflichtfragen);
+  list("uebergabe", p.uebergabe);
+  list("grenzen", p.grenzen);
+  v.faq.forEach(function (f) {
+    var d = document.createElement("details"), s = document.createElement("summary"), a = document.createElement("p");
+    s.textContent = f[0]; a.textContent = f[1]; d.appendChild(s); d.appendChild(a); $("faq").appendChild(d);
+  });
+  $("seite").hidden = false;
+})();
+</script>
+</body>
+</html>
