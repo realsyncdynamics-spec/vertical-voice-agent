@@ -129,6 +129,25 @@
       box-shadow: 0 0 0 1px var(--accent);
     }
     .branch-btn strong { display: block; font-size: 0.95rem; }
+    /* Einstieg Einfach / Erweitert: nur ein- und ausblenden, Eingaben bleiben erhalten */
+    body.entry-einfach .adv-only { display: none !important; }
+    .entry-switch { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+    .entry-switch label { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; min-height: 44px; }
+    .entry-switch input { accent-color: var(--accent); width: 18px; height: 18px; }
+    .erw-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 8px 0; border-top: 1px solid var(--border); }
+    .erw-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 180px; font-size: .82rem; color: var(--text-muted); }
+    .erw-field input[type="text"], .erw-field select { min-height: 36px; }
+    .erw-field input[type="checkbox"] { width: 18px; height: 18px; }
+    .erw-field input[aria-invalid="true"] { outline: 2px solid #f87171; }
+    .erw-btn { min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: inherit; cursor: pointer; margin-top: 6px; }
+    .erw-btn:focus-visible, .entry-switch label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .erw-tool { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 10px; font-size: .85rem; }
+    .erw-tool-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .erw-tool-row { margin-top: 4px; color: var(--text-muted); }
+    .erw-badge { font-size: .75rem; border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; color: #fbbf24; }
+    .erw-sec { margin-top: 16px; }
+    .erw-sec > strong { display: block; margin-bottom: 4px; }
+    ul.erw-fix { margin: 4px 0 0; padding-left: 18px; font-size: .85rem; color: var(--text-muted); }
     .branch-btn span { font-size: 0.78rem; color: var(--text-muted); }
 
     .form-group { margin-bottom: 14px; }
@@ -234,6 +253,16 @@
     <div class="wizard-grid">
       <!-- LEFT COLUMN: INPUT STEPS -->
       <div>
+        <!-- EINSTIEG: Einfach / Erweitert (Wechsel jederzeit, Eingaben bleiben erhalten) -->
+        <div class="card" id="entry-card">
+          <div class="step-title"><span class="step-num">0</span> Einstieg wählen</div>
+          <div class="entry-switch" role="radiogroup" aria-label="Einstieg">
+            <label><input type="radio" name="ob-entry" id="entry-einfach" value="einfach" checked /> <span><strong>Einfach</strong> – schnell starten, nur Anfragen aufnehmen</span></label>
+            <label><input type="radio" name="ob-entry" id="entry-erweitert" value="erweitert" /> <span><strong>Erweitert</strong> – Regeln, Rollen und Tool-Rechte festlegen</span></label>
+          </div>
+          <p id="entry-hint" style="font-size:.85rem;color:var(--text-muted)"></p>
+        </div>
+
         <!-- STEP 1 -->
         <div class="card" style="margin-bottom:20px"><div id="stimmen"><style>.vd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px;margin-top:18px}.vd-card{display:flex;gap:14px;align-items:center;padding:14px 16px;border:1px solid rgba(127,127,127,.3);border-radius:12px;background:rgba(127,127,127,.06)}.vd-btn{flex:0 0 48px;height:48px;border-radius:50%;border:0;background:#2563eb;color:#fff;font-size:1.1rem;cursor:pointer}.vd-btn.on{background:#16a34a}.vd-txt{flex:1;display:flex;flex-direction:column;gap:3px;font-size:.95rem}.vd-txt span{opacity:.75;font-size:.85rem}.vd-bar{height:4px;background:rgba(127,127,127,.25);border-radius:2px;overflow:hidden;margin-top:6px}.vd-bar i{display:block;height:100%;width:0;background:#2563eb}.vd-note{font-size:.85rem;opacity:.8;margin-top:14px}</style><h2>Stimmen anhören – vor dem Start</h2><p>Kurze Beispiele, wie Ihr Telefonassistent am Telefon klingt – ohne Anmeldung, einfach abspielen.</p><div class="vd-grid"><div class="vd-card"><button class="vd-btn" data-src="audio/handwerk.mp3?v=grok1" aria-label="Handwerk abspielen">▶</button><div class="vd-txt"><strong>Handwerk</strong><span>Malerbetrieb · Grok-Stimme castor</span><div class="vd-bar"><i></i></div></div></div><div class="vd-card"><button class="vd-btn" data-src="audio/gastronomie.mp3?v=grok1" aria-label="Gastronomie & Bäckerei abspielen">▶</button><div class="vd-txt"><strong>Gastronomie & Bäckerei</strong><span>Vorbestellung · Grok-Stimme ursa</span><div class="vd-bar"><i></i></div></div></div><div class="vd-card"><button class="vd-btn" data-src="audio/kfz.mp3?v=grok1" aria-label="KFZ-Werkstatt abspielen">▶</button><div class="vd-txt"><strong>KFZ-Werkstatt</strong><span>Terminannahme · Grok-Stimme atlas</span><div class="vd-bar"><i></i></div></div></div><div class="vd-card"><button class="vd-btn" data-src="audio/metzgerei.mp3?v=grok1" aria-label="Metzgerei abspielen">▶</button><div class="vd-txt"><strong>Metzgerei</strong><span>Kurze Ladenbegrüßung · Grok-Stimme sal</span><div class="vd-bar"><i></i></div></div></div><div class="vd-card"><button class="vd-btn" data-src="audio/hausverwaltung.mp3?v=grok1" aria-label="Hausverwaltung abspielen">▶</button><div class="vd-txt"><strong>Hausverwaltung</strong><span>Schadensmeldung · Grok-Stimme rigel</span><div class="vd-bar"><i></i></div></div></div><div class="vd-card"><button class="vd-btn" data-src="audio/praxis.mp3?v=grok1" aria-label="Arztpraxis (erhöhte Stufe) abspielen">▶</button><div class="vd-txt"><strong>Arztpraxis (erhöhte Stufe)</strong><span>Terminassistenz · Grok-Stimme aurora, ohne med. Auskunft</span><div class="vd-bar"><i></i></div></div></div></div><p class="vd-note">Beispielaufnahmen mit Grok Voice (xAI Grok TTS). Ihre eigene Stimme wählen Sie im Onboarding aus allen 28 Grok-Stimmen. Betriebsnamen sind fiktiv. Die Beispiele sind illustrativ.</p><script>(function(){var a=new Audio(),cur=null;a.preload="none";function reset(){if(cur){cur.textContent="▶";cur.classList.remove("on");cur.parentNode.querySelector(".vd-bar i").style.width="0"}}document.querySelectorAll(".vd-btn").forEach(function(b){b.addEventListener("click",function(){if(cur===b&&!a.paused){a.pause();b.textContent="▶";b.classList.remove("on");return}if(cur!==b){reset();a.src=b.dataset.src;cur=b}a.play();b.textContent="❚❚";b.classList.add("on")})});a.addEventListener("timeupdate",function(){if(cur&&a.duration)cur.parentNode.querySelector(".vd-bar i").style.width=(a.currentTime/a.duration*100)+"%"});a.addEventListener("ended",function(){reset();cur=null})})();</script></div>
 </div>
@@ -332,6 +361,14 @@
             <input type="text" id="ob-handoff" value="Bereitschaftsdienst +49 3679 000111" oninput="runOnboardingPipeline()" />
           </div>
           <div class="form-group">
+            <label for="ob-location">Standort (Ort oder Adresse des Betriebs)</label>
+            <input type="text" id="ob-location" maxlength="160" placeholder="z. B. Musterstraße 1, 98724 Neuhaus am Rennweg" />
+          </div>
+          <div class="form-group">
+            <label for="ob-callback-team">Rückrufteam (wer bearbeitet Rückrufbitten?)</label>
+            <input type="text" id="ob-callback-team" maxlength="160" placeholder="z. B. Büro, Frau Muster – keine private Handynummer" />
+          </div>
+          <div class="form-group">
             <input type="hidden" id="ob-hours" value="" />
             <span style="font-size: 0.82rem; color: var(--text-muted);">Öffnungszeiten, Feiertage und Betriebsferien tragen Sie in Schritt 3 ein.</span>
           </div>
@@ -343,36 +380,20 @@
               <option value="kanzlei">Kanzlei – 349,00 €/Monat (Elevated Privacy, Web + Telefonie, 1.200 Min. inkl.)</option>
             </select>
           </div>
-          <div class="form-group">
+          <div class="form-group adv-only">
             <label for="ob-channel">Gewünschter Kanal</label>
             <select id="ob-channel" onchange="runOnboardingPipeline()">
               <option value="web">Web-Sprachassistent (web)</option>
               <option value="telephony" selected>Telefonie + Web (telephony)</option>
             </select>
           </div>
-          <div class="form-group" id="voice-picker">
+          <div class="form-group adv-only" id="voice-picker">
             <label>Stimme Ihres Assistenten (Grok Voice)</label>
             <div style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 8px;">Alle 28 Grok-Stimmen sprechen Deutsch. Empfohlen für Ihre Branche sind oben markiert. Standard: <code>eve</code>.</div>
             <input type="hidden" id="ob-voice" value="eve" />
             <div id="vp-rec" class="vp-grid"></div>
             <details style="margin-top:10px"><summary style="cursor:pointer;font-size:0.85rem">Alle 28 Stimmen anzeigen</summary><div id="vp-all" class="vp-grid" style="margin-top:8px"></div></details>
             <div id="vp-selected" style="font-size:0.85rem;margin-top:8px"></div>
-          </div>
-          <div class="form-group">
-            <label for="ob-calendar">Kalender für Terminbuchungen</label>
-            <select id="ob-calendar" onchange="runOnboardingPipeline()">
-              <option value="google_calendar" selected>Google Kalender (empfohlen, Hauptkalender)</option>
-              <option value="outlook_calendar">Outlook Kalender (Alternative)</option>
-            </select>
-            <div id="ob-calendar-note" style="color: var(--text-muted); font-size: 0.82rem; margin-top: 6px;"></div>
-          </div>
-          <div class="form-group">
-            <label for="ob-calendar-id">Zielkalender (optional, E-Mail-Adresse)</label>
-            <input type="email" id="ob-calendar-id" placeholder="leer = Hauptkalender des verbundenen Kontos" oninput="runOnboardingPipeline()" />
-          </div>
-          <div class="form-group" id="row-outlook-mailbox" style="display:none;">
-            <label for="ob-outlook-mailbox">Outlook-Postfach des verbundenen Kontos (nur Outlook, optional)</label>
-            <input type="email" id="ob-outlook-mailbox" placeholder="z. B. termine@ihr-betrieb.de" oninput="runOnboardingPipeline()" />
           </div>
         </div>
 
@@ -388,21 +409,64 @@
             <label for="ob-system">Genutztes System für Termine oder Aufträge</label>
             <select id="ob-system" onchange="runOnboardingPipeline()"></select>
             <div id="ob-system-note" style="font-size:.82rem;margin-top:6px"></div>
+            <div id="ob-calendar-note" style="color: var(--text-muted); font-size: 0.82rem; margin-top: 6px;"></div>
           </div>
-          <div class="form-group">
+          <p class="adv-only" style="font-size:.82rem;color:var(--text-muted)">Kalender gehört zu jeder Branche. Erfasst wird nur, was später für eine Anbindung nötig ist. Der Assistent sieht höchstens <strong>Frei/Belegt</strong>, nie Termininhalte.</p>
+          <div class="form-group adv-only">
+            <label for="ob-cal-account">Konto des Kalenders (E-Mail, optional)</label>
+            <input type="email" id="ob-cal-account" maxlength="160" placeholder="z. B. termine@ihr-betrieb.de" oninput="runOnboardingPipeline()" />
+          </div>
+          <div class="form-group adv-only">
+            <label for="ob-calendar-id">Zielkalender (optional, E-Mail-Adresse)</label>
+            <input type="email" id="ob-calendar-id" placeholder="leer = Hauptkalender des Kontos" oninput="runOnboardingPipeline()" />
+          </div>
+          <div class="form-group adv-only" id="row-outlook-mailbox" style="display:none;">
+            <label for="ob-outlook-mailbox">Outlook-Postfach des Kontos (nur Microsoft 365, optional)</label>
+            <input type="email" id="ob-outlook-mailbox" placeholder="z. B. termine@ihr-betrieb.de" oninput="runOnboardingPipeline()" />
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap" class="adv-only">
+            <div class="form-group" style="flex:1 1 160px"><label for="ob-timezone">Zeitzone</label><select id="ob-timezone" onchange="runOnboardingPipeline()"><option value="Europe/Berlin" selected>Europe/Berlin</option><option value="Europe/Vienna">Europe/Vienna</option><option value="Europe/Zurich">Europe/Zurich</option></select></div>
+            <div class="form-group" style="flex:1 1 160px"><label for="ob-lead">Vorlauf (Stunden)</label><input type="number" id="ob-lead" min="0" max="720" step="1" value="24" oninput="runOnboardingPipeline()" /></div>
+          </div>
+          <fieldset class="adv-only" style="border:0;padding:0;margin:0 0 12px">
+            <legend style="font-weight:600;font-size:.88rem;margin-bottom:4px">Erlaubte Buchungsarten (nur für „Buchen“)</legend>
+            <div id="bookable-types"></div>
+          </fieldset>
+          <div class="form-group adv-only">
             <label for="ob-system-admin">Wer verwaltet das System? (Name oder Rolle)</label>
             <input type="text" id="ob-system-admin" maxlength="120" placeholder="z. B. Büro, Frau Muster" oninput="runOnboardingPipeline()" />
           </div>
-          <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="display:flex;gap:12px;flex-wrap:wrap" class="adv-only">
             <div class="form-group" style="flex:1 1 140px"><label for="ob-duration">Termindauer (Minuten)</label><input type="number" id="ob-duration" min="5" max="480" step="5" value="60" oninput="runOnboardingPipeline()" /></div>
             <div class="form-group" style="flex:1 1 140px"><label for="ob-buffer">Puffer zwischen Terminen (Minuten)</label><input type="number" id="ob-buffer" min="0" max="240" step="5" value="15" oninput="runOnboardingPipeline()" /></div>
           </div>
-          <label class="check-row" id="row-booking-approval">
+          <label class="check-row adv-only" id="row-booking-approval">
             <input type="checkbox" id="chk-booking-approval" onchange="runOnboardingPipeline()" />
             <span>Der Betrieb hat das <strong>Buchen</strong> durch den Assistenten schriftlich freigegeben (nur für Betriebsart „Buchen“).</span>
           </label>
           <p style="font-size:.82rem;color:var(--text-muted)">Rückfallweg (fest): Klappt eine Aktion nicht oder ist nichts angebunden, legt der Assistent eine Rückrufbitte an und sagt „Wir melden uns zur Bestätigung.“ KI-Hinweis und Übergaberegeln bleiben in jeder Betriebsart aktiv.</p>
           <div id="mode-status" role="status" style="font-size:.86rem;margin-top:8px"></div>
+        </div>
+
+        <!-- 2c ERWEITERT: strukturierte Regeln, Rollen, Tool-Rechte (nur im Einstieg "Erweitert") -->
+        <div class="card adv-only" id="erweitert-card">
+          <div class="step-title"><span class="step-num">2c</span> Erweiterte Regeln, Rollen &amp; Tool-Rechte</div>
+          <p style="font-size:.85rem;color:var(--text-muted)">Individuelle Anpassungen sind Regeln mit festen Feldern. Sie ergänzen das Profil, ersetzen aber keine Schutzregel. Nichts wird verbunden oder freigeschaltet.</p>
+          <div class="erw-sec"><strong>Schutzregeln (fest, nicht änderbar)</strong><ul class="erw-fix" id="schutz-fix"></ul></div>
+          <div class="erw-sec"><strong>Leistungen</strong><div id="leistungen-box"></div></div>
+          <div class="erw-sec"><strong>Pflichtfragen je Anrufgrund</strong><p style="font-size:.82rem;color:var(--text-muted);margin:2px 0">Diese Fragen gelten immer:</p><ul class="erw-fix" id="pflicht-fix"></ul><div id="zusatz-box"></div></div>
+          <div class="erw-sec"><strong>Sprachstil</strong>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <label class="erw-field" for="style-anrede"><span>Anrede</span><select id="style-anrede"><option value="sie">Sie</option><option value="du">Du</option></select></label>
+              <label class="erw-field" for="style-ton"><span>Ton</span><select id="style-ton"><option value="sachlich">Sachlich</option><option value="freundlich">Freundlich</option><option value="herzlich">Herzlich</option></select></label>
+            </div></div>
+          <div class="erw-sec"><strong>Wissensquellen</strong><div id="wissen-box"></div></div>
+          <div class="erw-sec"><strong>Standorte</strong><div id="standorte-box"></div></div>
+          <div class="erw-sec"><strong>Rollen</strong><div id="rollen-box"></div></div>
+          <div class="erw-sec"><strong>Eskalation</strong><ul class="erw-fix" id="eskalation-fix"></ul><div id="eskalation-box"></div></div>
+          <div class="erw-sec"><strong>Kalender- und Tool-Rechte</strong><p style="font-size:.82rem;color:var(--text-muted);margin:2px 0">Standard ist „Aus“. Schreiben braucht eine gesonderte Freigabe. Ohne echte Anbindung bleibt die Wirkung „Anfrage“.</p><div id="tools-box"></div></div>
+          <div class="erw-sec"><strong>Eigene Regeln</strong><div id="regeln-box"></div></div>
+          <div id="erw-status" role="status" style="font-size:.86rem;margin-top:10px;color:#f87171"></div>
         </div>
 
         <!-- STEP 3: HOURS / HOLIDAYS -->
@@ -564,6 +628,7 @@
   </div>
 
   <script src="branchen/profile.js"></script>
+  <script src="branchen/onboarding-erweitert.js"></script>
   <script>
     const TEMPLATES = {
       trades: {
@@ -773,17 +838,18 @@
       renderProfileButtons();
       const d = document.getElementById("profile-detail"); if (!d) return; d.textContent = "";
       const p = currentProfile && SP.PROFILE[currentProfile];
-      if (!p) { d.appendChild(el("p", "Für diese Branchenvorlage gibt es noch kein eigenes Gesprächsprofil. Es gelten die Regeln der Vorlage.")); return; }
+      if (!p) { d.appendChild(el("p", "Für diese Branchenvorlage gibt es noch kein eigenes Gesprächsprofil. Es gelten die Regeln der Vorlage.")); renderBookableTypes(); if (window.SYNC_ERW) window.SYNC_ERW.onProfile(null); return; }
       const st = el("p", p.pilot ? "Status: Pilot – abnahmefähig im Onboarding; Telefonie bleibt gesperrt." : "Status: Vorlage – keine Live-Freigabe.");
       st.style.fontWeight = "600"; d.appendChild(st);
       d.appendChild(listBlock("Gut lösbar", p.gutLoesbar));
       d.appendChild(listBlock("Erst mit Anbindung oder menschlicher Bestätigung", p.erstMitAnbindung));
-      d.appendChild(listBlock("Pflichtfragen", p.pflichtfragen));
-      d.appendChild(listBlock("Typische Anrufgründe", p.anrufgruende));
-      d.appendChild(listBlock("Sinnvolle Rückfragen", p.rueckfragen));
+      const an = el("div"); an.style.marginTop = "10px"; an.appendChild(el("strong", "Häufige Anliegen Ihres Betriebs"));
+      const anBox = el("div"); anBox.id = "anliegen-box"; an.appendChild(anBox); d.appendChild(an);
       d.appendChild(listBlock("Abbruchgrenzen – sagt der Assistent nie zu", p.grenzen));
       d.appendChild(listBlock("Übergabe an einen Menschen", p.uebergabe));
-      const tf = el("div"); tf.style.marginTop = "10px"; tf.appendChild(el("strong", "Testfälle mit fiktiven Daten"));
+      [listBlock("Pflichtfragen", p.pflichtfragen), listBlock("Typische Anrufgründe", p.anrufgruende), listBlock("Sinnvolle Rückfragen", p.rueckfragen)]
+        .forEach(b => { b.classList.add("adv-only"); d.appendChild(b); });
+      const tf = el("div"); tf.className = "adv-only"; tf.style.marginTop = "10px"; tf.appendChild(el("strong", "Testfälle mit fiktiven Daten"));
       p.testfaelle.forEach(t => {
         const c = el("div"); c.className = "smoke-item"; c.id = "tf-" + t.id;
         c.appendChild(el("div", `${t.typ === "standard" ? "Standardanruf" : t.typ === "unklar" ? "Unklarer Fall" : "Übergabe"}: ${t.titel}`));
@@ -795,6 +861,18 @@
       const lp = el("p"); lp.style.marginTop = "10px"; lp.appendChild(el("strong", "Landingpage-Entwürfe: "));
       p.landing.varianten.forEach((v, i) => { if (i) lp.appendChild(document.createTextNode(" · ")); lp.appendChild(el("a", `Variante ${v.id.toUpperCase()} (${v.stil})`, { href: `branchen/vorlage.html?profil=${p.key}&variante=${v.id}` })); });
       d.appendChild(lp);
+      renderBookableTypes();
+      if (window.SYNC_ERW) window.SYNC_ERW.onProfile(currentProfile);
+    }
+    function renderBookableTypes() {
+      const box = document.getElementById("bookable-types"); if (!box) return; box.textContent = "";
+      const p = currentProfile && SP.PROFILE[currentProfile];
+      (p ? p.terminarten : ["Termin"]).forEach((t, i) => {
+        const l = el("label"); l.className = "check-row";
+        const c = el("input", null, { type: "checkbox", value: t, id: "bt-" + i, name: "bookable-type" });
+        c.addEventListener("change", runOnboardingPipeline);
+        l.appendChild(c); l.appendChild(el("span", t)); box.appendChild(l);
+      });
     }
     function setProfile(key) {
       const p = SP.PROFILE[key]; if (!p) return;
@@ -827,10 +905,16 @@
       // Es gibt derzeit keine echte Integration: effektiv immer "anfrage".
       const connected = req !== "anfrage" && sys.angebunden && sysKey !== "keins";
       if (req !== "anfrage" && !connected) warns.push("INTEGRATION_NOT_CONNECTED");
+      const types = [...document.querySelectorAll('input[name="bookable-type"]:checked')].map(c => c.value);
+      if (req === "buchen" && !types.length) errs.push("BOOKING_TYPES_MISSING");
+      const lead = Number((document.getElementById("ob-lead") || {}).value);
       return { requested: req, effective: connected ? req : "anfrage", system: sysKey, systemConnected: !!sys.angebunden && sysKey !== "keins", approved, errs, warns,
         admin: ((document.getElementById("ob-system-admin") || {}).value || "").trim(),
         duration: Number((document.getElementById("ob-duration") || {}).value) || null,
-        buffer: Number((document.getElementById("ob-buffer") || {}).value) };
+        buffer: Number((document.getElementById("ob-buffer") || {}).value),
+        account: ((document.getElementById("ob-cal-account") || {}).value || "").trim(),
+        timezone: (document.getElementById("ob-timezone") || {}).value || "Europe/Berlin",
+        leadHours: Number.isFinite(lead) ? lead : null, bookableTypes: types };
     }
 
     // opts.keepValues: nur Branche wechseln, bereits bestätigte Angaben und Freigabe-Häkchen nicht überschreiben
@@ -896,12 +980,12 @@
       const pkgKey = document.getElementById("ob-pkg").value;
       const pkg = PKG_PRICES[pkgKey];
       const channel = document.getElementById("ob-channel").value;
-      const calProvider = document.getElementById("ob-calendar").value || "google_calendar";
+      const calProvider = (document.getElementById("ob-system") || {}).value || "keins";
       const calId = document.getElementById("ob-calendar-id").value.trim();
       const outlookMailbox = document.getElementById("ob-outlook-mailbox").value.trim();
       document.getElementById("row-outlook-mailbox").style.display = calProvider === "outlook_calendar" ? "" : "none";
       document.getElementById("ob-calendar-note").textContent = calProvider === "outlook_calendar"
-        ? "Hinweis: Bei Outlook kann es zu Verbindungsproblemen kommen. Termine lassen sich über die Anbindung derzeit nicht löschen – abgesagte Termine müssen Sie ggf. selbst in Outlook entfernen. Gebucht wird immer im Kalender des verbundenen Outlook-Kontos."
+        ? "Microsoft 365 / Outlook: nicht angebunden. Bei einer späteren Anbindung wird im Kalender des verbundenen Kontos gebucht."
         : "Hinweis: Eine Kalenderanbindung ist derzeit nicht aktiv. Bis dahin werden Termine nur als Wunsch aufgenommen (siehe Betriebsart).";
 
       const aiDisc = document.getElementById("chk-disclosure").checked;
@@ -932,6 +1016,8 @@
       }
       const MS = modeState();
       MS.errs.forEach(e => errors.push(e));
+      const ERW = window.SYNC_ERW ? window.SYNC_ERW.collect() : null;
+      if (ERW) ERW.errors.forEach(e => errors.push(e));
       const msBox = document.getElementById("mode-status");
       if (msBox) {
         const sysOpt = SP.SYSTEME.find(s => s.key === MS.system);
@@ -1019,12 +1105,14 @@
         },
         ...(window.VVA_IMPORT && window.VVA_IMPORT.faq.length ? { faq: window.VVA_IMPORT.faq, import_source: window.VVA_IMPORT.source } : {}),
         ...(currentProfile ? { conversation_profile: currentProfile, conversation_profile_status: SP.PROFILE[currentProfile].pilot ? "pilot" : "template_not_live" } : {}),
+        ...(ERW ? { onboarding_entry: ERW.entry, business_location: ERW.simple.location, callback_team: ERW.simple.callback_team, frequent_concerns: ERW.simple.frequent_concerns, advanced: ERW.advanced } : {}),
         operating_mode: {
           requested: MS.requested, effective: MS.effective, system: MS.system, system_connected: MS.systemConnected,
           system_admin: MS.admin || null, appointment_minutes: MS.duration, buffer_minutes: MS.buffer,
+          calendar_account: MS.account || null, timezone: MS.timezone, lead_hours: MS.leadHours, bookable_types: MS.bookableTypes, free_busy_only: true,
           booking_written_approval: MS.approved, fallback: "create_ticket (Rückrufbitte) – keine Zusage ohne erfolgreiche Aktion"
         },
-        validation_warnings: MS.warns,
+        validation_warnings: [...MS.warns, ...(ERW ? ERW.warnings : [])],
         validation_errors: errors
       };
 
@@ -1050,13 +1138,17 @@
 - **Kanal:** \`${r.channel}\`
 - **Öffnungszeiten:** ${r.opening_hours}
 - **Feiertage:** ${r.apply_public_holidays ? "gesetzliche Feiertage " + r.holiday_region + " gesperrt" : "nicht automatisch"} · **Schließzeiten:** ${r.company_closures.length ? r.company_closures.map(c => c.from + (c.to !== c.from ? " bis " + c.to : "") + " " + c.label).join("; ") : "keine"}
-- **Kalender:** \`${r.calendar_provider}\` ${r.calendar_provider === "google_calendar" ? "(empfohlen)" : "(Alternative – Termine über Anbindung nicht löschbar, ggf. selbst aufräumen)"} · Zielkalender: ${r.calendar_id || "Hauptkalender des verbundenen Kontos"}
+- **Kalender:** \`${r.calendar_provider}\` (nicht angebunden, nur Frei/Belegt vorgesehen) · Zielkalender: ${r.calendar_id || "Hauptkalender des verbundenen Kontos"}
 - **Fail-Closed-Validierung:** \`valid=${r.valid}\` -> Effektiver Status: \`${r.effective_status}\`
 - **Freigegebene Tools:** ${r.enabled_tools.length ? r.enabled_tools.join(", ") : "[] (gesperrt)"}
 - **Validierungsfehler:** ${r.validation_errors.length ? r.validation_errors.join(", ") : "Keine"}
+- **Einstieg:** ${r.onboarding_entry || "einfach"} · **Standort:** ${r.business_location || "offen"} · **Rückrufteam:** ${r.callback_team || "offen"}
+- **Häufige Anliegen:** ${(r.frequent_concerns || []).join(", ") || "keine gewählt"}
 - **Gesprächsprofil:** ${r.conversation_profile ? r.conversation_profile + " (" + r.conversation_profile_status + ")" : "keins"}
 - **Betriebsart:** gewünscht \`${r.operating_mode.requested}\`, wirksam \`${r.operating_mode.effective}\` · System: \`${r.operating_mode.system}\` (${r.operating_mode.system_connected ? "angebunden" : "nicht angebunden"}) · Verwaltet von: ${r.operating_mode.system_admin || "offen"} · Dauer/Puffer: ${r.operating_mode.appointment_minutes} / ${r.operating_mode.buffer_minutes} Min. · Buchungsfreigabe: ${r.operating_mode.booking_written_approval ? "ja" : "nein"}
 - **Rückfallweg:** ${r.operating_mode.fallback}
+- **Tool-Rechte:** ${r.advanced ? r.advanced.tool_rights.map(t => t.label + ": " + t.requested + " → wirksam " + t.effective).join("; ") : "keine"}
+- **Eigene Regeln:** ${r.advanced && r.advanced.custom_rules.length ? r.advanced.custom_rules.join("; ") : "keine"} (Schutzregeln unverändert)
 
 ## Konfigurierte Begrüßung
 > ${r.greeting}
@@ -1070,6 +1162,7 @@
 
     // Init
     renderModes();
+    if (window.SYNC_ERW) window.SYNC_ERW.init();
     setBranch("trades");
     (function () { const k = new URLSearchParams(location.search).get("profil"); if (k && SP.PROFILE[k]) setProfile(k); })();
   </script>
