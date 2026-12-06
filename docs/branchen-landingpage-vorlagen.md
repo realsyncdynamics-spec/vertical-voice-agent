@@ -1,6 +1,8 @@
 # Branchen-Landingpages für Vertical Voice Agent
 
-Status: Vorschlag für eigenständige Vermarktung und wiederverwendbare Kundenvorlagen. Seiten sind nicht veröffentlicht.
+Status: Entwurf. Die acht Seiten liegen im Repo unter `branchen/` und sind lokal prüfbar (`python3 -m http.server 8080` → `http://localhost:8080/branchen/`). Öffentlich erst nach Owner-Freigabe und Merge auf `main` unter `https://voice.realsyncdynamicsai.de/branchen/<slug>/`. Alle Seiten tragen `noindex`, bis der Owner sie freigibt.
+
+Jede Seite hat einen eigenen Aufbau (Reihenfolge und Bausteine unterscheiden sich), Nutzen, typische Anrufe, Hörbeispiel oder Gesprächsbeispiel, Grenzen, FAQ und einen CTA, der das Onboarding mit vorausgewählter Branche öffnet (`onboarding.html?branche=<key>`). Kanzlei und Steuerberatung haben keine Audio-Demo; dort steht ein als fiktiv gekennzeichnetes Textbeispiel. Preise stehen nicht auf den Branchenseiten, sondern nur verlinkt auf `index.html#pakete`.
 
 ## Gemeinsames Grundgerüst
 
@@ -18,8 +20,8 @@ Keine erfundenen Kundenlogos, Erfolgszahlen, Anbieteranbindungen oder Verfügbar
 
 ## 1. Handwerk
 
-- URL: `/voice/handwerk/`
-- Headline: **Mehr Zeit auf der Baustelle. Kein Anruf bleibt unbearbeitet.**
+- URL: `/branchen/handwerk/` · Datei: [`branchen/handwerk/index.html`](../branchen/handwerk/index.html)
+- Headline: **Mehr Zeit auf der Baustelle. Anfragen trotzdem geordnet aufnehmen.**
 - Nutzen: Störungsmeldungen und Terminwünsche aufnehmen, Einsatzgebiet und Dringlichkeit erfassen, Bereitschaftsweg nach Kundenregeln nutzen.
 - Beispiel: Rohrbruch → Einsatzort und Rückrufnummer erfassen → akute Gefahr erfragen → Bereitschaftsdienst übergeben.
 - FAQ-Ideen: Welche Gewerke? Welches Einsatzgebiet? Wie läuft ein Notdienst-Anruf?
@@ -28,17 +30,17 @@ Keine erfundenen Kundenlogos, Erfolgszahlen, Anbieteranbindungen oder Verfügbar
 
 ## 2. Metzgerei
 
-- URL: `/voice/metzgerei/`
+- URL: `/branchen/metzgerei/` · Datei: [`branchen/metzgerei/index.html`](../branchen/metzgerei/index.html)
 - Headline: **Vorbestellungen aufnehmen, während Ihr Team an der Theke arbeitet.**
 - Nutzen: Öffnungszeiten, Filialinfos und Bestellwünsche aufnehmen; verbindliche Waren- und Allergenfragen ans Fachpersonal geben.
 - Beispiel: Kunde möchte Ware fürs Wochenende vorbestellen → Produkt/Menge/Abholzeit erfassen → Verfügbarkeit als unbestätigt markieren.
 - FAQ-Ideen: Bis wann vorbestellen? Wo abholen? Wer beantwortet Allergen- und Spurenfragen?
-- CTA: **Metzgerei-Agent live erleben**
+- CTA: **Metzgerei-Vorlage einrichten** (zweiter CTA: Hörbeispiel)
 - Kundenvorlage: Filialen, Vorbestellfristen, Sortiments-FAQ, Abholfenster, Fachpersonal-Kontakt.
 
 ## 3. Rechtsanwaltskanzlei
 
-- URL: `/voice/kanzlei/`
+- URL: `/branchen/kanzlei/` · Datei: [`branchen/kanzlei/index.html`](../branchen/kanzlei/index.html)
 - Headline: **Wichtige Kanzleianrufe strukturiert aufnehmen und richtig weiterleiten.**
 - Nutzen: Rückrufwünsche und Anliegenkategorie erfassen, Fristsachen sichtbar weiterleiten.
 - Beispiel: Anrufer nennt ein Zustellungsdatum → Agent notiert nur die Angabe des Anrufers → keine Fristenprüfung oder Rechtsberatung → Übergabe ans Sekretariat.
@@ -48,17 +50,17 @@ Keine erfundenen Kundenlogos, Erfolgszahlen, Anbieteranbindungen oder Verfügbar
 
 ## 4. KFZ-Werkstatt
 
-- URL: `/voice/kfz-werkstatt/`
+- URL: `/branchen/kfz-werkstatt/` · Datei: [`branchen/kfz-werkstatt/index.html`](../branchen/kfz-werkstatt/index.html)
 - Headline: **Werkstattanfragen annehmen, auch wenn die Serviceannahme beschäftigt ist.**
 - Nutzen: Terminwünsche, Fahrzeuganliegen und Rückrufbitten geordnet erfassen; Sicherheitsfälle übergeben.
 - Beispiel: Warnleuchte und Rauchentwicklung → keine Weiterfahr-Empfehlung → direkte Übergabe an Serviceannahme oder Notfallhinweis.
 - FAQ-Ideen: Welche Fahrzeugdaten bereithalten? Wie werden Reifenwechseltermine angefragt? Was gilt bei einer Panne?
-- CTA: **Werkstatt-Agent testen**
+- CTA: **Werkstatt-Vorlage einrichten**
 - Kundenvorlage: Marken/Gewerke, Annahmezeiten, Fahrzeugdaten, Terminarten, Pannenweg.
 
 ## 5. Gastronomie, Bäckerei & Pizza-Service
 
-- URL: `/voice/gastronomie-baeckerei-pizza/`
+- URL: `/branchen/gastronomie-baeckerei-pizza/` · Datei: [`branchen/gastronomie-baeckerei-pizza/index.html`](../branchen/gastronomie-baeckerei-pizza/index.html)
 - Headline: **Bestell- und Reservierungsanfragen aufnehmen, wenn der Betrieb auf Hochtouren läuft.**
 - Nutzen: Abholung, Liefergebiet, Tischreservierungswünsche oder Vorbestellungen passend zum Betrieb erfassen.
 - Beispiel: Pizza-Lieferanfrage → Adresse und Bestellung aufnehmen → Liefergebiet/Verfügbarkeit nur aus angebundenem, aktuellem System bestätigen.
@@ -68,7 +70,7 @@ Keine erfundenen Kundenlogos, Erfolgszahlen, Anbieteranbindungen oder Verfügbar
 
 ## 6. Hausverwaltung
 
-- URL: `/voice/hausverwaltung/`
+- URL: `/branchen/hausverwaltung/` · Datei: [`branchen/hausverwaltung/index.html`](../branchen/hausverwaltung/index.html)
 - Headline: **Schadensmeldungen sortieren und dringende Fälle an die richtige Stelle bringen.**
 - Nutzen: Objekt, Wohnung, Problem, Dringlichkeit und Erreichbarkeit aufnehmen; Bereitschaftsweg klar abbilden.
 - Beispiel: Wasserschaden → Adresse und Ausmaß erfragen → definierte Havarie-Regel anwenden → Übergabe an Bereitschaft.
@@ -78,7 +80,7 @@ Keine erfundenen Kundenlogos, Erfolgszahlen, Anbieteranbindungen oder Verfügbar
 
 ## 7. Arzt- und Zahnarztpraxis
 
-- URL: `/voice/arztpraxis/`
+- URL: `/branchen/arztpraxis/` · Datei: [`branchen/arztpraxis/index.html`](../branchen/arztpraxis/index.html)
 - Headline: **Das Praxisteam bleibt erreichbar, während Behandlungen weiterlaufen.**
 - Nutzen: Termin- und Rückrufwünsche nach Praxisregeln erfassen; dringende Anliegen an Menschen leiten.
 - Beispiel: Akute starke Beschwerden → keine Diagnose → Hinweis auf 112 bei Lebensgefahr und Übergabe ans Praxisteam.
@@ -88,7 +90,7 @@ Keine erfundenen Kundenlogos, Erfolgszahlen, Anbieteranbindungen oder Verfügbar
 
 ## 8. Steuerberatung
 
-- URL: `/voice/steuerberatung/`
+- URL: `/branchen/steuerberatung/` · Datei: [`branchen/steuerberatung/index.html`](../branchen/steuerberatung/index.html)
 - Headline: **Mandantenanrufe aufnehmen und dringende Anliegen sichtbar machen.**
 - Nutzen: Anliegenkategorie, Rückrufwunsch und vom Anrufer genannte Frist dokumentieren; keine fachliche Prüfung oder Zusage.
 - Beispiel: Einspruchsfrist wird genannt → Angabe als unbestätigt erfassen → sofort ans Kanzleiteam übergeben.
@@ -99,3 +101,20 @@ Keine erfundenen Kundenlogos, Erfolgszahlen, Anbieteranbindungen oder Verfügbar
 ## Wiederverwendbare Kundenvorlage
 
 Jede Branchen-Seite kann danach kundenspezifisch angepasst werden: Firmenname, Logo/Farben, Leistungen, Gebiet/Standorte, Öffnungszeiten, Preise oder Preisgrenzen, Kontaktwege, geprüfte FAQ, freigegebene Integrationen, CTA und Impressums-/Datenschutzhinweise. Bei Unsicherheit über Fakten, Verfügbarkeit, Preise oder Fachauskünfte soll die Seite zur Rückfrage oder zum menschlichen Kontakt führen.
+
+## Seitenaufbau je Branche (umgesetzt)
+
+| Branche | Datei | Aufbau | Demo | Onboarding-Key |
+|---|---|---|---|---|
+| Handwerk | `branchen/handwerk/index.html` | Notdienst-Ablauf → Situationen → Hörbeispiel → Grenzen → FAQ → CTA | `audio/handwerk.mp3` | `trades` |
+| Metzgerei | `branchen/metzgerei/index.html` | Hörbeispiel → Vorbestellzettel (Tabelle) → Situationen → FAQ → CTA | `audio/metzgerei.mp3` | `butcher` |
+| Rechtsanwaltskanzlei | `branchen/kanzlei/index.html` | Grenzen zuerst → Gesprächsbeispiel → Ablauf → FAQ → CTA | Text, fiktiv | `law_office` |
+| KFZ-Werkstatt | `branchen/kfz-werkstatt/index.html` | Situationen → Sicherheitsfall → Hörbeispiel (mit Hinweis Zielzustand Kalender) → FAQ → CTA | `audio/kfz.mp3` | `auto_repair` |
+| Gastronomie, Bäckerei & Pizza | `branchen/gastronomie-baeckerei-pizza/index.html` | Bestellung vs. Reservierung → Hörbeispiel → Allergene → FAQ → CTA | `audio/gastronomie.mp3` | `gastronomy` |
+| Hausverwaltung | `branchen/hausverwaltung/index.html` | Checkliste Schadensmeldung → Notfallkategorien (Tabelle) → Hörbeispiel → FAQ → CTA | `audio/hausverwaltung.mp3` | `property_management` |
+| Arzt- & Zahnarztpraxis | `branchen/arztpraxis/index.html` | 112-Hinweis → Hörbeispiel → Ablauf → Datenschutz → FAQ → CTA | `audio/praxis.mp3` | `medical_practice` |
+| Steuerberatung | `branchen/steuerberatung/index.html` | Gesprächsbeispiel → Fristsachen → Grenzen → FAQ → CTA | Text, fiktiv | `tax_advisory` |
+
+Übersicht: `branchen/index.html`. Gemeinsame Dateien: `branchen/branchen.css`, `branchen/player.js` (kein Framework, keine externen Skripte).
+
+Im Export des Onboardings (`.json` und `.md`) stehen je Branche `landing_page_requirements.template_page_path`, `template_page_url_after_release` und `template_page_published: false`.
