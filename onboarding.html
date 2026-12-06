@@ -534,8 +534,16 @@
           <p id="integration-guide" style="font-size:.84rem;color:var(--text-muted)"></p>
           <p style="font-size:.82rem;color:var(--text-muted)">Echte Aktionen brauchen eine unterstützte API/Connector, Kundenfreigabe, sichere OAuth-Verbindung und klare Regeln. Ohne Schnittstelle bleibt es bei Anliegenaufnahme und menschlicher Bestätigung.</p>
         </div>
+        <div class="card" id="landing-page-requirements">
+          <div class="step-title"><span class="step-num">7</span> Eigene Branchen-Landingpage</div>
+          <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:10px">Für jede unterstützte Branche soll eine eigene Seite mit passendem Nutzen, Gesprächsbeispiel, FAQ und Handlungsaufruf erstellt werden können. Im Kunden-Onboarding halten wir hier nur den Bedarf fest.</p>
+          <div class="form-group"><label for="landing-page-choice">Soll für diesen Betrieb eine individuelle Landingpage vorbereitet werden?</label><select id="landing-page-choice"><option value="later">Später entscheiden</option><option value="yes">Ja, Entwurf anfragen</option><option value="no">Nein</option></select></div>
+          <div class="form-group"><label for="landing-page-url">Gewünschter Seitenname oder URL (optional)</label><input id="landing-page-url" type="text" maxlength="160" placeholder="z. B. /voice/handwerk/musterbetrieb" /></div>
+          <div class="form-group"><label for="landing-page-content">Besonderheiten, Leistungen und gewünschter Handlungsaufruf</label><textarea id="landing-page-content" rows="3" maxlength="1200" placeholder="z. B. Notdienstzeiten, Einsatzgebiet, Rückruf oder Terminwunsch"></textarea></div>
+          <p style="font-size:.82rem;color:var(--text-muted)">Die Auswahl erstellt oder veröffentlicht noch keine Seite. Für alle acht Branchen können zunächst wiederverwendbare Vorlagen entstehen; kundenspezifische Seiten benötigen geprüfte Inhalte und Freigabe.</p>
+        </div>
         <div class="card">
-          <div class="step-title"><span class="step-num">6</span> Rufnummer – Auswahl für später</div>
+          <div class="step-title"><span class="step-num">8</span> Rufnummer – Auswahl für später</div>
           <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:10px">Die technische Verfügbarkeit hängt vom Telefonie-Anbieter und der Anbindung ab. Diese Auswahl reserviert oder schaltet keine Nummer.</p>
           <label class="check-row"><input type="radio" name="number-choice" value="keep" /><span>Bestehende Nummer behalten und – falls unterstützt – bedingt oder vollständig weiterleiten.</span></label>
           <label class="check-row"><input type="radio" name="number-choice" value="new" /><span>Neue Nummer für den Agenten verwenden. Für einen isolierten Test oft einfacher; Verfügbarkeit und Kosten beim Anbieter prüfen.</span></label>
@@ -926,7 +934,14 @@
           requested_tools: Array.from(document.querySelectorAll('input[name="tool-system"]:checked')).map(el => el.value),
           system_names: document.getElementById("integration-names").value.trim(),
           status: "requested_only_not_connected"
-        }
+        },
+        landing_page_requirements: {
+          choice: document.getElementById("landing-page-choice").value,
+          industry: currentBranch,
+          requested_slug: document.getElementById("landing-page-url").value.trim(),
+          business_content: document.getElementById("landing-page-content").value.trim(),
+          status: "request_only_not_created_or_published"
+        },
         handoff_contact: handoff,
         opening_hours: hours,
         business_hours: businessHours,
