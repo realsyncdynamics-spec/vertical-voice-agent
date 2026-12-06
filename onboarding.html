@@ -222,7 +222,10 @@
         <li><strong>Schritt 3:</strong> Öffnungszeiten je Tag eintragen, Feiertage aktivieren, Betriebsferien eintragen.</li>
         <li><strong>Schritt 4:</strong> Freigaben nur setzen, wenn sie tatsächlich dokumentiert sind.</li>
         <li><strong>Schritt 5:</strong> Prüfen Sie den Entwurf. Die Anzeige schaltet weder Telefonie noch Kalender frei.</li>
-        <li><strong>Schritt 6:</strong> „Konfig (.json) speichern“ und „Onboarding-Protokoll (.md)“ klicken – fertig.</li>
+        <li><strong>Schritt 6:</strong> Kalender und weitere Systeme des Betriebs als Bedarf angeben – es wird nichts verbunden.</li>
+        <li><strong>Schritt 7:</strong> Wunsch nach einer eigenen Branchen-Landingpage festhalten und die passende Branchenseite ansehen.</li>
+        <li><strong>Schritt 8:</strong> Rufnummer für später auswählen – es wird nichts reserviert oder geschaltet.</li>
+        <li><strong>Schritt 9:</strong> „Konfig (.json) speichern“ und „Onboarding-Protokoll (.md)“ klicken – fertig.</li>
       </ol>
       <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;">
         Ausführlich mit Erklärung jedes Feldes: <a href="anleitung.html" style="color: var(--accent);">Klickanleitung für Kunden</a>.
@@ -513,7 +516,7 @@
         </div>
 
         <div class="card">
-          <div class="step-title"><span class="step-num">5</span> Kalender & Werkzeuge – Bedarf erfassen</div>
+          <div class="step-title"><span class="step-num">6</span> Kalender & Werkzeuge – Bedarf erfassen</div>
           <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:12px">Fragen Sie, welches System für Termine und Aufträge verbindlich ist. Diese Angaben dokumentieren nur den Bedarf; eine Verbindung oder Freigabe entsteht dadurch nicht.</p>
           <div class="form-group"><label for="calendar-system">Welchen Kalender oder Buchungsdienst nutzt der Betrieb?</label><select id="calendar-system"><option value="unknown">Weiß ich noch nicht</option><option value="google">Google Kalender / Google Workspace</option><option value="microsoft">Microsoft 365 / Outlook</option><option value="booking_api">Andere Buchungssoftware mit API oder Connector</option><option value="none">Kein Kalender, Termine zunächst nur aufnehmen</option></select></div>
           <div class="form-group"><strong>Welche Kalenderaktionen sollen später möglich sein?</strong>
@@ -538,9 +541,9 @@
           <div class="step-title"><span class="step-num">7</span> Eigene Branchen-Landingpage</div>
           <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:10px">Für jede unterstützte Branche soll eine eigene Seite mit passendem Nutzen, Gesprächsbeispiel, FAQ und Handlungsaufruf erstellt werden können. Im Kunden-Onboarding halten wir hier nur den Bedarf fest.</p>
           <div class="form-group"><label for="landing-page-choice">Soll für diesen Betrieb eine individuelle Landingpage vorbereitet werden?</label><select id="landing-page-choice"><option value="later">Später entscheiden</option><option value="yes">Ja, Entwurf anfragen</option><option value="no">Nein</option></select></div>
-          <div class="form-group"><label for="landing-page-url">Gewünschter Seitenname oder URL (optional)</label><input id="landing-page-url" type="text" maxlength="160" placeholder="z. B. /voice/handwerk/musterbetrieb" /></div>
+          <div class="form-group"><label for="landing-page-url">Gewünschter Seitenname oder URL (optional)</label><input id="landing-page-url" type="text" maxlength="160" placeholder="z. B. /branchen/handwerk/musterbetrieb" /></div>
           <div class="form-group"><label for="landing-page-content">Besonderheiten, Leistungen und gewünschter Handlungsaufruf</label><textarea id="landing-page-content" rows="3" maxlength="1200" placeholder="z. B. Notdienstzeiten, Einsatzgebiet, Rückruf oder Terminwunsch"></textarea></div>
-          <div class="form-group"><strong>Branchenspezifischer Landingpage-Vorschlag</strong><p id="landing-page-template-preview" style="white-space:pre-line;font-size:.86rem;color:var(--text-muted);margin-top:8px"></p></div>
+          <div class="form-group"><strong>Branchenspezifischer Landingpage-Vorschlag</strong><p id="landing-page-template-preview" style="white-space:pre-line;font-size:.86rem;color:var(--text-muted);margin-top:8px"></p><p style="font-size:.86rem;margin-top:6px"><a id="landing-page-template-link" href="branchen/" target="_blank" rel="noopener" style="color:var(--accent)">Branchenseiten ansehen</a> · <a href="branchen/" target="_blank" rel="noopener" style="color:var(--accent)">alle acht Branchen</a></p></div>
           <p style="font-size:.82rem;color:var(--text-muted)">Die Auswahl erstellt oder veröffentlicht noch keine Seite. Für alle acht Branchen können zunächst wiederverwendbare Vorlagen entstehen; kundenspezifische Seiten benötigen geprüfte Inhalte und Freigabe.</p>
         </div>
         <div class="card">
@@ -553,7 +556,7 @@
         </div>
         <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-            <h4 style="font-size: 0.95rem;"><span class="step-num">6</span> Konfiguration & Protokoll herunterladen</h4>
+            <h4 style="font-size: 0.95rem;"><span class="step-num">9</span> Konfiguration & Protokoll herunterladen</h4>
             <div style="display: flex; gap: 8px;">
               <button type="button" class="btn btn-primary" onclick="downloadJson()">Konfig (.json) speichern</button>
               <button type="button" class="btn btn-secondary" onclick="downloadProtocol()">Onboarding-Protokoll (.md)</button>
@@ -781,6 +784,38 @@
       medical_practice: "Arztpraxis: Name, erforderliche Zuordnung, Rückrufnummer, Anliegenkategorie und Terminwunsch. Keine Diagnose oder Befunddaten bewerten; akute Lebensgefahr: 112, dringende Beschwerden ans Praxisteam.",
       tax_advisory: "Steuerberatung: Name/Firma, Rückrufnummer, Anliegenkategorie, Rückrufwunsch und vom Anrufer genanntes Fristdatum. Keine Steuerberatung oder Fristprüfung; Eilsachen ans Kanzleiteam."
     };
+    // Branchenseiten im Repo (branchen/<slug>/index.html). Öffentlich erst nach Merge und Freigabe.
+    const LANDING_PAGE_PATHS = {
+      trades: "branchen/handwerk/",
+      butcher: "branchen/metzgerei/",
+      law_office: "branchen/kanzlei/",
+      auto_repair: "branchen/kfz-werkstatt/",
+      gastronomy: "branchen/gastronomie-baeckerei-pizza/",
+      property_management: "branchen/hausverwaltung/",
+      medical_practice: "branchen/arztpraxis/",
+      tax_advisory: "branchen/steuerberatung/"
+    };
+    const PUBLIC_SITE_BASE = "https://voice.realsyncdynamicsai.de/";
+    // Kalender-Rückfragen je Branche (nur Bedarf, keine Verbindung)
+    const CALENDAR_QUESTIONS = {
+      trades: "Frage an den Betrieb: Wo stehen heute Vor-Ort-Termine und Notdienste – im Kalender, im Auftragsprogramm oder auf Papier?",
+      butcher: "Frage an den Betrieb: Werden Vorbestellungen in einem Kassen- oder Bestellsystem geführt? Ein Kalender ist meist nicht nötig.",
+      law_office: "Frage an die Kanzlei: Welcher Kalender ist für Rückruf- und Besprechungstermine maßgeblich, und wer darf ihn einsehen?",
+      auto_repair: "Frage an die Werkstatt: Plant die Serviceannahme Termine im Kalender oder in einer Werkstattplanung? Gibt es feste Zeitfenster für Reifen oder Inspektion?",
+      gastronomy: "Frage an den Betrieb: Laufen Reservierungen über ein Reservierungssystem, Bestellungen über ein Kassensystem oder beides auf Papier?",
+      property_management: "Frage an die Verwaltung: Werden Schäden in einem Ticket- oder Verwaltungssystem erfasst? Wer hat Bereitschaft?",
+      medical_practice: "Frage an die Praxis: Welche Praxissoftware führt den Terminkalender, und gibt es eine freigegebene Schnittstelle?",
+      tax_advisory: "Frage an die Kanzlei: Welcher Kalender gilt für Mandantentermine, und in welchem System werden Rückrufe dokumentiert?"
+    };
+    function renderBranchGuides(bKey) {
+      document.getElementById("industry-guide").textContent = INDUSTRY_GUIDES[bKey];
+      document.getElementById("integration-guide").textContent = CALENDAR_QUESTIONS[bKey] + " " + INTEGRATION_GUIDES[bKey];
+      const lp = LANDING_PAGE_TEMPLATES[bKey];
+      document.getElementById("landing-page-template-preview").textContent = "Vorschlag für " + lp.name + "\n\nHeadline: " + lp.headline + "\nVersprechen: " + lp.promise + "\nSeitenaufbau: " + lp.sections + "\nFAQ-Start: " + lp.faq + "\nCTA: " + lp.cta;
+      const link = document.getElementById("landing-page-template-link");
+      link.href = LANDING_PAGE_PATHS[bKey];
+      link.textContent = "Branchenseite ansehen: /" + LANDING_PAGE_PATHS[bKey];
+    }
     // opts.keepValues: nur Branche wechseln, bereits bestätigte Angaben und Freigabe-Häkchen nicht überschreiben
     // (genutzt vom Sprach-Onboarding).
     function setBranch(bKey, opts) {
@@ -792,11 +827,7 @@
       if (opts && opts.keepValues) {
         document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
         document.getElementById("branch-specific-hint").textContent = tpl.hint;
-      document.getElementById("integration-guide").textContent = INTEGRATION_GUIDES[bKey];
-      const lp = LANDING_PAGE_TEMPLATES[bKey];
-      document.getElementById("landing-page-template-preview").textContent = "Vorschlag für " + lp.name + "\n\nHeadline: " + lp.headline + "\nVersprechen: " + lp.promise + "\nSeitenaufbau: " + lp.sections + "\nFAQ-Start: " + lp.faq + "\nCTA: " + lp.cta;
-      document.getElementById("industry-guide").textContent = INDUSTRY_GUIDES[bKey];
-      document.getElementById("industry-guide").textContent = INDUSTRY_GUIDES[bKey];
+        renderBranchGuides(bKey);
         renderVoicePicker();
         runOnboardingPipeline();
         return;
@@ -809,9 +840,7 @@
       document.getElementById("chk-telephony").checked = false;
       document.getElementById("chk-privacy").checked = false;
       document.getElementById("branch-specific-hint").textContent = tpl.hint;
-      document.getElementById("integration-guide").textContent = INTEGRATION_GUIDES[bKey];
-      const lp = LANDING_PAGE_TEMPLATES[bKey];
-      document.getElementById("landing-page-template-preview").textContent = "Vorschlag für " + lp.name + "\n\nHeadline: " + lp.headline + "\nVersprechen: " + lp.promise + "\nSeitenaufbau: " + lp.sections + "\nFAQ-Start: " + lp.faq + "\nCTA: " + lp.cta;
+      renderBranchGuides(bKey);
       document.getElementById("ob-voice").value = (VOICE_REC[bKey] || ["eve"])[0];
       renderVoicePicker();
       runOnboardingPipeline();
@@ -948,6 +977,7 @@
           requested_calendar_actions: Array.from(document.querySelectorAll('input[name="calendar-action"]:checked')).map(el => el.value),
           requested_tools: Array.from(document.querySelectorAll('input[name="tool-system"]:checked')).map(el => el.value),
           system_names: document.getElementById("integration-names").value.trim(),
+          calendar_question: CALENDAR_QUESTIONS[currentBranch],
           status: "requested_only_not_connected"
         },
         landing_page_requirements: {
@@ -955,6 +985,9 @@
           industry: currentBranch,
           template_key: currentBranch,
           template_suggestion: LANDING_PAGE_TEMPLATES[currentBranch],
+          template_page_path: LANDING_PAGE_PATHS[currentBranch],
+          template_page_url_after_release: PUBLIC_SITE_BASE + LANDING_PAGE_PATHS[currentBranch],
+          template_page_published: false,
           requested_slug: document.getElementById("landing-page-url").value.trim(),
           business_content: document.getElementById("landing-page-content").value.trim(),
           status: "request_only_not_created_or_published"
@@ -999,6 +1032,9 @@
       a.click();
     }
 
+    const CAL_LABELS = { unknown: "Weiß ich noch nicht", google: "Google Kalender / Google Workspace", microsoft: "Microsoft 365 / Outlook", booking_api: "Andere Buchungssoftware mit API oder Connector", none: "Kein Kalender, Termine nur aufnehmen" };
+    const CAL_ACTION_LABELS = { availability: "Verfügbarkeit abfragen", create: "Termin eintragen", reschedule: "Termin umbuchen", cancel: "Termin absagen" };
+    const TOOL_LABELS = { crm: "CRM/Kundendaten", ticketing: "Tickets/Helpdesk", dispatch: "Disposition/Auftragsverwaltung", orders: "Bestell-/Kassensystem", email_sms: "E-Mail/SMS", api_webhook: "API/Webhook/Automation" };
     function downloadProtocol() {
       if (!lastGeneratedRecord) return;
       const r = lastGeneratedRecord;
@@ -1016,6 +1052,31 @@
 
 ## Konfigurierte Begrüßung
 > ${r.greeting}
+
+## Branchenleitfaden
+${INDUSTRY_GUIDES[r.template] || "-"}
+
+## Eigene Antworten (FAQ)
+${r.industry_faq.length ? r.industry_faq.map(f => "- **" + f.frage + "** " + f.antwort).join("\n") : "- keine"}
+
+## Kalender- und Werkzeugbedarf (nur erfasst, nicht verbunden)
+- **Genutzter Kalender/Buchungsdienst:** ${CAL_LABELS[r.integration_requirements.calendar_system] || r.integration_requirements.calendar_system}
+- **Gewünschte Kalenderaktionen:** ${r.integration_requirements.requested_calendar_actions.length ? r.integration_requirements.requested_calendar_actions.map(v => CAL_ACTION_LABELS[v] || v).join(", ") : "keine"}
+- **Weitere Systeme:** ${r.integration_requirements.requested_tools.length ? r.integration_requirements.requested_tools.map(v => TOOL_LABELS[v] || v).join(", ") : "keine"}
+- **Systemname / Ansprechperson:** ${r.integration_requirements.system_names || "-"}
+- **Status:** \`${r.integration_requirements.status}\` · Kalenderaktionen technisch verfügbar: ${r.calendar_actions_available ? "ja" : "nein"}
+- **Hinweis:** ${r.calendar_notice}
+
+## Branchen-Landingpage
+- **Wunsch:** ${({ yes: "Ja, Entwurf anfragen", no: "Nein", later: "Später entscheiden" })[r.landing_page_requirements.choice] || r.landing_page_requirements.choice}
+- **Branchenseite (Repo):** \`${r.landing_page_requirements.template_page_path}\` · nach Freigabe: ${r.landing_page_requirements.template_page_url_after_release} (veröffentlicht: ${r.landing_page_requirements.template_page_published ? "ja" : "nein"})
+- **Vorschlag:** ${r.landing_page_requirements.template_suggestion.headline} · CTA: ${r.landing_page_requirements.template_suggestion.cta}
+- **Gewünschter Seitenname/URL:** ${r.landing_page_requirements.requested_slug || "-"}
+- **Besonderheiten:** ${r.landing_page_requirements.business_content || "-"}
+- **Status:** \`${r.landing_page_requirements.status}\`
+
+## Rufnummer
+- **Auswahl:** ${({ keep: "Bestehende Nummer behalten/weiterleiten", new: "Neue Nummer", later: "Später entscheiden" })[r.phone_number_choice] || r.phone_number_choice} (nichts reserviert oder geschaltet)
 `;
       const blob = new Blob([md], { type: "text/markdown" });
       const a = document.createElement("a");
@@ -1024,8 +1085,22 @@
       a.click();
     }
 
-    // Init
-    setBranch("trades");
+    // Init: ?branche=<key> (aus den Branchenseiten) wählt die Vorlage vor
+    (function () {
+      const want = new URLSearchParams(location.search).get("branche");
+      setBranch(want && Object.prototype.hasOwnProperty.call(TEMPLATES, want) ? want : "trades");
+    })();
+    // Neue Bedarfsfelder (Kalender, Werkzeuge, Landingpage, Rufnummer, FAQ) aktualisieren den Export sofort
+    ["calendar-system", "integration-names", "landing-page-choice", "landing-page-url", "landing-page-content", "faq-editor"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.addEventListener("input", runOnboardingPipeline); el.addEventListener("change", runOnboardingPipeline); }
+    });
+    document.querySelectorAll('input[name="calendar-action"], input[name="tool-system"], input[name="number-choice"]').forEach(el => el.addEventListener("change", runOnboardingPipeline));
+    // Kalender aus Schritt 6 an die vorgesehene Anbindung in Schritt 2 angleichen (nur Google/Microsoft)
+    document.getElementById("calendar-system").addEventListener("change", function () {
+      const map = { google: "google_calendar", microsoft: "outlook_calendar" };
+      if (map[this.value]) { document.getElementById("ob-calendar").value = map[this.value]; document.getElementById("ob-calendar").dispatchEvent(new Event("change")); }
+    });
   </script>
   <p style="text-align:center;font-size:13px;opacity:.8;padding:24px 16px">Anbieter: Dominik Steiner, RealSync Dynamics &amp; AI · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>
   <script>
