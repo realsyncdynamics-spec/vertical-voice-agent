@@ -42,7 +42,7 @@ Ein Assistent wird nur aktiv, wenn alle Pflichtfreigaben vorliegen. Bei jedem Fe
 | Arzt- & Zahnarztpraxis (`medical_practice`) | erhöht (elevated) | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Kanzlei / Praxis |
 | Steuerberatung & Wirtschaftsprüfung (`tax_advisory`) | erhöht (elevated) | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Kanzlei / Praxis |
 
-Werkzeuge: `lookup_kb` = Wissensabfrage (FAQ, Öffnungszeiten, Leistungen); `create_ticket` = Anliegen/Rückrufbitte als Ticket erfassen; `schedule_appointment` = Terminbuchung im Kalender; `handoff_human` = Übergabe an Mitarbeitende.
+Werkzeuge: `lookup_kb` = Wissensabfrage (FAQ, Öffnungszeiten, Leistungen); `create_ticket` = Anliegen/Rückrufbitte als Ticket erfassen; `schedule_appointment` = Terminbuchung im Kalender (Kalenderanbindung in Vorbereitung); `handoff_human` = Übergabe an Mitarbeitende.
 
 ### Handwerk (`trades`)
 - **Sensibilität:** standard
@@ -104,6 +104,8 @@ Alle Preise monatlich. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Je 
 
 
 ## 5. Kalenderanbindung – Ihre Wahl
+
+**Status: in Vorbereitung, noch nicht verfügbar.** Die folgenden Angaben beschreiben die geplante Anbindung. Bis dahin nimmt der Assistent Terminwünsche auf, und der Betrieb bestätigt sie selbst.
 
 Für Branchen mit Terminbuchung wählen Sie beim Onboarding Ihren Kalender. Ohne Angabe gilt Google Kalender.
 
@@ -189,7 +191,7 @@ Die Hörbeispiele auf der Website sind mit Grok TTS erzeugt (castor, ursa, atlas
 
 - **Mehrstufiger Dialog:** Begrüßung mit KI-Hinweis → Anliegen erkennen → fehlende Angaben einzeln nachfragen (Name, Rückrufnummer, Wunschtermin, Anliegen) → Zusammenfassung vorlesen und bestätigen lassen → erst dann Aktion.
 - **Drei Aktionen am Telefon (nur laut Vorlage, serverseitig geprüft):** `lead_erfassen` (Name, Rückrufnummer, Anliegen, optional Adresse und Dringlichkeit), `terminwunsch_aufnehmen` (nur Wunsch – „Wir melden uns zur Bestätigung.“), `an_mensch_uebergeben` (Grund und Zusammenfassung; scheitert die Weiterleitung, entsteht eine Rückrufbitte). Jede Aktion wird pro Anruf protokolliert.
-- **Termine:** Am Telefon wird kein Termin fest gebucht. Im Web-Assistenten: Prüfung von Öffnungszeiten, Feiertagen, Betriebsferien und Kalender (Google oder Outlook, zweifach) vor jeder Buchung. Ist kein Termin möglich, bietet der Assistent eine andere Zeit oder eine Rückrufbitte an.
+- **Termine:** Derzeit wird kein Termin fest gebucht; der Assistent nimmt Terminwünsche auf. Die Prüfung von Öffnungszeiten, Feiertagen, Betriebsferien und Kalender (Google oder Outlook, zweifach) vor jeder Buchung ist mit der Kalenderanbindung in Vorbereitung. Ist kein Termin möglich, bietet der Assistent eine andere Zeit oder eine Rückrufbitte an.
 - **Sofortige Übergabe:** branchenspezifische Trigger (z. B. Gasgeruch, Unfall, Fristsache, Atemnot), verbotene Zusagen oder Wunsch nach einem Menschen.
 - **Grenzen:** keine Rechts-, Medizin- oder Steuerberatung, keine Fristprüfung, keine Allergie- oder Spurenfreiheitsgarantie. Elevated-Branchen erst nach dokumentierter Datenschutzprüfung.
 - **Fail-Closed:** nicht freigeschalteter Agent → nur Hinweisansage, keine Werkzeuge.
