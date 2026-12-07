@@ -351,7 +351,7 @@
             <div id="vp-selected" style="font-size:0.85rem;margin-top:8px"></div>
           </div>
           <div class="form-group">
-            <label for="ob-calendar">Kalender für Terminbuchungen</label>
+            <label for="ob-calendar">Kalender für Terminbuchungen (Vormerkung, Anbindung in Vorbereitung)</label>
             <select id="ob-calendar" onchange="runOnboardingPipeline()">
               <option value="google_calendar" selected>Google Kalender (empfohlen, Hauptkalender)</option>
               <option value="outlook_calendar">Outlook Kalender (Alternative)</option>
@@ -777,8 +777,8 @@
       const outlookMailbox = document.getElementById("ob-outlook-mailbox").value.trim();
       document.getElementById("row-outlook-mailbox").style.display = calProvider === "outlook_calendar" ? "" : "none";
       document.getElementById("ob-calendar-note").textContent = calProvider === "outlook_calendar"
-        ? "Hinweis: Bei Outlook kann es zu Verbindungsproblemen kommen. Termine lassen sich über die Anbindung derzeit nicht löschen – abgesagte Termine müssen Sie ggf. selbst in Outlook entfernen. Gebucht wird immer im Kalender des verbundenen Outlook-Kontos."
-        : "Empfohlen: Freie Zeiten werden vor jeder Buchung zweimal geprüft; Termine lassen sich über die Anbindung auch wieder entfernen.";
+        ? "Ihre Auswahl wird vorgemerkt. Die Outlook-Anbindung ist in Vorbereitung; bis dahin nimmt der Assistent Terminwünsche auf, und Sie bestätigen sie selbst."
+        : "Ihre Auswahl wird vorgemerkt. Die Google-Kalender-Anbindung ist in Vorbereitung; bis dahin nimmt der Assistent Terminwünsche auf, und Sie bestätigen sie selbst.";
 
       const aiDisc = document.getElementById("chk-disclosure").checked;
       const telApp = document.getElementById("chk-telephony").checked;
