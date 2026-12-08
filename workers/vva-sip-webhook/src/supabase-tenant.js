@@ -26,6 +26,11 @@ export function supabaseSourceState(env) {
   return "on";
 }
 
+/** telephony_provider-Werte in voice_number_bindings, die dieser Gateway bedient. */
+export function gatewayTelephonyProviders(env) {
+  return env.VVA_ENV === "production" ? ["telnyx", "sip"] : ["telnyx", "sip", "test"];
+}
+
 /** Werte aus tenant_entitlements() wie readVoiceEntitlements im Plattform-Repo. */
 export function readVoiceEntitlements(rows) {
   const by = new Map((Array.isArray(rows) ? rows : []).map((r) => [r?.key, r?.value]));
@@ -56,7 +61,10 @@ export async function resolveFromSupabase(env, to, fetchImpl = fetch) {
     } finally { clearTimeout(timer); }
   };
   try {
-    const bindings = await call(`/rest/v1/voice_number_bindings?select=tenant_id,bot_id&status=eq.active&phone_number_e164=eq.${encodeURIComponent(to)}&limit=2`);
+    // Nur Nummern, die zu diesem Gateway geroutet sind (Telnyx/SIP → xAI). Twilio-Nummern
+    // gehören dem Twilio-Pfad (bot-voice-webhook); 'test' nur in der Testumgebung.
+    const providers = gatewayTelephonyProviders(env).join(",");
+    const bindings = await call(`/rest/v1/voice_number_bindings?select=tenant_id,bot_id&status=eq.active&telephony_provider=in.(${providers})&phone_number_e164=eq.${encodeURIComponent(to)}&limit=2`);
     if (!Array.isArray(bindings) || bindings.length === 0) return { ok: false, reason: "UNKNOWN_NUMBER" };
     if (bindings.length > 1) return { ok: false, reason: "AMBIGUOUS_NUMBER" };
     const { tenant_id, bot_id } = bindings[0];

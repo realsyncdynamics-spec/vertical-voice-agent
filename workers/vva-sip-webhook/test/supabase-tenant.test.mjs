@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { admit, runTool, endCall } from "../src/core.js";
-import { readVoiceEntitlements, resolveFromSupabase, supabaseSourceState, withAuthority } from "../src/supabase-tenant.js";
+import { gatewayTelephonyProviders, readVoiceEntitlements, resolveFromSupabase, supabaseSourceState, withAuthority } from "../src/supabase-tenant.js";
 
 const TENANT_ID = "11111111-2222-4333-8444-555555555555";
 const BOT_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
@@ -65,6 +65,11 @@ await t("Regeln: Entitlements wie im Plattform-Repo", () => {
   assert.deepEqual(readVoiceEntitlements(null), { voice: false, monthlyMinutes: null });
 });
 
+await t("Produktion: nur Telnyx/SIP-Bindungen, keine Test- oder Twilio-Nummern", () => {
+  assert.deepEqual(gatewayTelephonyProviders({ VVA_ENV: "production" }), ["telnyx", "sip"]);
+  assert.deepEqual(gatewayTelephonyProviders({ VVA_ENV: "test" }), ["telnyx", "sip", "test"]);
+});
+
 await t("Schalter: d1 = aus, supabase ohne URL/Key = fehlkonfiguriert", () => {
   assert.equal(supabaseSourceState({}), "off");
   assert.equal(supabaseSourceState({ TENANT_SOURCE: "supabase", SUPABASE_URL: "x" }), "misconfigured");
@@ -76,6 +81,7 @@ await t("Auflösung: Nummer → Mandant, Bot, Stimme, Werkzeuge, Minuten; Key nu
   const a = await resolveFromSupabase(e, NUMBER);
   assert.deepEqual(a, { ok: true, tenant_id: TENANT_ID, bot_id: BOT_ID, voice: "eve", model: "grok-voice-latest", language: "de-DE", offered_tools: ["lead_erfassen", "an_mensch_uebergeben"], monthly_minutes: 15 });
   assert.ok(state.calls[0].url.includes("phone_number_e164=eq.%2B4936791234"));
+  assert.ok(state.calls[0].url.includes("telephony_provider=in.(telnyx,sip,test)"), "Twilio-Nummern gehören nicht diesem Gateway");
   assert.ok(state.calls.every((c) => !c.url.includes(KEY) && c.init.headers.Authorization === `Bearer ${KEY}`));
   assert.ok(state.calls.slice(1, 3).every((c) => c.url.includes(`tenant_id=eq.${TENANT_ID}`)), "jede Folgeabfrage mandantengebunden");
 });

@@ -39,7 +39,7 @@ Tests: `npm run test:mandant` (ohne Netz, ohne Abhängigkeiten).
 
 | Was | Woher |
 |---|---|
-| Rufnummer → Mandant, Bot | `voice_number_bindings` (status `active`, Nummer eindeutig) |
+| Rufnummer → Mandant, Bot | `voice_number_bindings` (status `active`, Nummer eindeutig, `telephony_provider` `telnyx`/`sip`, im Test auch `test`; Twilio-Nummern bleiben beim Twilio-Pfad) |
 | Stimme, Laufzeit, angebotene Werkzeuge | `voice_bot_configs` (status `active`, provider `grok`) |
 | Bot freigeschaltet | `bots.enabled` |
 | Voice gebucht, Minuten pro Monat | `tenant_entitlements()` (`bots.voice`, `limit.bot_voice_minutes_monthly`) |
