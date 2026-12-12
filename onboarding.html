@@ -1295,7 +1295,7 @@
         business_hours: r.business_hours,
         apply_public_holidays: !!r.apply_public_holidays,
         holiday_region: r.apply_public_holidays ? r.holiday_region : null,
-        company_closures: (r.company_closures || []).slice(0, 20),
+        company_closures: (r.company_closures || []).slice(0, 20).map((c) => ({ from: c.from, to: c.to, label: String(c.label || "Geschlossen").slice(0, 80) })),
         faq: faqOf(r),
         ai_disclosure_enabled: !!(r.compliance_flags && r.compliance_flags.ai_disclosure_enabled),
         telephony_approved: !!(r.compliance_flags && r.compliance_flags.telephony_approved),
