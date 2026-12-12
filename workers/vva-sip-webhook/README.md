@@ -53,3 +53,17 @@ Die bei der Zulassung gelesene Grenze steht in `calls.authority` und gilt für a
 
 Voraussetzungen: D1-Migration `0003_call_authority.sql` (für beide Modi), Var `SUPABASE_URL`, Secret `SUPABASE_SERVICE_ROLE_KEY`.
 Test ohne Abhängigkeiten: `node test/supabase-tenant.test.mjs`.
+
+### Anrufergebnisse ins Dashboard (`SUPABASE_SYNC_RESULTS`)
+
+Mit `SUPABASE_SYNC_RESULTS = "true"` (nur zusammen mit `TENANT_SOURCE = "supabase"`, Standard aus) erscheinen Ergebnisse des Telefon-Assistenten im Dashboard der Plattform (Betriebsansicht der Bots):
+
+| Ergebnis am Telefon | Supabase |
+|---|---|
+| Rückrufbitte (`lead_erfassen`) | `bot_conversations` (voice, offen) + `bot_messages` (Systemnachricht) |
+| Terminwunsch (`terminwunsch_aufnehmen`) | dazu `bot_appointments` mit `status = requested`, `requested_at = NULL` – nie bestätigt |
+| Übergabe gescheitert → Rückruf | `bot_conversations` + `bot_messages` mit Anrufernummer |
+
+D1 bleibt die Erstablage: das Werkzeug antwortet sofort, gespiegelt wird danach (`waitUntil`) und alle 10 Minuten per Cron für Aufgaben, die älter als 2 Minuten sind (höchstens 5 Versuche, Fehlertyp in `tasks.sync_error`).
+Mandant und Bot kommen nur aus `calls.authority`; Aufgaben aus dem D1-Modus werden nie gespiegelt. Idempotent über `external_ref = vva:<call_id>` und `metadata.vva_task_id`.
+Voraussetzung: D1-Migration `0004_task_sync.sql`. Test: `node test/supabase-sync.test.mjs`.
