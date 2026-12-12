@@ -14,6 +14,12 @@
 //   VOICE_ENABLED !== "true" → 503 · Origin nicht erlaubt → 403 · ohne consent=1 → 400
 //   ohne XAI_API_KEY → 503 · > VOICE_SESSIONS_PER_DAY pro IP → 429
 //   Relay zu xAI Grok Voice; Konfiguration nur serverseitig; harte Obergrenze 600 s.
+//
+// GET /voice/test?consent=1  (WebSocket, Stufe 3 Testgespräch mit dem eigenen Assistenten, Entwurf)
+//   TEST_CALL_ENABLED !== "true" → 503 · Origin nicht erlaubt → 403 · ohne consent=1 → 400
+//   ohne XAI_API_KEY → 503 · > TEST_CALLS_PER_DAY pro IP → 429
+//   Erste Browser-Nachricht = Profil (Allowlist); erst danach baut der Worker die xAI-Sitzung auf.
+//   Werkzeugaufrufe beantwortet der Worker selbst ("Testgespräch, nichts gespeichert"); max. 180 s.
 // Es wird nichts gespeichert und kein Seiteninhalt geloggt.
 
 import {
@@ -21,6 +27,9 @@ import {
   buildMessages, DRAFT_SCHEMA, mergeDrafts, warningsFor,
 } from './core.js';
 import { VOICE_LIMITS, buildSessionUpdate, filterClientMessage, frameBytes } from './voice.js';
+import {
+  TEST_LIMITS, parseProfileMessage, buildTestSessionUpdate, simulateToolCall, filterTestClientMessage,
+} from './testcall.js';
 
 const UA = 'SYNC-Voice-Onboarding/1.0 (+https://voice.realsyncdynamicsai.de)';
 const MAX_BODY_BYTES = 2048;
@@ -45,6 +54,7 @@ export async function handle(request, env, deps) {
 
   if (url.pathname === '/health') return json(200, { ok: true, import_enabled: env.IMPORT_ENABLED === 'true', ai_configured: Boolean(env.XAI_API_KEY) });
   if (url.pathname === '/voice') return voiceRelay(request, env, deps, json, allowed, origin);
+  if (url.pathname === '/voice/test') return testCallRelay(request, env, deps, json, allowed, origin);
   if (url.pathname !== '/import') return json(404, { ok: false, error: 'NOT_FOUND' });
   if (request.method === 'OPTIONS') return new Response(null, { status: allowed.includes(origin) ? 204 : 403, headers: cors });
   if (request.method !== 'POST') return json(405, { ok: false, error: 'POST_ONLY' });
@@ -271,6 +281,115 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
     if (clientBytes > VOICE_LIMITS.maxClientBytes) { notice('VOLUME_LIMIT'); end(1009, 'VOLUME_LIMIT'); return; }
     const r = filterClientMessage(e.data);
     if (r.forward) { try { up.send(JSON.stringify(r.forward)); } catch {} }
+  });
+  server.addEventListener('close', () => end(1000, 'CLIENT_CLOSED'));
+  server.addEventListener('error', () => end(1011, 'CLIENT_ERROR'));
+
+  return deps.upgradeResponse ? deps.upgradeResponse(client) : new Response(null, { status: 101, webSocket: client });
+}
+
+/**
+ * Testgespräch: Browser <-> Worker <-> xAI. Das Profil kommt als erste Browser-Nachricht und wird
+ * per Allowlist geprüft, bevor überhaupt eine xAI-Verbindung entsteht. Prompt, Stimme und Werkzeuge
+ * setzt nur der Worker; Werkzeugaufrufe beantwortet er selbst. Obergrenze 180 s.
+ */
+export async function testCallRelay(request, env, deps, json, allowed, origin) {
+  if (request.method !== 'GET' || (request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return json(426, { ok: false, error: 'WEBSOCKET_REQUIRED' });
+  if (!allowed.includes(origin)) return json(403, { ok: false, error: 'ORIGIN_NOT_ALLOWED' });
+  if (env.TEST_CALL_ENABLED !== 'true') return json(503, { ok: false, error: 'TEST_CALL_DISABLED' });
+  if (new URL(request.url).searchParams.get('consent') !== '1') return json(400, { ok: false, error: 'CONSENT_REQUIRED' });
+  if (!env.XAI_API_KEY) return json(503, { ok: false, error: 'VOICE_NOT_CONFIGURED' });
+  const attempts = await rateLimit(request, env, 'test-attempt', Number(env.TEST_CALL_ATTEMPTS_PER_DAY || 10));
+  if (attempts) return json(attempts.status, { ok: false, error: attempts.error });
+  const limited = await rateLimit(request, env, 'test', Number(env.TEST_CALLS_PER_DAY || 3));
+  if (limited) return json(limited.status, { ok: false, error: limited.error });
+
+  const maxSeconds = Math.min(TEST_LIMITS.maxSeconds, Number(env.TEST_CALL_MAX_SECONDS || TEST_LIMITS.maxSeconds));
+  const model = encodeURIComponent(env.XAI_VOICE_MODEL || 'grok-voice-latest');
+  const Pair = deps.WebSocketPair || globalThis.WebSocketPair;
+  const timer = deps.setTimeout || setTimeout;
+  const clear = deps.clearTimeout || clearTimeout;
+  const [client, server] = Object.values(new Pair());
+  server.accept();
+
+  let up = null;
+  let phase = 'profile'; // profile → connecting → live → closed
+  let clientBytes = 0;
+  let toolCalls = 0;
+  let warnT = null; let endT = null;
+  const notice = (code, extra = {}) => { try { server.send(JSON.stringify({ type: 'vva.notice', code, ...extra })); } catch {} };
+  const end = (code, reason) => {
+    if (phase === 'closed') return;
+    phase = 'closed';
+    clear(profileT); clear(warnT); clear(endT);
+    try { up?.close(1000, 'relay closed'); } catch {}
+    try { server.close(code, reason); } catch {}
+  };
+  const profileT = timer(async () => {
+    if (phase !== 'profile') return;
+    notice('PROFILE_TIMEOUT');
+    end(1008, 'PROFILE_TIMEOUT');
+    await releaseQuota(request, env, 'test');
+  }, TEST_LIMITS.profileWaitMs);
+
+  const upSend = (obj) => { try { up.send(JSON.stringify(obj)); } catch {} };
+
+  async function goLive(profile) {
+    phase = 'connecting';
+    clear(profileT);
+    try {
+      const res = await deps.fetchImpl(`https://api.x.ai/v1/realtime?model=${model}`, {
+        headers: { 'Upgrade': 'websocket', 'Authorization': `Bearer ${env.XAI_API_KEY}` },
+      });
+      up = res.webSocket || null;
+    } catch { up = null; }
+    if (phase === 'closed') { try { up?.close(1000, 'relay closed'); } catch {} return; }
+    if (!up) {
+      await releaseQuota(request, env, 'test'); // fehlgeschlagener Aufbau verbraucht kein Testgespräch
+      notice('UPSTREAM_UNAVAILABLE');
+      end(1011, 'UPSTREAM_UNAVAILABLE');
+      return;
+    }
+    up.accept();
+    upSend(buildTestSessionUpdate(profile));
+    upSend({ type: 'response.create' }); // Assistent beginnt mit der Begrüßung
+    phase = 'live';
+    notice('READY', { max_seconds: maxSeconds });
+    warnT = timer(() => notice('ENDING_SOON', { seconds_left: Math.max(0, maxSeconds - TEST_LIMITS.warnSeconds) }), Math.min(TEST_LIMITS.warnSeconds, maxSeconds) * 1000);
+    endT = timer(() => { notice('TIME_LIMIT'); end(1000, 'TIME_LIMIT'); }, maxSeconds * 1000);
+    up.addEventListener('message', (e) => {
+      if (phase !== 'live' || typeof e.data !== 'string') return;
+      try { server.send(e.data); } catch {}
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m?.type === 'response.function_call_arguments.done' && typeof m.call_id === 'string' && /^[\w.-]{1,128}$/.test(m.call_id)) {
+        toolCalls += 1;
+        if (toolCalls > TEST_LIMITS.maxToolCalls) { notice('TOOL_LIMIT'); end(1000, 'TOOL_LIMIT'); return; }
+        upSend({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: m.call_id, output: JSON.stringify(simulateToolCall(m.name)) } });
+        upSend({ type: 'response.create' });
+      }
+    });
+    up.addEventListener('close', () => end(1011, 'UPSTREAM_CLOSED'));
+    up.addEventListener('error', () => end(1011, 'UPSTREAM_ERROR'));
+  }
+
+  server.addEventListener('message', (e) => {
+    if (phase === 'closed') return;
+    clientBytes += frameBytes(e.data);
+    if (clientBytes > VOICE_LIMITS.maxClientBytes) { notice('VOLUME_LIMIT'); end(1009, 'VOLUME_LIMIT'); return; }
+    if (phase === 'profile') {
+      const p = parseProfileMessage(e.data);
+      if (!p.ok) {
+        notice('PROFILE_REJECTED', { error: p.error });
+        end(1008, 'PROFILE_REJECTED');
+        releaseQuota(request, env, 'test');
+        return;
+      }
+      goLive(p.profile);
+      return;
+    }
+    if (phase !== 'live') return; // während des Aufbaus wird nichts weitergeleitet
+    const r = filterTestClientMessage(e.data);
+    if (r.forward) upSend(r.forward);
   });
   server.addEventListener('close', () => end(1000, 'CLIENT_CLOSED'));
   server.addEventListener('error', () => end(1011, 'CLIENT_ERROR'));
