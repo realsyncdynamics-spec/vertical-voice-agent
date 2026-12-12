@@ -49,4 +49,20 @@ Kostenrahmen (Annahme, Preis vor Freigabe prüfen): xAI Grok Voice ca. 0,05–0,
 
 Vor einem Deployment zusätzlich prüfen: Feldname des Audio-Payloads bei `input_audio_buffer.append` (hier `audio`), `XAI_VOICE_MODEL`, Laufzeitverhalten langer WebSocket-Sitzungen im Worker, DPA/ZDR mit xAI, Datenschutzerklärung (Mikrofon-Audio an xAI, USA). Danach `VOICE_ENABLED="true"` und `<meta name="vva-voice-url" content="wss://…/voice">` in `onboarding.html`.
 
-Tests: `npm test` (31 Tests, davon 10 für Stufe 2).
+## Stufe 3: Testgespräch mit dem eigenen Assistenten (`GET /voice/test`, WebSocket, Entwurf)
+Vor dem Kauf spricht der Kunde einmal selbst mit seinem Assistenten (Begrüßung, Stimme, Öffnungszeiten, FAQ aus dem Onboarding).
+
+| Sicherheitsgrenze | Umsetzung |
+|---|---|
+| Profil zuerst | Erste Browser-Nachricht `{type:"vva.test_profile"}`; Allowlist-Prüfung (`src/testcall.js`), erst danach xAI-Verbindung; ohne gültiges Profil binnen 5 s → Abbruch, Kontingent zurück |
+| Prompt/Werkzeuge nicht manipulierbar | `session.update` baut der Worker aus dem geprüften Profil; Kundendaten im Prompt als Daten markiert |
+| Werkzeuge | `lead_erfassen`, `terminwunsch_aufnehmen`, `an_mensch_uebergeben` (wie Gateway); der Worker antwortet selbst „Testgespräch, nichts gespeichert“; Browser darf keine Werkzeug-Ergebnisse und kein `response.create` senden; max. 12 Aufrufe |
+| Dauer/Kosten | harte Obergrenze 180 s (`TEST_CALL_MAX_SECONDS` kann nur senken); `TEST_CALLS_PER_DAY` (3) und `TEST_CALL_ATTEMPTS_PER_DAY` (10) pro IP, getrennt von Stufe 2 |
+| Branchen | Kanzlei, Praxis, Steuerberatung und Kanzlei-Paket gesperrt (Worker und Browser) |
+| fail-closed | `TEST_CALL_ENABLED` ≠ `"true"` → 503 (eigener Schalter, `VOICE_ENABLED` gibt ihn nicht frei) |
+
+Kostenrahmen (Annahme, Preis vor Freigabe prüfen): 3 Min. × ca. 0,05–0,08 $ ≈ 0,15–0,25 $ je Test, max. 3 je IP und Tag.
+
+Vor einem Deployment: Datenschutzerklärung um das Testgespräch ergänzen (Mikrofon-Audio und Betriebsangaben an xAI, USA), dann `TEST_CALL_ENABLED="true"` und `<meta name="vva-test-url" content="wss://…/voice/test">` in `onboarding.html`.
+
+Tests: `npm test` (42 Tests: 21 Import, 11 Stufe 2, 10 Stufe 3).

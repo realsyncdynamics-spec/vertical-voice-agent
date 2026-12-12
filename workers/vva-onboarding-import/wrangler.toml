@@ -17,6 +17,11 @@ VOICE_SESSIONS_PER_DAY = "3"
 VOICE_ATTEMPTS_PER_DAY = "10"                     # Verbindungsversuche inkl. Fehlschläge
 VOICE_NAME = "eve"
 XAI_VOICE_MODEL = "grok-voice-latest"             # vor dem Deployment gegen docs.x.ai prüfen
+# Stufe 3 Testgespräch mit dem eigenen Assistenten (WebSocket /voice/test) – fail-closed
+TEST_CALL_ENABLED = "false"
+TEST_CALL_MAX_SECONDS = "180"                     # Code begrenzt zusätzlich hart auf 180
+TEST_CALLS_PER_DAY = "3"
+TEST_CALL_ATTEMPTS_PER_DAY = "10"
 # Secret nur per `wrangler secret put XAI_API_KEY --name vva-onboarding-import-test`
 
 # Tageslimit pro IP: atomarer Zähler je Schlüssel (Durable Object, serialisiert)

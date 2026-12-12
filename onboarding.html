@@ -3,6 +3,8 @@
 <head>
   <meta name="vva-import-url" content="">
   <meta name="vva-voice-url" content="">
+  <meta name="vva-test-url" content="">
+  <meta name="vva-platform-url" content="">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Automatisiertes Branchen-Onboarding – Vertical Voice Agent</title>
@@ -521,6 +523,28 @@
           </div>
           <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Die Datei enthält alle Einstellungen (ohne Passwörter oder Zugangsdaten). Damit ist Ihr Self-Service-Onboarding abgeschlossen; die Kalenderverbindung (Google oder Outlook) erfolgt mit Ihrem eigenen Konto.</p>
           <div class="code-box" id="json-preview"></div>
+        </div>
+
+        <!-- STUFE 3: Testgespräch (nur sichtbar, wenn eine Test-Adresse konfiguriert ist) -->
+        <div class="card" id="test-card" hidden>
+          <div class="step-title"><span class="step-num">7</span> Testgespräch mit Ihrem Assistenten (optional, Beta)</div>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin:0 0 12px">Sprechen Sie vor dem Kauf selbst mit Ihrem Assistenten: mit Ihrer Begrüßung, Stimme und Ihren Öffnungszeiten. Es ist ein Test: Anfragen und Terminwünsche werden nicht gespeichert, niemand wird angerufen. Höchstens 3 Minuten.</p>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.86rem;margin-bottom:12px">
+            <input type="checkbox" id="test-consent" />
+            <span>Ich willige ein, dass mein Mikrofon-Audio und meine Betriebsangaben während des Tests über RealSync an xAI (Verarbeitung in den USA) übertragen und dort ausgewertet werden. RealSync speichert keine Aufnahmen.</span>
+          </label>
+          <button type="button" class="btn btn-primary" id="test-toggle" aria-pressed="false">Testgespräch starten</button>
+          <span id="test-timer" style="margin-left:10px;font-size:0.85rem;color:var(--text-muted)" aria-hidden="true"></span>
+          <div id="test-status" role="status" aria-live="polite" style="margin-top:10px;font-size:0.9rem"></div>
+          <ul id="test-log" style="margin:10px 0 0;padding-left:18px;font-size:0.85rem"></ul>
+        </div>
+
+        <!-- STUFE 3: Übergabe an die Plattform (nur sichtbar, wenn eine Plattform-Adresse konfiguriert ist) -->
+        <div class="card" id="handoff-card" hidden>
+          <div class="step-title"><span class="step-num">8</span> Konto anlegen und Assistenten übernehmen</div>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin:0 0 12px">Ihre Angaben werden in Ihr SYNC-Konto übernommen. Dort melden Sie sich an oder legen ein Konto an, schließen das Abo ab und übernehmen danach die Einstellungen in Ihren Assistenten. Die Angaben reisen nur im Link-Anker (#) mit und werden dabei nicht an unseren Server geschickt.</p>
+          <button type="button" class="btn btn-primary" id="handoff-go">Weiter zum Konto</button>
+          <div id="handoff-status" role="status" aria-live="polite" style="margin-top:10px;font-size:0.9rem"></div>
         </div>
       </div>
     </div>
@@ -1235,6 +1259,175 @@
     document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest(".branch-btn")) setTimeout(recheck, 0); }, true);
     $("ob-pkg").addEventListener("change", recheck);
     $("voice-toggle").addEventListener("click", () => { if (ws) stop("Sitzung beendet. Bitte prüfen Sie die eingetragenen Angaben."); else start(); });
+    window.addEventListener("pagehide", () => { if (ws) stop(); });
+  })();
+  </script>
+  <script>
+  // Stufe 3 (Entwurf): Testgespräch mit dem eigenen Assistenten und Übergabe an die SYNC-Plattform.
+  // Beides nur, wenn die Konfiguration gültig ist. Gesperrte Branchen (Kanzlei, Praxis, Steuerberatung)
+  // und das Kanzlei-Paket bleiben vom Testgespräch ausgeschlossen. Nichts wird abgeschickt oder gebucht.
+  (function () {
+    const $ = (id) => document.getElementById(id);
+    const meta = (n) => ((document.querySelector('meta[name="' + n + '"]') || {}).content || "").trim();
+    const TEST_URL = meta("vva-test-url");
+    const PLATFORM_URL = meta("vva-platform-url").replace(/\/+$/, "");
+    const TEST_BRANCHES = ["trades", "butcher", "auto_repair", "gastronomy", "property_management"];
+    const PKG_TO_OFFER = { starter: "starter", professional: "professional", kanzlei: "kanzlei_praxis" };
+    const MAX_HANDOFF_BYTES = 8 * 1024;
+
+    function record() { return (typeof lastGeneratedRecord !== "undefined" && lastGeneratedRecord) || null; }
+    function faqOf(r) { return Array.isArray(r.faq) ? r.faq.slice(0, 8).map((f) => ({ frage: String(f.frage || "").slice(0, 200), antwort: String(f.antwort || "").slice(0, 500) })).filter((f) => f.frage && f.antwort) : []; }
+
+    // ---- Übergabe an die Plattform ------------------------------------------------------------
+    // Nur fachliche Angaben, keine Kontaktdaten des Anbieters, keine Kalender-IDs, keine Freigabe-Häkchen
+    // außer KI-Hinweis und Telefonie-Freigabe (die Plattform prüft ohnehin selbst).
+    function buildHandoff(r) {
+      return {
+        v: 1,
+        source: "voice.realsyncdynamicsai.de/onboarding",
+        branch: r.template,
+        business_name: r.tenant_name,
+        handoff_target: r.handoff_contact,
+        offer_id: PKG_TO_OFFER[r.package && r.package.key] || null,
+        channel: r.channel,
+        voice_id: r.voice_id,
+        greeting: r.greeting,
+        business_hours: r.business_hours,
+        apply_public_holidays: !!r.apply_public_holidays,
+        holiday_region: r.apply_public_holidays ? r.holiday_region : null,
+        company_closures: (r.company_closures || []).slice(0, 20).map((c) => ({ from: c.from, to: c.to, label: String(c.label || "Geschlossen").slice(0, 80) })),
+        faq: faqOf(r),
+        ai_disclosure_enabled: !!(r.compliance_flags && r.compliance_flags.ai_disclosure_enabled),
+        telephony_approved: !!(r.compliance_flags && r.compliance_flags.telephony_approved),
+      };
+    }
+    function b64url(str) {
+      const bytes = new TextEncoder().encode(str); let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    if (PLATFORM_URL && /^https:\/\//.test(PLATFORM_URL) && $("handoff-card")) {
+      $("handoff-card").hidden = false;
+      $("handoff-go").addEventListener("click", () => {
+        const r = record();
+        if (!r || !r.valid) { $("handoff-status").textContent = "Bitte zuerst die Fail-Closed-Prüfung (Schritt 5) bestehen."; return; }
+        const json = JSON.stringify(buildHandoff(r));
+        if (new TextEncoder().encode(json).length > MAX_HANDOFF_BYTES) { $("handoff-status").textContent = "Die Angaben sind zu umfangreich (z. B. zu viele Häufige Fragen). Bitte kürzen."; return; }
+        window.location.href = PLATFORM_URL + "/voice/start#vva=" + b64url(json);
+      });
+    }
+
+    // ---- Testgespräch -------------------------------------------------------------------------
+    const card = $("test-card");
+    if (!TEST_URL || !/^wss:\/\//.test(TEST_URL) || !card) return;
+    card.hidden = false;
+    const MAX_SECONDS = 180;
+    let ws = null, stream = null, ctx = null, node = null, playAt = 0, sources = [], startedAt = 0, tick = null;
+    const TOOL_LABEL = { lead_erfassen: "Anfrage erfasst", terminwunsch_aufnehmen: "Terminwunsch aufgenommen", an_mensch_uebergeben: "Übergabe an Mensch" };
+
+    function setStatus(t, warn) { $("test-status").textContent = t; $("test-status").style.color = warn ? "#fbbf24" : ""; }
+    function log(t) { const li = document.createElement("li"); li.textContent = t; $("test-log").appendChild(li); }
+    function blocked(r) {
+      if (!r || !r.valid) return "Bitte zuerst die Fail-Closed-Prüfung (Schritt 5) bestehen.";
+      if (!TEST_BRANCHES.includes(r.template) || (r.package && r.package.key === "kanzlei")) return "Für Kanzlei, Praxis und Steuerberatung (auch das Kanzlei-Paket) ist das Testgespräch erst nach der Datenschutzprüfung freigeschaltet.";
+      return null;
+    }
+    function profileOf(r) {
+      return { branch: r.template, business_name: r.tenant_name, handoff_target: r.handoff_contact, greeting: r.greeting, voice_id: r.voice_id, business_hours: r.business_hours, faq: faqOf(r) };
+    }
+
+    function b64ToInt16(b64) {
+      const bin = atob(b64); const buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      return new Int16Array(buf.buffer, 0, buf.length >> 1);
+    }
+    function int16ToB64(i16) {
+      const u8 = new Uint8Array(i16.buffer); let s = "";
+      for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+      return btoa(s);
+    }
+    function play(b64) {
+      const pcm = b64ToInt16(b64); if (!pcm.length || !ctx) return;
+      const buf = ctx.createBuffer(1, pcm.length, 24000); const ch = buf.getChannelData(0);
+      for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+      const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+      playAt = Math.max(playAt, ctx.currentTime); src.start(playAt); playAt += buf.duration;
+      sources.push(src); src.onended = () => { sources = sources.filter((x) => x !== src); };
+    }
+    function stopPlayback() { sources.forEach((s) => { try { s.stop(); } catch (e) {} }); sources = []; playAt = 0; }
+    function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+    function onMessage(ev) {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === "response.output_audio.delta" && typeof m.delta === "string") play(m.delta);
+      else if (m.type === "input_audio_buffer.speech_started") stopPlayback();
+      else if (m.type === "response.function_call_arguments.done") log((TOOL_LABEL[m.name] || "Werkzeug") + " (Test, nicht gespeichert)");
+      else if (m.type === "vva.notice") {
+        if (m.code === "READY") { startedAt = Date.now(); setStatus("Verbunden. Ihr Assistent meldet sich gleich mit Ihrer Begrüßung. Sprechen Sie wie ein Anrufer."); }
+        if (m.code === "ENDING_SOON") setStatus("Noch etwa 30 Sekunden, dann endet das Testgespräch.");
+        if (m.code === "PROFILE_REJECTED") setStatus("Die Angaben wurden für den Test nicht angenommen (" + String(m.error || "") + "). Bitte prüfen Sie Schritt 2 bis 4.", true);
+      } else if (m.type === "error") setStatus("Der Assistent meldet einen Fehler. Bitte später erneut versuchen.", true);
+    }
+
+    async function start() {
+      const r = record(); const why = blocked(r);
+      if (why) { setStatus(why, true); return; }
+      if (!$("test-consent").checked) { setStatus("Bitte bestätigen Sie die Einwilligung.", true); return; }
+      $("test-toggle").disabled = true;
+      setStatus("Mikrofon wird angefragt …");
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+      } catch (e) { $("test-toggle").disabled = false; setStatus("Ohne Mikrofonfreigabe ist das Testgespräch nicht möglich.", true); return; }
+      try {
+        ctx = new AudioContext({ sampleRate: 24000 });
+        const worklet = "class P extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0}process(i){const c=i[0]&&i[0][0];if(c){this.b.push(new Float32Array(c));this.n+=c.length;if(this.n>=2400){const o=new Float32Array(this.n);let k=0;for(const x of this.b){o.set(x,k);k+=x.length}this.port.postMessage(o,[o.buffer]);this.b=[];this.n=0}}return true}}registerProcessor('vva-test-mic',P);";
+        const url = URL.createObjectURL(new Blob([worklet], { type: "application/javascript" }));
+        await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+        node = new AudioWorkletNode(ctx, "vva-test-mic");
+        ctx.createMediaStreamSource(stream).connect(node);
+        node.port.onmessage = (e) => {
+          if (!startedAt) return; // erst nach READY Audio senden
+          const f = e.data; const i16 = new Int16Array(f.length);
+          for (let i = 0; i < f.length; i++) { const x = Math.max(-1, Math.min(1, f[i])); i16[i] = x < 0 ? x * 0x8000 : x * 0x7fff; }
+          send({ type: "input_audio_buffer.append", audio: int16ToB64(i16) });
+        };
+      } catch (e) { stop("Ihr Browser unterstützt die Audio-Verarbeitung nicht.", true); return; }
+      ws = new WebSocket(TEST_URL + (TEST_URL.includes("?") ? "&" : "?") + "consent=1");
+      const sock = ws;
+      ws.onopen = () => {
+        send({ type: "vva.test_profile", profile: profileOf(r) }); // erste Nachricht: Profil
+        $("test-toggle").disabled = false; $("test-toggle").textContent = "Testgespräch beenden"; $("test-toggle").setAttribute("aria-pressed", "true");
+        setStatus("Verbindung wird aufgebaut …");
+        tick = setInterval(() => {
+          if (!startedAt) return;
+          const left = MAX_SECONDS - Math.floor((Date.now() - startedAt) / 1000);
+          $("test-timer").textContent = "noch " + Math.floor(Math.max(0, left) / 60) + ":" + String(Math.max(0, left) % 60).padStart(2, "0");
+          if (left <= 0) stop("Das Testgespräch hat die 3-Minuten-Grenze erreicht.");
+        }, 1000);
+      };
+      ws.onmessage = onMessage;
+      ws.onclose = (e) => {
+        if (ws !== sock) return;
+        const msg = startedAt
+          ? (e.reason === "TIME_LIMIT" ? "Das Testgespräch hat die 3-Minuten-Grenze erreicht." : "Testgespräch beendet.")
+          : (e.reason === "PROFILE_REJECTED" ? null : "Das Testgespräch ist gerade nicht erreichbar (oder das Tageslimit ist erreicht).");
+        stop(msg, !startedAt);
+      };
+    }
+
+    function stop(msg, warn) {
+      clearInterval(tick); tick = null;
+      const s = ws; ws = null; if (s && s.readyState <= 1) { try { s.close(1000, "CLIENT_CLOSED"); } catch (e) {} }
+      stopPlayback();
+      if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null;
+      if (node) { node.port.onmessage = null; node.disconnect(); node = null; }
+      if (ctx) { ctx.close().catch(() => {}); ctx = null; }
+      startedAt = 0;
+      $("test-toggle").disabled = false; $("test-toggle").textContent = "Testgespräch starten"; $("test-toggle").setAttribute("aria-pressed", "false"); $("test-timer").textContent = "";
+      if (msg) setStatus(msg, warn);
+    }
+
+    $("test-toggle").addEventListener("click", () => { if (ws) stop("Testgespräch beendet."); else start(); });
     window.addEventListener("pagehide", () => { if (ws) stop(); });
   })();
   </script>
