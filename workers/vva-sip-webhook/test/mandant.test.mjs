@@ -1,7 +1,7 @@
 // Tests für scripts/mandant.mjs – ohne Netz, ohne Abhängigkeiten: node test/mandant.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { baueMandant, ladeVorlagen, mandantSql, anfragenSql } from "../scripts/mandant.mjs";
+import { baueMandant, ladeVorlagen, mandantSql, anfragenSql, PAKETE } from "../scripts/mandant.mjs";
 
 const vorlagen = ladeVorlagen();
 const basis = JSON.parse(readFileSync(new URL("../scripts/beispiel-kunde.json", import.meta.url), "utf8"));
@@ -16,7 +16,9 @@ t("Beispiel: gültig, Telefonie gesperrt (fail-closed)", () => {
   assert.deepEqual(r.fehler, []);
   assert.equal(r.t.compliance_flags.telephony_approved, false);
   assert.ok(r.hinweise.some((h) => h.includes("NICHT freigegeben")));
-  assert.equal(r.t.telephony.monthly_minute_budget, 1500);
+  assert.equal(r.t.telephony.monthly_minute_budget, 1000);
+  assert.equal(r.t.included_minutes, 1000);
+  assert.equal(r.t.overage_eur_per_min, null);
   assert.equal(r.t.handoff_number, basis.weiterleitung);
 });
 
@@ -59,6 +61,16 @@ t("SQL maskiert Hochkommas und setzt die Rufnummer als Spalte", () => {
   assert.ok(sql.includes("Müller''s Bad"));
   assert.ok(sql.includes(`'${basis.rufnummer}'`));
   assert.ok(sql.includes("Telefonie freigegeben: NEIN"));
+});
+
+t("Pakete kommen aus tarife.json (300/1.000/1.200 Min., Fixpreis)", () => {
+  const tarife = JSON.parse(readFileSync(new URL("../../../tarife.json", import.meta.url), "utf8")).pakete;
+  for (const [k, p] of Object.entries(tarife)) {
+    assert.equal(PAKETE[k].package_pricing_eur_net, p.preis_eur_monat, k);
+    assert.equal(PAKETE[k].included_minutes, p.inklusivminuten, k);
+    assert.equal(PAKETE[k].overage_eur_per_min, null, k);
+  }
+  assert.deepEqual(Object.values(PAKETE).map((p) => p.included_minutes), [300, 1000, 1200]);
 });
 
 t("Anfragen-SQL: nur gültige agent_id", () => {
