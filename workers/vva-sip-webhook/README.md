@@ -43,10 +43,12 @@ Tests: `npm run test:mandant` (ohne Netz, ohne Abhängigkeiten).
 | Stimme, Laufzeit, angebotene Werkzeuge | `voice_bot_configs` (status `active`, provider `grok`) |
 | Bot freigeschaltet | `bots.enabled` |
 | Voice gebucht, Minuten pro Monat | `tenant_entitlements()` (`bots.voice`, `limit.bot_voice_minutes_monthly`) |
-| Profil (Vorlage, Begrüßung, Öffnungszeiten, Weiterleitung, Freigabe-Flags) | D1 `tenants`, `agent_id` = Supabase `bot_id` (bis Onboarding Stufe 3) |
+| Begrüßung, Firmenname, Öffnungszeiten, Schließtage, Feiertagsregion, FAQ, Übergabe-Ansprechpartner | `bots.greeting` + `bots.config.onboarding` (Selbst-Onboarding, `source = voice_onboarding`), serverseitig erneut geprüft; fehlt oder ungültig → D1-Profil |
+| Vorlage, Weiterleitungsnummer, Freigabe-Flags (und Rückfall für die Zeile darüber) | D1 `tenants`, `agent_id` = Supabase `bot_id` |
 | Minuten zählen, Parallelität | D1 `calls`, atomar wie bisher |
 
 Fail-closed: Netzfehler, fehlende Zeile, unbegrenzte Minuten (-1) oder fehlendes Profil → Anruf abgelehnt (`SUPABASE:<Grund>` im Protokoll). Kein Rückfall auf D1.
+Das Onboarding-Profil ist Inhalt, kein Recht: ein ungültiges Profil lehnt den Anruf nicht ab, sondern fällt auf D1 zurück. Es ändert nie Werkzeuge, Minuten, Vorlage oder Weiterleitungsnummer; im Prompt steht es als Daten des Betriebs vor der Sicherheitsregel.
 Die bei der Zulassung gelesene Grenze steht in `calls.authority` und gilt für alle Werkzeugaufrufe des Gesprächs.
 
 Voraussetzungen: D1-Migration `0003_call_authority.sql` (für beide Modi), Var `SUPABASE_URL`, Secret `SUPABASE_SERVICE_ROLE_KEY`.

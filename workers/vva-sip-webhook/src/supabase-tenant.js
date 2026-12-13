@@ -16,6 +16,8 @@
  *   tenant_entitlements(p_tenant_id) RPC    bots.voice, limit.bot_voice_minutes_monthly
  */
 
+import { readOnboardingProfile } from "./onboarding-profile.js";
+
 export const SUPABASE_TIMEOUT_MS = 2500;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -72,7 +74,7 @@ export async function resolveFromSupabase(env, to, fetchImpl = fetch) {
     const q = `bot_id=eq.${bot_id}&tenant_id=eq.${tenant_id}`;
     const [configs, bots, ents] = await Promise.all([
       call(`/rest/v1/voice_bot_configs?select=provider,model,voice,language,offered_tools,status&status=eq.active&${q}&limit=1`),
-      call(`/rest/v1/bots?select=enabled&id=eq.${bot_id}&tenant_id=eq.${tenant_id}&limit=1`),
+      call(`/rest/v1/bots?select=enabled,greeting,config&id=eq.${bot_id}&tenant_id=eq.${tenant_id}&limit=1`),
       call(`/rest/v1/rpc/tenant_entitlements`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p_tenant_id: tenant_id }) }),
     ]);
     const cfg = Array.isArray(configs) ? configs[0] : null;
@@ -88,6 +90,8 @@ export async function resolveFromSupabase(env, to, fetchImpl = fetch) {
       voice: cfg.voice || null, model: cfg.model || null, language: cfg.language || "de-DE",
       offered_tools: Array.isArray(cfg.offered_tools) ? cfg.offered_tools.map(String) : [],
       monthly_minutes: ent.monthlyMinutes,
+      // Inhalt aus dem Selbst-Onboarding; null → D1-Profil bleibt (kein Ablehnungsgrund).
+      profile: readOnboardingProfile(bots[0]),
     };
   } catch {
     // Kein Detail nach außen (Key steht im Header, nie in der Meldung).
@@ -98,11 +102,20 @@ export async function resolveFromSupabase(env, to, fetchImpl = fetch) {
 /**
  * Verbindet das D1-Profil mit der Supabase-Autorität. Das Profil wird nicht
  * verändert; die Autorität steht unter `authority` und gewinnt bei Stimme,
- * Minutenbudget und Werkzeugen (Schnittmenge).
+ * Minutenbudget und Werkzeugen (Schnittmenge). Liegt ein gültiges Onboarding-Profil
+ * vor, ersetzt es Begrüßung, Firmenname, Öffnungszeiten, FAQ und Schließtage für den
+ * Prompt. Weiterleitungsnummer, Vorlage und Freigabe-Flags bleiben aus D1.
  */
 export function withAuthority(t, a) {
+  const p = a.profile || null;
+  const content = p ? {
+    greeting: p.greeting, tenant_name: p.tenant_name, opening_hours: p.opening_hours,
+    faq: p.faq, closures: p.closures, holiday_region: p.holiday_region, handoff_label: p.handoff_label,
+    profile_source: "supabase_onboarding",
+  } : { profile_source: "d1" };
   return {
     ...t,
+    ...content,
     voice_id: a.voice || t.voice_id,
     telephony: { ...(t.telephony || {}), monthly_minute_budget: a.monthly_minutes },
     authority: {
