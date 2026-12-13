@@ -26,12 +26,21 @@ const E164 = /^\+\d{8,15}$/;
 const AGENT_ID = /^[a-z0-9][a-z0-9-]{2,62}$/;
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Pakete wie im Seed (migrations/0002_seed.sql). Preise netto, Kleinunternehmer § 19 UStG. */
-export const PAKETE = {
-  starter: { package_pricing_eur_net: 89, included_minutes: 500, overage_eur_per_min: 0.18 },
-  professional: { package_pricing_eur_net: 199, included_minutes: 1500, overage_eur_per_min: 0.15 },
-  kanzlei: { package_pricing_eur_net: 349, included_minutes: 1200, overage_eur_per_min: 0.18 },
-};
+/**
+ * Pakete aus der zentralen Tarifdefinition `tarife.json` (Repo-Wurzel), keine Kopie.
+ * Endpreise, keine USt. gemäß § 19 UStG; Fixpreis, Zusatzminuten werden nicht abgerechnet
+ * (overage_eur_per_min = null). included_minutes ist zugleich das Monatsbudget der Telefonie.
+ * Konsistenzprüfung: node scripts/check-tarife.mjs (Repo-Wurzel).
+ */
+export function ladeTarife(pfad = resolve(ROOT, "../../tarife.json")) {
+  const { pakete } = JSON.parse(readFileSync(pfad, "utf8"));
+  return Object.fromEntries(Object.entries(pakete).map(([k, p]) => [k, {
+    package_pricing_eur_net: p.preis_eur_monat,
+    included_minutes: p.inklusivminuten,
+    overage_eur_per_min: p.zusatzminute_eur,
+  }]));
+}
+export const PAKETE = ladeTarife();
 
 /** Vorlagen aus der Seed-Migration lesen (eine Quelle der Wahrheit, keine Kopie). */
 export function ladeVorlagen(seedPath = resolve(ROOT, "migrations/0002_seed.sql")) {
