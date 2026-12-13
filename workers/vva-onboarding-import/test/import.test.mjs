@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateDomain, allowedTarget, pickSubpages, htmlToText, parseJsonLd, normalizeDraft, mergeDrafts, warningsFor } from '../src/core.js';
 import { handle, ImportQuota } from '../src/index.js';
+import { ns } from './fakes.mjs';
 
 const ORIGIN = 'https://voice.realsyncdynamicsai.de';
 const ENV = { IMPORT_ENABLED: 'true', ALLOWED_ORIGINS: ORIGIN, XAI_TEXT_MODEL: 'grok-test' };
@@ -145,7 +146,7 @@ test('handle: mit KI – Entwurf wird validiert, Injection-Branche verworfen', a
   const ai = { business_name: 'Pizzeria Bella', branch_guess: 'gastronomy', address: null, phone: null, email: 'info@pizzeria-bella.de',
     opening_hours: null, opening_hours_note: null, services: ['Lieferservice', 'Abholung'], faq: [{ frage: 'Liefern Sie?', antwort: 'Ja, bis 5 km.' }] };
   const f = fakeFetch({ ai, pages: { 'https://pizzeria-bella.de/': html(HOME) } });
-  const b = await (await handle(req({ domain: 'pizzeria-bella.de', consent: true }), { ...ENV, XAI_API_KEY: 'k' }, { fetchImpl: f })).json();
+  const b = await (await handle(req({ domain: 'pizzeria-bella.de', consent: true }), { ...ENV, XAI_API_KEY: 'k', IMPORT_QUOTA: ns(ImportQuota), IMPORT_AI_CALLS_PER_DAY: '5' }, { fetchImpl: f })).json();
   assert.equal(b.draft.branch_guess, 'gastronomy');
   assert.equal(b.draft.business_name, 'Pizzeria Bella Rennsteig'); // JSON-LD gewinnt
   assert.equal(b.draft.email, 'info@pizzeria-bella.de');
@@ -155,7 +156,7 @@ test('handle: mit KI – Entwurf wird validiert, Injection-Branche verworfen', a
 
 test('handle: KI-Fehler → Fallback auf JSON-LD mit Warnung', async () => {
   const f = fakeFetch({ aiStatus: 500, pages: { 'https://pizzeria-bella.de/': html(HOME) } });
-  const b = await (await handle(req({ domain: 'pizzeria-bella.de', consent: true }), { ...ENV, XAI_API_KEY: 'k' }, { fetchImpl: f })).json();
+  const b = await (await handle(req({ domain: 'pizzeria-bella.de', consent: true }), { ...ENV, XAI_API_KEY: 'k', IMPORT_QUOTA: ns(ImportQuota), IMPORT_AI_CALLS_PER_DAY: '5' }, { fetchImpl: f })).json();
   assert.equal(b.ok, true);
   assert.ok(b.warnings.some((w) => w.startsWith('KI_FEHLER')));
 });
@@ -240,4 +241,27 @@ test('handle: fehlende JSON-LD-Felder werden aus Unterseiten ergänzt, Startseit
   assert.deepEqual(b.draft.opening_hours.mon, { closed: false, from: '09:00', to: '18:00' });
   assert.equal(b.draft.opening_hours.tue, null);
   assert.match(b.draft.opening_hours_note, /Mittagspause.*Mo/);
+});
+
+test('handle: Text-Onboarding hat ein eigenes KI-Tageslimit, ohne Limit keine KI (fail-closed)', async () => {
+  const ai = { business_name: 'Pizzeria Bella', branch_guess: 'gastronomy', address: null, phone: null, email: null, opening_hours: null, opening_hours_note: null, services: [], faq: [] };
+  const run = async (env, ip) => {
+    const calls = [];
+    const f = fakeFetch({ ai, calls, pages: { 'https://pizzeria-bella.de/': () => html(HOME) } });
+    const b = await (await handle(req({ domain: 'pizzeria-bella.de', consent: true }, { ip }), env, { fetchImpl: f })).json();
+    return { b, ai: calls.filter((c) => c.includes('/chat/completions')).length };
+  };
+  // ohne IMPORT_AI_CALLS_PER_DAY: Import läuft, aber ohne KI-Aufruf
+  const off = await run({ ...ENV, XAI_API_KEY: 'k', IMPORT_QUOTA: ns(ImportQuota) }, '1.1.1.1');
+  assert.equal(off.b.ok, true);
+  assert.equal(off.ai, 0);
+  assert.ok(off.b.warnings.some((w) => w.startsWith('KI_LIMIT')));
+  // Limit 2 je Tag über alle Besucher (verschiedene IPs)
+  const env = { ...ENV, XAI_API_KEY: 'k', IMPORT_QUOTA: ns(ImportQuota), IMPORT_AI_CALLS_PER_DAY: '2' };
+  assert.equal((await run(env, '2.2.2.1')).ai, 1);
+  assert.equal((await run(env, '2.2.2.2')).ai, 1);
+  const third = await run(env, '2.2.2.3');
+  assert.equal(third.ai, 0);
+  assert.equal(third.b.ok, true);
+  assert.ok(third.b.warnings.some((w) => w.startsWith('KI_LIMIT')));
 });
