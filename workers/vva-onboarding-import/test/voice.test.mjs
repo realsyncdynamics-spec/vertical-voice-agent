@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { filterClientMessage, validateToolCall, buildSessionUpdate, VOICE_LIMITS, VOICE_TOOLS } from '../src/voice.js';
-import { handle, ImportQuota } from '../src/index.js';
+import { signVoiceToken } from '../src/budget.js';
+import { handle, ImportQuota, VoiceBudget } from '../src/index.js';
+import { ns } from './fakes.mjs';
 
 const ORIGIN = 'https://voice.realsyncdynamicsai.de';
-const BASE_ENV = { VOICE_ENABLED: 'true', ALLOWED_ORIGINS: ORIGIN, XAI_API_KEY: 'k-test' };
+const RAW_ENV = { VOICE_ENABLED: 'true', ALLOWED_ORIGINS: ORIGIN, XAI_API_KEY: 'k-test', VOICE_BUDGET_EUR_PER_DAY: '5', VOICE_BUDGET_EUR_PER_MONTH: '100', VOICE_FREE_SECONDS: '180', VOICE_SUBJECT_SECRET: 'pseudo-geheim' };
 
 // --- Fakes ---------------------------------------------------------------
 class FakeSocket {
@@ -15,41 +17,31 @@ class FakeSocket {
   addEventListener(t, fn) { (this.listeners[t] ||= []).push(fn); }
   emit(t, ev = {}) { for (const fn of this.listeners[t] || []) fn(ev); }
 }
-function makeDeps({ upstreamOk = true, calls = [] } = {}) {
+function makeDeps({ upstreamOk = true, calls = [], now = () => Date.UTC(2026, 11, 13, 12, 0, 0) } = {}) {
   const up = new FakeSocket();
   const timers = [];
   const pairs = [];
   return {
-    up, timers, pairs, calls,
+    up, timers, pairs, calls, now, waited: [],
     fetchImpl: async (url, init) => { calls.push({ url: String(url), init }); return upstreamOk ? { webSocket: up } : { webSocket: null }; },
     WebSocketPair: function () { const c = new FakeSocket(); const s = new FakeSocket(); pairs.push({ c, s }); return { 0: c, 1: s }; },
     setTimeout: (fn, ms) => { const t = { fn, ms, cleared: false }; timers.push(t); return t; },
     clearTimeout: (t) => { if (t) t.cleared = true; },
     upgradeResponse: (client) => ({ status: 101, client }),
+    waitUntil(p) { this.waited.push(p); },
   };
 }
 function quotaEnv(env) {
-  const instances = new Map();
-  return {
-    ...env,
-    IMPORT_QUOTA: {
-      idFromName: (n) => n,
-      get: (id) => {
-        if (!instances.has(id)) {
-          const store = new Map();
-          const state = { storage: { get: async (k) => store.get(k), put: async (k, v) => store.set(k, v), getAlarm: async () => null, setAlarm: async () => {}, deleteAll: async () => store.clear() } };
-          instances.set(id, new ImportQuota(state));
-        }
-        const inst = instances.get(id);
-        return { fetch: (u, init) => inst.fetch(new Request(u, init)) };
-      },
-    },
-  };
+  return { ...env, IMPORT_QUOTA: ns(ImportQuota), VOICE_BUDGET: ns(VoiceBudget) };
 }
-function wsReq({ origin = ORIGIN, consent = '1', upgrade = 'websocket', ip = '9.9.9.9', method = 'GET' } = {}) {
+const env0 = () => quotaEnv(RAW_ENV);
+function wsReq({ origin = ORIGIN, consent = '1', upgrade = 'websocket', ip = '9.9.9.9', method = 'GET', vt = '' } = {}) {
   const h = { Origin: origin, 'CF-Connecting-IP': ip };
   if (upgrade) h.Upgrade = upgrade;
-  return new Request(`https://w.example/voice${consent ? '?consent=' + consent : ''}`, { method, headers: h });
+  const q = new URLSearchParams();
+  if (consent) q.set('consent', consent);
+  if (vt) q.set('vt', vt);
+  return new Request(`https://w.example/voice${q.size ? '?' + q : ''}`, { method, headers: h });
 }
 
 // --- Allowlist ------------------------------------------------------------
@@ -94,25 +86,27 @@ test('Sitzungskonfiguration: Werkzeuge ohne Absenden, Prompt mit Preis- und Tele
 // --- Relay (fail-closed) --------------------------------------------------
 test('Relay: fail-closed ohne Freigabe, Origin, Einwilligung, Key oder Upgrade', async () => {
   const d = makeDeps();
-  assert.equal((await handle(wsReq(), { ...BASE_ENV, VOICE_ENABLED: 'false' }, d)).status, 503);
-  assert.equal((await handle(wsReq({ origin: 'https://evil.example' }), BASE_ENV, d)).status, 403);
-  assert.equal((await handle(wsReq({ consent: '' }), BASE_ENV, d)).status, 400);
-  assert.equal((await handle(wsReq(), { ...BASE_ENV, XAI_API_KEY: '' }, d)).status, 503);
-  assert.equal((await handle(wsReq({ upgrade: '' }), BASE_ENV, d)).status, 426);
-  assert.equal((await handle(wsReq(), { ...BASE_ENV, REQUIRE_RATE_LIMIT: 'true' }, d)).status, 503);
+  assert.equal((await handle(wsReq(), { ...env0(), VOICE_ENABLED: 'false' }, d)).status, 503);
+  assert.equal((await handle(wsReq({ origin: 'https://evil.example' }), env0(), d)).status, 403);
+  assert.equal((await handle(wsReq({ consent: '' }), env0(), d)).status, 400);
+  assert.equal((await handle(wsReq(), { ...env0(), XAI_API_KEY: '' }, d)).status, 503);
+  assert.equal((await handle(wsReq({ upgrade: '' }), env0(), d)).status, 426);
+  assert.equal((await handle(wsReq(), { ...RAW_ENV, REQUIRE_RATE_LIMIT: 'true' }, d)).status, 503);
   assert.equal(d.calls.length, 0, 'ohne bestandene Prüfungen kein Aufruf bei xAI');
 });
 
 test('Relay: Tageslimit pro IP (3 Sitzungen)', async () => {
-  const env = quotaEnv(BASE_ENV);
-  for (let i = 0; i < 3; i++) assert.equal((await handle(wsReq({ ip: '5.5.5.5' }), env, makeDeps())).status, 101);
-  assert.equal((await handle(wsReq({ ip: '5.5.5.5' }), env, makeDeps())).status, 429);
-  assert.equal((await handle(wsReq({ ip: '6.6.6.6' }), env, makeDeps())).status, 101);
+  const env = quotaEnv({ ...RAW_ENV, VOICE_FREE_SECONDS: '30' });
+  // 3 Sitzungen à 30 s Gratiszeit: Jede Sitzung wird sofort beendet und mit 0 s abgerechnet.
+  const run = async (ip) => { const d = makeDeps(); const r = await handle(wsReq({ ip }), env, d); if (d.pairs[0]) d.pairs[0].s.emit('close'); await Promise.all(d.waited); return r; };
+  for (let i = 0; i < 3; i++) assert.equal((await run('5.5.5.5')).status, 101);
+  assert.equal((await run('5.5.5.5')).status, 429);
+  assert.equal((await run('6.6.6.6')).status, 101);
 });
 
 test('Relay: Key nur serverseitig, Konfiguration zuerst, Allowlist wirkt', async () => {
   const d = makeDeps();
-  const res = await handle(wsReq(), BASE_ENV, d);
+  const res = await handle(wsReq(), env0(), d);
   assert.equal(res.status, 101);
   assert.equal(d.calls[0].init.headers.Authorization, 'Bearer k-test');
   assert.match(d.calls[0].url, /^https:\/\/api\.x\.ai\/v1\/realtime\?model=grok-voice-latest$/);
@@ -127,9 +121,20 @@ test('Relay: Key nur serverseitig, Konfiguration zuerst, Allowlist wirkt', async
   assert.equal(s.sent.at(-1), '{"type":"response.output_audio.delta","delta":"AA=="}');
 });
 
-test('Relay: harte 10-Minuten-Grenze mit Vorwarnung', async () => {
+test('Relay: ohne Anmeldung harte 3-Minuten-Grenze, Konfiguration kann nicht anheben', async () => {
   const d = makeDeps();
-  await handle(wsReq(), { ...BASE_ENV, VOICE_MAX_SECONDS: '9999' }, d);
+  await handle(wsReq(), { ...env0(), VOICE_MAX_SECONDS: '9999', VOICE_FREE_SECONDS: '9999' }, d);
+  const [warn, end] = d.timers;
+  assert.equal(warn.ms, 120_000);
+  assert.equal(end.ms, 180_000);
+  assert.deepEqual(JSON.parse(d.pairs[0].s.sent[0]), { type: 'vva.notice', code: 'SESSION_LIMIT', seconds: 180, tier: 'anonymous' });
+  assert.match(JSON.parse(d.up.sent[0]).session.instructions, /höchstens 3 Minuten/);
+});
+
+test('Relay: harte 10-Minuten-Grenze mit Vorwarnung (verifizierte Anmeldung)', async () => {
+  const d = makeDeps();
+  const vt = await signVoiceToken('geheim', { sub: 'lead-1', exp: Math.floor(d.now() / 1000) + 600 });
+  await handle(wsReq({ vt }), { ...env0(), VOICE_MAX_SECONDS: '9999', VOICE_VERIFY_SECRET: 'geheim' }, d);
   const [warn, end] = d.timers;
   assert.equal(warn.ms, 540_000);
   assert.equal(end.ms, 600_000, 'VOICE_MAX_SECONDS kann die Grenze nicht anheben');
@@ -146,7 +151,7 @@ test('Relay: harte 10-Minuten-Grenze mit Vorwarnung', async () => {
 
 test('Relay: Mengenlimit und Abbruch der Gegenseite', async () => {
   const d = makeDeps();
-  await handle(wsReq(), BASE_ENV, d);
+  await handle(wsReq(), env0(), d);
   const { s } = d.pairs[0];
   const chunk = JSON.stringify({ type: 'input_audio_buffer.append', audio: 'A'.repeat(VOICE_LIMITS.maxFrameBytes - 60) });
   let n = 0;
@@ -155,13 +160,13 @@ test('Relay: Mengenlimit und Abbruch der Gegenseite', async () => {
   assert.ok(d.timers.every((t) => t.cleared));
 
   const d2 = makeDeps();
-  await handle(wsReq(), BASE_ENV, d2);
+  await handle(wsReq(), env0(), d2);
   d2.up.emit('close');
   assert.equal(d2.pairs[0].s.closed.code, 1011);
 });
 
 test('Relay: xAI nicht erreichbar → 502, Sitzung wird zurückgegeben, Versuche bleiben gedrosselt', async () => {
-  const env = quotaEnv(BASE_ENV);
+  const env = quotaEnv(RAW_ENV);
   for (let i = 0; i < 3; i++) assert.equal((await handle(wsReq({ ip: '7.7.7.7' }), env, makeDeps({ upstreamOk: false }))).status, 502);
   assert.equal((await handle(wsReq({ ip: '7.7.7.7' }), env, makeDeps())).status, 101, 'nach Ausfall von xAI bleibt die Sitzung nutzbar');
   for (let i = 0; i < 6; i++) await handle(wsReq({ ip: '7.7.7.7' }), env, makeDeps({ upstreamOk: false }));
