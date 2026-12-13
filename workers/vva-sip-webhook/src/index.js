@@ -11,6 +11,7 @@
  */
 import { supabaseSourceState } from "./supabase-tenant.js";
 import { addressGuard, admit, runTool, handoffResult, endCall, transcript, logAction, guard, purge } from "./core.js";
+import { syncPending } from "./supabase-sync.js";
 const xai = (env) => env.XAI_BASE || "https://api.x.ai";
 
 export default {
@@ -46,7 +47,11 @@ export default {
     await stub.fetch("https://do/start", { method: "POST", body: JSON.stringify({ call_id, from, cfg: d }) });
     return json({ accepted: true });
   },
-  async scheduled(_e, env) { await purge(env); },
+  async scheduled(e, env) {
+    // Täglich 03:17 Aufbewahrung; alle 10 Minuten Nachlauf für Anrufergebnisse (nur mit SUPABASE_SYNC_RESULTS=true).
+    if (e?.cron === "*/10 * * * *") { await syncPending(env).catch(() => {}); return; }
+    await purge(env);
+  },
 };
 
 export class CallSession {
@@ -94,7 +99,7 @@ export class CallSession {
           send({ type: "response.create", response: { instructions: `Sage wörtlich: "${hit.text}"`, tools: [] } });
           await logAction(this.env, call_id, cfg.agent_id, "guard_trigger", "FORCED_HANDOFF", { matched: hit.matched }, null);
           const prep = await runTool(this.env, call_id, "an_mensch_uebergeben", { grund: "trigger:" + hit.matched.join(","), zusammenfassung: String(ev.transcript || "").slice(0, 500) });
-          if (prep.status === "uebergabe") await this.refer(call_id, prep, send);
+          if (prep.status === "uebergabe") { const rr = await this.refer(call_id, prep, send); if (rr?.rueckruf_id) this.state.waitUntil(syncPending(this.env, { call_id }).catch(() => {})); }
           locked = false;
         }
         return;
@@ -109,6 +114,8 @@ export class CallSession {
         addrUpdate({ toolName: fc.name, toolArgs: parsed });
         let result = await runTool(this.env, call_id, fc.name, fc.arguments);
         if (result.status === "uebergabe") result = await this.refer(call_id, result, null);
+        // Ergebnis sofort ins Dashboard spiegeln, ohne das Gespräch aufzuhalten (Cron holt Fehlschläge nach).
+        if (result.lead_id || result.wunsch_id || result.rueckruf_id) this.state.waitUntil(syncPending(this.env, { call_id }).catch(() => {}));
         pending.push({ type: "conversation.item.create", item: { type: "function_call_output", call_id: fc.call_id, output: JSON.stringify(result) } });
       }
       if (t === "response.done" && pending.length) { for (const c of pending.splice(0)) send(c); send({ type: "response.create" }); }
