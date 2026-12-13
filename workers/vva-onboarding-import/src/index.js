@@ -13,8 +13,8 @@
 // GET /voice?consent=1  (WebSocket, Stufe 2 Sprach-Onboarding, Entwurf)
 //   VOICE_ENABLED !== "true" → 503 · Origin nicht erlaubt → 403 · ohne consent=1 → 400
 //   ohne XAI_API_KEY → 503 · > VOICE_SESSIONS_PER_DAY pro IP → 429
-//   Kostenbremse (src/budget.js): ohne Anmeldung 180 s je Interessent und Tag, mit verifiziertem
-//   Token (?vt=…) bis 600 s; Tages- und Monatsbudget über alle Besucher, fail-closed:
+//   Kostenbremse (src/budget.js): ohne Anmeldung standardmäßig keine Sprachzeit (VOICE_FREE_SECONDS, max. 180 s
+//   je Interessent und Tag), mit verifiziertem Token (?vt=…) bis 600 s; Tages- und Monatsbudget über alle Besucher, fail-closed:
 //   fehlende Zähler (IMPORT_QUOTA, VOICE_BUDGET) oder fehlendes Budget → 503, Budget erschöpft → 503.
 //   Relay zu xAI Grok Voice; Konfiguration nur serverseitig; harte Obergrenze 600 s.
 //
@@ -267,6 +267,8 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
     tier = 'verified';
     subject = await subjectKey('verified', v.sub, day);
   } else {
+    // Ohne Anmeldung nur, wenn ausdrücklich Gratiszeit konfiguriert ist (Standard 0) – vor jedem Zähler.
+    if (cfg.anonSeconds < 1) return json(401, { ok: false, error: 'LOGIN_REQUIRED' });
     subject = await subjectKey('ip', request.headers.get('CF-Connecting-IP') || 'unknown', day);
   }
   // Zwei Zähler: Verbindungsversuche (gedrosselt, werden nie zurückgegeben) und Sitzungen (nur erfolgreiche zählen).

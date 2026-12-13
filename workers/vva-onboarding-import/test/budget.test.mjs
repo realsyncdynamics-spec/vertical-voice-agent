@@ -10,7 +10,8 @@ const ORIGIN = 'https://voice.realsyncdynamicsai.de';
 const T0 = Date.UTC(2026, 11, 13, 12, 0, 0);
 // 2,22 € ≙ 1.807 s ≙ 30 volle Minuten bei 0,08 $/Min. und 1,0855 $/€ → 10 Gratis-Sitzungen à 3 Minuten
 const DAY_30_MIN = '2.22';
-const RAW = { VOICE_ENABLED: 'true', ALLOWED_ORIGINS: ORIGIN, XAI_API_KEY: 'k-test', VOICE_BUDGET_EUR_PER_DAY: '5', VOICE_BUDGET_EUR_PER_MONTH: '100', VOICE_ADMIN_TOKEN: 'admin-geheim' };
+const RAW = { VOICE_ENABLED: 'true', ALLOWED_ORIGINS: ORIGIN, XAI_API_KEY: 'k-test', VOICE_BUDGET_EUR_PER_DAY: '5', VOICE_BUDGET_EUR_PER_MONTH: '100', VOICE_ADMIN_TOKEN: 'admin-geheim', VOICE_FREE_SECONDS: '180' };
+// Hinweis: Die meisten Tests nutzen 180 s Gratiszeit, um anonyme Sitzungen zu prüfen. Standard im Betrieb ist 0.
 const mkEnv = (extra = {}) => ({ IMPORT_QUOTA: ns(ImportQuota), VOICE_BUDGET: ns(VoiceBudget), ...RAW, ...extra });
 
 class FakeSocket {
@@ -68,6 +69,7 @@ test('Konfiguration: Euro-Budget wird in Sekunden umgerechnet, fehlendes Budget 
   assert.equal(budgetConfig({ VOICE_BUDGET_EUR_PER_DAY: '5' }).error, 'VOICE_BUDGET_NOT_CONFIGURED');
   assert.equal(budgetConfig({ VOICE_BUDGET_EUR_PER_DAY: '0', VOICE_BUDGET_EUR_PER_MONTH: '100' }).error, 'VOICE_BUDGET_NOT_CONFIGURED');
   assert.equal(budgetConfig({ ...RAW, VOICE_FREE_SECONDS: '900' }).anonSeconds, 180);
+  assert.equal(budgetConfig({ ...RAW, VOICE_FREE_SECONDS: undefined }).anonSeconds, 0, 'Standard: keine Gratiszeit');
   assert.equal(budgetConfig({ ...RAW, VOICE_FREE_SECONDS: '60' }).anonSeconds, 60);
   assert.equal(billable(1), 60);
   assert.equal(billable(61), 120);
@@ -348,7 +350,7 @@ test('Unklare Abrechnung: hängende Reservierung wird zum Höchstbetrag angerech
   assert.equal((await report(env)).body.day.sessions, 1);
 });
 
-test('Owner-Vorgabe: 3 Gratisminuten gelten insgesamt je Interessent, nicht je Sitzung (keine 9 Minuten)', async () => {
+test('Konfigurierte Gratiszeit (hier 3 Min.) gilt insgesamt je Interessent, nicht je Sitzung (keine 9 Minuten)', async () => {
   const env = mkEnv();
   const c = clock();
   const granted = [];
@@ -367,4 +369,20 @@ test('Owner-Vorgabe: 3 Gratisminuten gelten insgesamt je Interessent, nicht je S
     if (res.status === 101) total += JSON.parse(d.pairs[0].s.sent[0]).seconds;
   }
   assert.equal(total, 180);
+});
+
+test('Owner 13.12.: ohne Konfiguration keine Gratisminuten – anonym nur LOGIN_REQUIRED, verifiziert normal', async () => {
+  const env = mkEnv({ VOICE_FREE_SECONDS: undefined, VOICE_VERIFY_SECRET: 'geheim' });
+  const d = deps();
+  const res = await handle(ws({ ip: '25.0.0.1' }), env, d);
+  assert.equal(res.status, 401);
+  assert.equal(await errOf(res), 'LOGIN_REQUIRED');
+  assert.equal(d.calls.length, 0, 'kein xAI-Aufruf');
+  assert.equal(env.IMPORT_QUOTA.instances.size, 0, 'keine Zähler verbraucht');
+  assert.equal(env.VOICE_BUDGET.instances.size, 0, 'kein Budget berührt');
+  for (const v of ['0', '', 'abc', '-5']) assert.equal(await errOf(await handle(ws({ ip: '25.0.0.2' }), mkEnv({ VOICE_FREE_SECONDS: v }), deps())), 'LOGIN_REQUIRED', v);
+  const vt = await signVoiceToken('geheim', { sub: 'lead-z', exp: Math.floor(T0 / 1000) + 600 });
+  const dv = deps();
+  assert.equal((await handle(ws({ ip: '25.0.0.1', vt }), env, dv)).status, 101);
+  assert.equal(JSON.parse(dv.pairs[0].s.sent[0]).seconds, 600);
 });

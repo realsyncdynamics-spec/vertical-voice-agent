@@ -1,8 +1,9 @@
 // AP-VOICE-BUDGET-01 – Kostenschutz für das Sprach-Onboarding (Akquisitionskosten).
 //
 // Regeln (Owner-Vorgabe 13.12.2026; Beträge ohne Owner-Freigabe stehen NICHT in wrangler.toml):
-// - Ohne Anmeldung: höchstens 180 s Sprachzeit je Interessent und Tag (Interessent = IP-Adresse,
-//   pseudonymisiert per SHA-256 mit Tagesbezug; die IP-Adresse wird nicht gespeichert).
+// - Ohne Anmeldung: standardmäßig KEINE Sprachzeit (Owner 13.12., 13:49 UTC: keine kostenlosen Minuten,
+//   außer der Anbieter stellt sie kostenlos bereit). Per VOICE_FREE_SECONDS einstellbar, höchstens 180 s
+//   je Interessent und Tag (Interessent = IP-Adresse, pseudonymisiert per SHA-256 mit Tagesbezug).
 // - Mehr Sprachzeit nur mit verifizierter Anmeldung (signiertes, kurzlebiges Token) und bestandener
 //   Budgetprüfung, höchstens 600 s je Interessent und Tag.
 // - Globales Tages- UND Monatsbudget in Euro über alle Besucher. Fehlt eines davon oder die
@@ -17,7 +18,7 @@
 //   (gemessene Dauer × Listenpreis); der Abgleich mit der Provider-Rechnung ist offen.
 
 export const BUDGET_LIMITS = {
-  anonSeconds: 180,       // Owner-Vorgabe: 3 Minuten ohne Anmeldung (Konfiguration kann nur senken)
+  anonSeconds: 180,       // Obergrenze ohne Anmeldung; Standard ist 0 (siehe budgetConfig)
   verifiedSeconds: 600,   // harte Obergrenze je verifiziertem Interessent und Tag
   minGrantSeconds: 30,    // kürzere Restzeiten werden nicht mehr gestartet
   staleGraceSeconds: 300, // Reservierung ohne Abschluss gilt danach als unklar (Höchstbetrag, Abstimmung)
@@ -52,7 +53,7 @@ export function budgetConfig(env = {}) {
     dayEur, monthEur, usdPerMinute, usdPerEur, eurPerSecond,
     daySeconds: Math.floor(dayEur / eurPerSecond),
     monthSeconds: Math.floor(monthEur / eurPerSecond),
-    anonSeconds: Math.min(BUDGET_LIMITS.anonSeconds, Math.floor(posNum(env.VOICE_FREE_SECONDS) || BUDGET_LIMITS.anonSeconds)),
+    anonSeconds: Math.min(BUDGET_LIMITS.anonSeconds, Math.floor(posNum(env.VOICE_FREE_SECONDS) || 0)), // Standard 0
     verifiedSeconds: Math.min(BUDGET_LIMITS.verifiedSeconds, Math.floor(posNum(env.VOICE_VERIFIED_SECONDS_PER_DAY) || BUDGET_LIMITS.verifiedSeconds)),
   };
 }

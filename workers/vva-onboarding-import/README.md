@@ -39,7 +39,7 @@ Der Browser verbindet sich mit dem Worker, der Worker mit xAI Grok Voice (`wss:/
 |---|---|
 | API-Key nie im Browser | Relay über den Worker, Key nur als Secret |
 | Prompt/Werkzeuge nicht manipulierbar | `session.update` sendet nur der Worker; Browser-Nachrichten werden per Allowlist neu aufgebaut (Audio, Abbruch, Werkzeug-Ergebnis, `response.create` ohne Overrides) |
-| Sprachzeit | ohne Anmeldung **180 s insgesamt je Interessent und Tag** (über alle Sitzungen), mit verifizierter Anmeldung bis 600 s; serverseitiger Timer, Vorwarnung 60 s vor Ende; der Server meldet die Zeit an den Browser (`SESSION_LIMIT`) |
+| Sprachzeit | ohne Anmeldung **standardmäßig keine** (`VOICE_FREE_SECONDS="0"`, Owner 13.12.: keine Gratisminuten, außer der Anbieter stellt sie gratis; einstellbar bis 180 s insgesamt je Interessent und Tag über alle Sitzungen, sonst 401 `LOGIN_REQUIRED`), mit verifizierter Anmeldung bis 600 s; serverseitiger Timer, Vorwarnung 60 s vor Ende; der Server meldet die Zeit an den Browser (`SESSION_LIMIT`) |
 | Kosten | globales Tages- und Monatsbudget in Euro (siehe unten); zusätzlich `VOICE_SESSIONS_PER_DAY` (3) und `VOICE_ATTEMPTS_PER_DAY` (10) je IP; Mengenlimit 48 MB je Sitzung, 256 kB je Nachricht |
 | Werte | Felder, Branchen (ohne Kanzlei/Praxis/Steuerberatung), Pakete (Starter/Professional) und Uhrzeiten werden im Worker-Modul und im Browser geprüft; Anzeige nur per `textContent` |
 | Einwilligung | Checkbox im Onboarding, `consent=1` Pflicht; ohne → 400 |
@@ -60,7 +60,8 @@ Ablauf jeder Sprachsitzung: Prüfungen → Budget **atomar reservieren** (volle 
 - Warnstufen 70 % und 90 % (Log-Eintrag ohne personenbezogene Daten, Feld `warn_level` im Bericht), Sperre bei 100 %.
 - Kill-Switch: `POST /voice/budget/kill {"active":true}` mit `Authorization: Bearer VOICE_ADMIN_TOKEN`. Neue Sitzungen → 503 `VOICE_STOPPED`, laufende enden binnen 15 s. Fällt der Ledger während einer Sitzung zweimal hintereinander aus, endet sie ebenfalls.
 - Bericht fürs Entwickler-Dashboard: `GET /voice/budget` (gleiches Token, ohne CORS). Liefert je Tag und Monat Sitzungen (anonym/verifiziert), Abbrüche, Ablehnungen, Sprachminuten, **geschätzte** Kosten, Reservierungen, unklare Buchungen, Restbudget, Warnstufe, Kill-Switch. `provider_billed_eur` bleibt `null`, bis die xAI-Rechnung abgeglichen wird. Conversion und Kosten je gewonnenem Kunden fehlen (keine Verknüpfung mit dem Checkout).
-- Verifizierte Anmeldung: HMAC-signiertes Token (`sub`, `scope:"voice"`, `exp` ≤ 1 h) im Parameter `vt`, Secret `VOICE_VERIFY_SECRET`. Einen Anmeldedienst, der Tokens ausstellt, gibt es noch nicht; ohne Secret bleibt jeder Besucher anonym (180 s).
+- Verifizierte Anmeldung: HMAC-signiertes Token (`sub`, `scope:"voice"`, `exp` ≤ 1 h) im Parameter `vt`, Secret `VOICE_VERIFY_SECRET`. Einen Anmeldedienst, der Tokens ausstellt, gibt es noch nicht; ohne Secret bleibt jeder Besucher anonym und bekommt bei `VOICE_FREE_SECONDS="0"` keine Sprachzeit. Die Onboarding-Seite reicht ein Token aus `sessionStorage["vva-voice-token"]` weiter, sobald ein Anmeldedienst es dort ablegt.
+- Anbieter-Freikontingente (Prüfung 13.12.): Die offizielle Grok-Voice-Seite nennt kein Gratiskontingent (0,08 $/Min.). Drittquellen nennen 25 $ Startguthaben und bis 150 $/Monat bei Teilnahme am Datenfreigabe-Programm, bei dem xAI API-Daten zum Training nutzen darf; für Kunden-Audio ungeeignet und nicht offiziell belegt. Daher Standard 0.
 - Datenschutz: Der Ledger speichert weder IP-Adressen noch Anmelde-IDs, nur einen täglich wechselnden SHA-256-Schlüssel. Er ist getrennt von Kundenminuten und Mandanten.
 - Zeitzone für Tag und Monat: UTC.
 

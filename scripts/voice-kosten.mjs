@@ -28,7 +28,7 @@ export const INPUTS = {
   stripeFixEur: { wert: 0.25, art: 'quelle', beleg: 'Stripe je Zahlung' },
   supportEurMonth: { wert: 15, art: 'annahme', beleg: 'K5: 20 Min. × 45 €/h, keine realen Werte' },
   onboardingMinutesNow: { wert: 10, art: 'code', beleg: 'bisherige Obergrenze je Sitzung (main 554b91e)' },
-  onboardingMinutesFree: { wert: 3, art: 'code', beleg: 'AP-VOICE-BUDGET-01: 180 s je Interessent und Tag' },
+  onboardingMinutesFree: { wert: 3, art: 'annahme', beleg: 'Vergleichsszenario 3 Min. (Vorschlag 13.12.); im Code Standard jetzt 0 ohne Anmeldung' },
   budgetEurDay: { wert: 5, art: 'annahme', beleg: 'Vorschlag Dominik 13.12., nicht freigegeben' },
   budgetEurMonth: { wert: 100, art: 'annahme', beleg: 'Vorschlag Dominik 13.12., nicht freigegeben' },
 };

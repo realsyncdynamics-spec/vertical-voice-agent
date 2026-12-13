@@ -20,7 +20,7 @@ VOICE_ATTEMPTS_PER_DAY = "10"                     # Verbindungsversuche inkl. Fe
 VOICE_NAME = "eve"
 XAI_VOICE_MODEL = "grok-voice-latest"             # vor dem Deployment gegen docs.x.ai prüfen
 # Kostenbremse AP-VOICE-BUDGET-01 (src/budget.js). Ohne Tages- UND Monatsbudget startet keine Sitzung.
-VOICE_FREE_SECONDS = "180"                        # Owner-Vorgabe 13.12.: 3 Minuten ohne Anmeldung (Code-Obergrenze 180)
+VOICE_FREE_SECONDS = "0"                          # Owner 13.12.: keine Gratisminuten (außer Anbieter stellt sie gratis); max. 180
 VOICE_VERIFIED_SECONDS_PER_DAY = "600"            # nach verifizierter Anmeldung (Code-Obergrenze 600)
 VOICE_COST_USD_PER_MINUTE = "0.08"                # xAI Grok Voice laut docs.x.ai (Stand 08.12.2026)
 VOICE_USD_PER_EUR = "1.0855"                      # Wechselkurs der Kostenkalkulation vom 13.12.2026

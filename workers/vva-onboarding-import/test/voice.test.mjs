@@ -6,7 +6,7 @@ import { handle, ImportQuota, VoiceBudget } from '../src/index.js';
 import { ns } from './fakes.mjs';
 
 const ORIGIN = 'https://voice.realsyncdynamicsai.de';
-const RAW_ENV = { VOICE_ENABLED: 'true', ALLOWED_ORIGINS: ORIGIN, XAI_API_KEY: 'k-test', VOICE_BUDGET_EUR_PER_DAY: '5', VOICE_BUDGET_EUR_PER_MONTH: '100' };
+const RAW_ENV = { VOICE_ENABLED: 'true', ALLOWED_ORIGINS: ORIGIN, XAI_API_KEY: 'k-test', VOICE_BUDGET_EUR_PER_DAY: '5', VOICE_BUDGET_EUR_PER_MONTH: '100', VOICE_FREE_SECONDS: '180' };
 
 // --- Fakes ---------------------------------------------------------------
 class FakeSocket {
