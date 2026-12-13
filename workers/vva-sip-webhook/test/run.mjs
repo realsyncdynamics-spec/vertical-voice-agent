@@ -22,7 +22,7 @@ async function make(bindings) {
     d1Databases: ["DB"], durableObjects: { CALLS: { className: "CallSession", useSQLite: true } },
     bindings: { SIGNATURE_TOLERANCE_SEC: "300", DRY_RUN: "true", ...bindings } });
   const db = await mf.getD1Database("DB");
-  for (const f of ["migrations/0001_init.sql", "migrations/0002_seed.sql"])
+  for (const f of ["migrations/0001_init.sql", "migrations/0002_seed.sql", "migrations/0003_call_authority.sql"])
     for (const s of readFileSync(f, "utf8").split(/;\s*\n/).map((x) => x.replace(/^--.*$/gm, "").trim()).filter(Boolean)) await db.prepare(s).run();
   const put = (t) => db.prepare("INSERT OR REPLACE INTO tenants VALUES (?,?,?,?,?)").bind(t.agent_id, t.template, t.phone_number, JSON.stringify(t), "x").run();
   await put({ ...TENANT("t-a", "+4936791234"), phone_number: "+4936791234" });

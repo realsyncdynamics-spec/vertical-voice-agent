@@ -1,3 +1,4 @@
+import { resolveFromSupabase, supabaseSourceState, withAuthority } from "./supabase-tenant.js";
 /**
  * VVA Telefonie-Kern: Zulassung (fail-closed, Budget, Parallelität), Session-Konfiguration,
  * genau drei Werkzeuge, Protokoll pro Anruf, Aufbewahrung. Reine Funktionen auf env.DB (D1).
@@ -43,7 +44,18 @@ export function validateTenant(t, tpl) {
 }
 export function enabledTools(t, tpl) {
   const allowed = new Set((tpl?.allowed_tools || []).map((x) => MAP[x]).filter(Boolean));
-  return [...new Set((t.enabled_tools || tpl?.allowed_tools || []).map((x) => MAP[x] || x))].filter((x) => TOOL_NAMES.includes(x) && allowed.has(x));
+  // Supabase-Autorität (offered_tools) ist eine Obergrenze: angeboten heißt nicht erlaubt,
+  // nicht angeboten heißt aber immer verboten.
+  const offered = Array.isArray(t.authority?.offered_tools) ? new Set(t.authority.offered_tools) : null;
+  return [...new Set((t.enabled_tools || tpl?.allowed_tools || []).map((x) => MAP[x] || x))]
+    .filter((x) => TOOL_NAMES.includes(x) && allowed.has(x) && (!offered || offered.has(x)));
+}
+
+async function loadTenantByAgent(env, agent_id) {
+  const r = await env.DB.prepare("SELECT t.agent_id, t.data, p.data AS tpl, p.version FROM tenants t LEFT JOIN templates p ON p.key=t.template WHERE t.agent_id=?").bind(agent_id).first();
+  if (!r) return null;
+  const t = JSON.parse(r.data); t.agent_id = r.agent_id;
+  return { t, tpl: r.tpl ? JSON.parse(r.tpl) : null, version: r.version };
 }
 
 async function loadTenantByNumber(env, to) {
@@ -69,20 +81,32 @@ export async function admit(env, { call_id, from, to }) {
   if (dup) return { accept: false, duplicate: true, reason: "DUPLICATE_CALL_ID" };
   if (env.TELEPHONY_ENABLED !== "true") return reject("TELEPHONY_DISABLED");
   if (!env.XAI_API_KEY) return reject("MISSING_XAI_API_KEY");
-  const L = await loadTenantByNumber(env, to);
+  let L; let authority = null;
+  const source = supabaseSourceState(env);
+  if (source === "misconfigured") return reject("TENANT_SOURCE_MISCONFIGURED");
+  if (source === "on") {
+    // Rechte aus Supabase, Profil aus D1 (Schlüssel = Supabase bot_id).
+    const a = await resolveFromSupabase(env, to);
+    if (!a.ok) return reject("SUPABASE:" + a.reason);
+    const P = await loadTenantByAgent(env, a.bot_id);
+    if (!P) return reject("PROFILE_MISSING", { agent_id: a.bot_id });
+    L = { ...P, t: withAuthority(P.t, a) }; authority = L.t.authority;
+  } else {
+    L = await loadTenantByNumber(env, to);
+  }
   if (!L) return reject("UNKNOWN_NUMBER");
   const { t, tpl, version } = L; const meta = { agent_id: t.agent_id, template: t.template, version };
   const errs = validateTenant(t, tpl);
   if (errs.length) return reject("TENANT_INVALID:" + errs.join(","), meta);
   const s = telephonySettings(t);
   const r = await env.DB.prepare(
-    `INSERT INTO calls (call_id, agent_id, template, template_version, from_number, to_number, status, started_at, reserved_min, month)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'active', ?7, ?8, ?9
+    `INSERT INTO calls (call_id, agent_id, template, template_version, from_number, to_number, status, started_at, reserved_min, month, authority)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'active', ?7, ?8, ?9, ?12
      WHERE (SELECT COUNT(*) FROM calls WHERE agent_id=?2 AND status='active') < ?10
        AND (SELECT COALESCE(SUM(CASE WHEN status='active' THEN reserved_min ELSE (COALESCE(duration_sec,0)+59)/60 END),0)
             FROM calls WHERE agent_id=?2 AND month=?9 AND status IN ('active','ended')) + ?8 <= ?11
      ON CONFLICT(call_id) DO NOTHING`)
-    .bind(call_id, t.agent_id, t.template, version, from || null, to || null, now(), s.max_call_minutes, month(), s.max_parallel_calls, s.monthly_minute_budget).run();
+    .bind(call_id, t.agent_id, t.template, version, from || null, to || null, now(), s.max_call_minutes, month(), s.max_parallel_calls, s.monthly_minute_budget, authority ? JSON.stringify(authority) : null).run();
   if (!r.meta.changes) {
     const again = await env.DB.prepare("SELECT 1 FROM calls WHERE call_id=?").bind(call_id).first();
     if (again) return { accept: false, duplicate: true, reason: "DUPLICATE_CALL_ID" };
@@ -126,8 +150,10 @@ export function sessionConfig(t, tpl) {
 const str = (v, n = 500) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n) : "");
 async function tenantForCall(env, call_id) {
   // Mandant kommt IMMER aus dem Anruf-Datensatz, nie aus Werkzeug-Argumenten (Mandantentrennung)
-  const r = await env.DB.prepare("SELECT c.agent_id, c.status, t.data, p.data AS tpl FROM calls c JOIN tenants t ON t.agent_id=c.agent_id LEFT JOIN templates p ON p.key=t.template WHERE c.call_id=?").bind(call_id).first();
+  const r = await env.DB.prepare("SELECT c.agent_id, c.status, c.authority, t.data, p.data AS tpl FROM calls c JOIN tenants t ON t.agent_id=c.agent_id LEFT JOIN templates p ON p.key=t.template WHERE c.call_id=?").bind(call_id).first();
   if (!r) return null; const t = JSON.parse(r.data); t.agent_id = r.agent_id;
+  // Grenze aus der Zulassung gilt für das ganze Gespräch (kein erneuter Supabase-Aufruf je Werkzeug).
+  if (r.authority) { try { t.authority = JSON.parse(r.authority); } catch { t.authority = { offered_tools: [] }; } }
   return { t, tpl: r.tpl ? JSON.parse(r.tpl) : null, status: r.status };
 }
 

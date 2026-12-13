@@ -6,8 +6,10 @@
  *   -> Durable Object CallSession (eine pro call_id) hält wss://api.x.ai/v1/realtime?call_id=…
  *   -> Function Calls -> core.runTool -> D1-Protokoll; refer/hangup über REST.
  * Tool-Calls und Session-Events kommen NUR über diese WebSocket-Verbindung, nicht per Webhook.
- * Secrets (wrangler secret put, test/prod getrennt): XAI_API_KEY, XAI_WEBHOOK_SECRET.
+ * Secrets (wrangler secret put, test/prod getrennt): XAI_API_KEY, XAI_WEBHOOK_SECRET;
+ *   mit TENANT_SOURCE=supabase zusätzlich SUPABASE_SERVICE_ROLE_KEY (Var SUPABASE_URL).
  */
+import { supabaseSourceState } from "./supabase-tenant.js";
 import { addressGuard, admit, runTool, handoffResult, endCall, transcript, logAction, guard, purge } from "./core.js";
 const xai = (env) => env.XAI_BASE || "https://api.x.ai";
 
@@ -15,7 +17,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (req.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "vva-sip-webhook", telephony_enabled: env.TELEPHONY_ENABLED === "true", secrets_configured: Boolean(env.XAI_API_KEY && env.XAI_WEBHOOK_SECRET), d1_bound: Boolean(env.DB), environment: env.VVA_ENV || "unset" });
+      return json({ ok: true, service: "vva-sip-webhook", telephony_enabled: env.TELEPHONY_ENABLED === "true", secrets_configured: Boolean(env.XAI_API_KEY && env.XAI_WEBHOOK_SECRET), d1_bound: Boolean(env.DB), tenant_source: supabaseSourceState(env), environment: env.VVA_ENV || "unset" });
     }
     if (req.method !== "POST" || url.pathname !== "/xai/sip-webhook") return new Response("Not found", { status: 404 });
     const body = await req.text();

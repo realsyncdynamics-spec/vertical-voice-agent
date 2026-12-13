@@ -32,3 +32,22 @@ Erzeugt nur eine SQL-Datei, führt nichts aus. Kundendaten liegen in `kunden/` (
    `node scripts/mandant.mjs anfragen <agent_id> --tage 7 --out kunden/anfragen.sql` und mit `--json` über `wrangler d1 execute` abfragen.
 
 Tests: `npm run test:mandant` (ohne Netz, ohne Abhängigkeiten).
+
+## Mandantenquelle Supabase (Voice-Schicht Phase 2)
+
+`TENANT_SOURCE = "supabase"` macht Supabase zur Rechte-Quelle für eingehende Anrufe:
+
+| Was | Woher |
+|---|---|
+| Rufnummer → Mandant, Bot | `voice_number_bindings` (status `active`, Nummer eindeutig, `telephony_provider` `telnyx`/`sip`, im Test auch `test`; Twilio-Nummern bleiben beim Twilio-Pfad) |
+| Stimme, Laufzeit, angebotene Werkzeuge | `voice_bot_configs` (status `active`, provider `grok`) |
+| Bot freigeschaltet | `bots.enabled` |
+| Voice gebucht, Minuten pro Monat | `tenant_entitlements()` (`bots.voice`, `limit.bot_voice_minutes_monthly`) |
+| Profil (Vorlage, Begrüßung, Öffnungszeiten, Weiterleitung, Freigabe-Flags) | D1 `tenants`, `agent_id` = Supabase `bot_id` (bis Onboarding Stufe 3) |
+| Minuten zählen, Parallelität | D1 `calls`, atomar wie bisher |
+
+Fail-closed: Netzfehler, fehlende Zeile, unbegrenzte Minuten (-1) oder fehlendes Profil → Anruf abgelehnt (`SUPABASE:<Grund>` im Protokoll). Kein Rückfall auf D1.
+Die bei der Zulassung gelesene Grenze steht in `calls.authority` und gilt für alle Werkzeugaufrufe des Gesprächs.
+
+Voraussetzungen: D1-Migration `0003_call_authority.sql` (für beide Modi), Var `SUPABASE_URL`, Secret `SUPABASE_SERVICE_ROLE_KEY`.
+Test ohne Abhängigkeiten: `node test/supabase-tenant.test.mjs`.

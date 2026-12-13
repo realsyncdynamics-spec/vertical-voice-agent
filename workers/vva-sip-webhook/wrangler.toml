@@ -23,6 +23,10 @@ crons = ["17 3 * * *"]   # Aufbewahrung (retention_days je Mandant)
 VVA_ENV = "test"
 TELEPHONY_ENABLED = "false"
 SIGNATURE_TOLERANCE_SEC = "300"
+# Mandantenquelle: "d1" (bisher) oder "supabase" (Rechte aus Supabase, Profil aus D1).
+# Für "supabase": Var SUPABASE_URL + Secret SUPABASE_SERVICE_ROLE_KEY; fehlt eins → jeder Anruf abgelehnt.
+# Vorher D1-Migration 0003_call_authority.sql anwenden (gilt für beide Modi).
+TENANT_SOURCE = "d1"
 # Secrets nur per `wrangler secret put` – eigener Key für test und prod:
 #   XAI_API_KEY, XAI_WEBHOOK_SECRET
 
@@ -51,3 +55,4 @@ crons = ["17 3 * * *"]
 VVA_ENV = "production"
 TELEPHONY_ENABLED = "false"
 SIGNATURE_TOLERANCE_SEC = "300"
+TENANT_SOURCE = "d1"
