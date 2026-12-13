@@ -301,7 +301,7 @@
         <!-- SPRACH-ONBOARDING (Stufe 2, nur sichtbar, wenn eine Sprach-Adresse konfiguriert ist) -->
         <div class="card" id="voice-card" hidden>
           <div class="step-title"><span class="step-num">🎙</span> Onboarding per Sprache (optional, Beta)</div>
-          <p style="font-size:0.9rem;color:var(--text-muted);margin:0 0 12px">Ein KI-Assistent fragt Sie nach Betriebsname, Branche, Paket und Öffnungszeiten und trägt bestätigte Angaben in das Formular ein. Abgeschickt wird nichts: Sie prüfen alles selbst. Eine Sitzung dauert höchstens 10 Minuten.</p>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin:0 0 12px">Ein KI-Assistent fragt Sie nach Betriebsname, Branche, Paket und Öffnungszeiten und trägt bestätigte Angaben in das Formular ein. Abgeschickt wird nichts: Sie prüfen alles selbst. Ohne Anmeldung steht der Sprach-Assistent höchstens 3 Minuten pro Tag zur Verfügung; danach füllen Sie das Formular einfach von Hand weiter aus.</p>
           <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.86rem;margin-bottom:12px">
             <input type="checkbox" id="voice-consent" />
             <span>Ich willige ein, dass mein Mikrofon-Audio während der Sitzung über RealSync an xAI (Verarbeitung in den USA) übertragen und dort ausgewertet wird. RealSync speichert keine Aufnahmen.</span>
@@ -1073,7 +1073,8 @@
     if (!VOICE_URL || !card) return;
     card.hidden = false;
     const $ = (id) => document.getElementById(id);
-    const MAX_SECONDS = 600;
+    let maxSeconds = 180; // Server meldet die tatsächliche Sprachzeit (SESSION_LIMIT); 180 s ohne Anmeldung
+    const TIME_UP = "Die Sprachzeit ist abgelaufen. Bitte prüfen Sie die eingetragenen Angaben und füllen Sie den Rest von Hand aus.";
     const ELEVATED = ["law_office", "medical_practice", "tax_advisory"];
     const BRANCHES = ["trades", "butcher", "auto_repair", "gastronomy", "property_management"];
     const LOCKED_MSG = "Für Kanzlei, Praxis und Steuerberatung (auch das Kanzlei-Paket) ist das Sprach-Onboarding erst nach der Datenschutzprüfung freigeschaltet.";
@@ -1169,8 +1170,10 @@
         send({ type: "conversation.item.create", item: { type: "function_call_output", call_id: m.call_id, output: JSON.stringify(out) } });
         if (!pendingResponse) { pendingResponse = true; setTimeout(() => { pendingResponse = false; send({ type: "response.create" }); }, 0); }
       } else if (m.type === "vva.notice") {
+        if (m.code === "SESSION_LIMIT" && Number.isFinite(m.seconds) && m.seconds > 0 && m.seconds <= 600) maxSeconds = m.seconds;
         if (m.code === "ENDING_SOON") setStatus("Noch etwa eine Minute, dann endet die Sitzung automatisch.");
-        if (m.code === "TIME_LIMIT") setStatus("Die Sitzung hat die 10-Minuten-Grenze erreicht. Bitte prüfen Sie die eingetragenen Angaben.");
+        if (m.code === "TIME_LIMIT") setStatus(TIME_UP);
+        if (m.code === "SERVICE_STOPPED") setStatus("Das Sprach-Onboarding wurde vorübergehend angehalten. Bitte füllen Sie das Formular von Hand aus.", true);
       } else if (m.type === "error") setStatus("Der Assistent meldet einen Fehler. Bitte von Hand weiter ausfüllen.", true);
     }
 
@@ -1200,20 +1203,20 @@
       } catch (e) { stop("Ihr Browser unterstützt die Audio-Verarbeitung nicht. Bitte füllen Sie das Formular von Hand aus.", true); return; }
       ws = new WebSocket(VOICE_URL + (VOICE_URL.includes("?") ? "&" : "?") + "consent=1");
       ws.onopen = () => {
-        startedAt = Date.now();
+        startedAt = Date.now(); maxSeconds = 180;
         $("voice-toggle").disabled = false; $("voice-toggle").textContent = "Sprach-Assistent beenden"; $("voice-toggle").setAttribute("aria-pressed", "true");
         setStatus("Verbunden. Sagen Sie zum Beispiel: „Wir sind eine Pizzeria in Neuhaus.“");
         tick = setInterval(() => {
-          const left = MAX_SECONDS - Math.floor((Date.now() - startedAt) / 1000);
+          const left = maxSeconds - Math.floor((Date.now() - startedAt) / 1000);
           $("voice-timer").textContent = "noch " + Math.floor(Math.max(0, left) / 60) + ":" + String(Math.max(0, left) % 60).padStart(2, "0");
-          if (left <= 0) stop("Die Sitzung hat die 10-Minuten-Grenze erreicht. Bitte prüfen Sie die eingetragenen Angaben.");
+          if (left <= 0) stop(TIME_UP);
         }, 1000);
       };
       const sock = ws;
       ws.onmessage = onMessage;
       ws.onclose = (e) => {
         if (ws !== sock) return; // bereits vom Nutzer beendet
-        const msg = startedAt ? (e.reason === "TIME_LIMIT" ? "Die Sitzung hat die 10-Minuten-Grenze erreicht. Bitte prüfen Sie die eingetragenen Angaben." : "Sitzung beendet. Bitte prüfen Sie die eingetragenen Angaben.") : "Das Sprach-Onboarding ist gerade nicht erreichbar (oder das Tageslimit ist erreicht). Bitte füllen Sie das Formular von Hand aus.";
+        const msg = startedAt ? (e.reason === "TIME_LIMIT" ? TIME_UP : e.reason === "KILL_SWITCH" ? "Das Sprach-Onboarding wurde vorübergehend angehalten. Bitte füllen Sie das Formular von Hand aus." : "Sitzung beendet. Bitte prüfen Sie die eingetragenen Angaben.") : "Das Sprach-Onboarding ist gerade nicht verfügbar (oder die Sprachzeit für heute ist aufgebraucht). Bitte füllen Sie das Formular von Hand aus.";
         stop(msg, !startedAt);
       };
     }

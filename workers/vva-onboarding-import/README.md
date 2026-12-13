@@ -39,14 +39,33 @@ Der Browser verbindet sich mit dem Worker, der Worker mit xAI Grok Voice (`wss:/
 |---|---|
 | API-Key nie im Browser | Relay über den Worker, Key nur als Secret |
 | Prompt/Werkzeuge nicht manipulierbar | `session.update` sendet nur der Worker; Browser-Nachrichten werden per Allowlist neu aufgebaut (Audio, Abbruch, Werkzeug-Ergebnis, `response.create` ohne Overrides) |
-| 10-Minuten-Obergrenze | serverseitiger Timer (600 s, `VOICE_MAX_SECONDS` kann nur senken), Vorwarnung bei 540 s; zusätzlich Timer im Browser |
-| Kosten | `VOICE_SESSIONS_PER_DAY` (Standard 3) pro IP, atomar über `ImportQuota`; Mengenlimit 48 MB je Sitzung, 256 kB je Nachricht |
+| Sprachzeit | ohne Anmeldung **180 s insgesamt je Interessent und Tag** (über alle Sitzungen), mit verifizierter Anmeldung bis 600 s; serverseitiger Timer, Vorwarnung 60 s vor Ende; der Server meldet die Zeit an den Browser (`SESSION_LIMIT`) |
+| Kosten | globales Tages- und Monatsbudget in Euro (siehe unten); zusätzlich `VOICE_SESSIONS_PER_DAY` (3) und `VOICE_ATTEMPTS_PER_DAY` (10) je IP; Mengenlimit 48 MB je Sitzung, 256 kB je Nachricht |
 | Werte | Felder, Branchen (ohne Kanzlei/Praxis/Steuerberatung), Pakete (Starter/Professional) und Uhrzeiten werden im Worker-Modul und im Browser geprüft; Anzeige nur per `textContent` |
 | Einwilligung | Checkbox im Onboarding, `consent=1` Pflicht; ohne → 400 |
-| fail-closed | `VOICE_ENABLED` ≠ `"true"` → 503; ohne Key → 503; Origin fremd → 403 |
+| fail-closed | `VOICE_ENABLED` ≠ `"true"` → 503; ohne Key → 503; Origin fremd → 403; ohne `IMPORT_QUOTA`/`VOICE_BUDGET` oder ohne Budget → 503 (unabhängig von `REQUIRE_RATE_LIMIT`) |
 
-Kostenrahmen (Annahme, Preis vor Freigabe prüfen): xAI Grok Voice ca. 0,05–0,08 $/Min. → max. 10 Min. ≈ 0,50–0,80 $ pro Sitzung, max. 3 Sitzungen pro IP und Tag.
+## Kostenschutz (AP-VOICE-BUDGET-01, `src/budget.js`)
+
+Ablauf jeder Sprachsitzung: Prüfungen → Budget **atomar reservieren** (volle Sitzungsdauer, auf Minuten aufgerundet) → erst dann Verbindung zu xAI → nach dem Ende Abrechnung mit der gemessenen Dauer, Rest wird frei.
+
+| Fall | Buchung |
+|---|---|
+| Sitzung normal beendet oder abgebrochen | `measured`: gemessene Dauer, angefangene Minute zählt voll |
+| xAI nicht erreichbar (kein Aufbau) | `release`: keine Kosten, Gratiszeit bleibt erhalten |
+| Worker stirbt, keine Abschlussmeldung | nach Ablauf + 5 Min.: `unknown` zum Höchstbetrag, Eintrag unter „unreconciled“ zur Abstimmung |
+| doppelte oder späte Abschlussmeldung | wird erkannt, bucht nichts |
+
+- Budget in Euro: `VOICE_BUDGET_EUR_PER_DAY`, `VOICE_BUDGET_EUR_PER_MONTH` (Umrechnung über `VOICE_COST_USD_PER_MINUTE` und `VOICE_USD_PER_EUR`). **Beide sind in `wrangler.toml` auskommentiert**, bis der Owner Werte freigibt; bis dahin startet keine Sprachsitzung. Vorschlag 13.12.: 5 €/Tag (≈ 67 Min.), 100 €/Monat (≈ 1.356 Min.).
+- Warnstufen 70 % und 90 % (Log-Eintrag ohne personenbezogene Daten, Feld `warn_level` im Bericht), Sperre bei 100 %.
+- Kill-Switch: `POST /voice/budget/kill {"active":true}` mit `Authorization: Bearer VOICE_ADMIN_TOKEN`. Neue Sitzungen → 503 `VOICE_STOPPED`, laufende enden binnen 15 s. Fällt der Ledger während einer Sitzung zweimal hintereinander aus, endet sie ebenfalls.
+- Bericht fürs Entwickler-Dashboard: `GET /voice/budget` (gleiches Token, ohne CORS). Liefert je Tag und Monat Sitzungen (anonym/verifiziert), Abbrüche, Ablehnungen, Sprachminuten, **geschätzte** Kosten, Reservierungen, unklare Buchungen, Restbudget, Warnstufe, Kill-Switch. `provider_billed_eur` bleibt `null`, bis die xAI-Rechnung abgeglichen wird. Conversion und Kosten je gewonnenem Kunden fehlen (keine Verknüpfung mit dem Checkout).
+- Verifizierte Anmeldung: HMAC-signiertes Token (`sub`, `scope:"voice"`, `exp` ≤ 1 h) im Parameter `vt`, Secret `VOICE_VERIFY_SECRET`. Einen Anmeldedienst, der Tokens ausstellt, gibt es noch nicht; ohne Secret bleibt jeder Besucher anonym (180 s).
+- Datenschutz: Der Ledger speichert weder IP-Adressen noch Anmelde-IDs, nur einen täglich wechselnden SHA-256-Schlüssel. Er ist getrennt von Kundenminuten und Mandanten.
+- Zeitzone für Tag und Monat: UTC.
+
+Text-Onboarding: KI-Auswertung nur mit `IMPORT_AI_CALLS_PER_DAY` (globales Tageslimit); ohne Wert oder bei Erreichen läuft der Import nur mit strukturierten Daten weiter (Warnung `KI_LIMIT`).
 
 Vor einem Deployment zusätzlich prüfen: Feldname des Audio-Payloads bei `input_audio_buffer.append` (hier `audio`), `XAI_VOICE_MODEL`, Laufzeitverhalten langer WebSocket-Sitzungen im Worker, DPA/ZDR mit xAI, Datenschutzerklärung (Mikrofon-Audio an xAI, USA). Danach `VOICE_ENABLED="true"` und `<meta name="vva-voice-url" content="wss://…/voice">` in `onboarding.html`.
 
-Tests: `npm test` (31 Tests, davon 10 für Stufe 2).
+Tests: `npm test` (53 Tests: Import, Sprach-Relay und 20 Kostenschutz-Tests nach Abschnitt 6 des Auftrags).

@@ -10,20 +10,39 @@ ALLOWED_ORIGINS = "https://voice.realsyncdynamicsai.de"
 REQUIRE_RATE_LIMIT = "true"
 RATE_LIMIT_PER_DAY = "10"
 XAI_TEXT_MODEL = "grok-4.3"                       # vor dem Deployment gegen docs.x.ai prüfen
+# Text-Onboarding: eigenes KI-Tageslimit über alle Besucher. Ohne Wert keine KI-Auswertung (fail-closed).
+# IMPORT_AI_CALLS_PER_DAY = "200"                 # VORSCHLAG, nicht freigegeben
 # Stufe 2 Sprach-Onboarding (WebSocket /voice) – fail-closed
 VOICE_ENABLED = "false"
 VOICE_MAX_SECONDS = "600"                         # Owner-Vorgabe; Code begrenzt zusätzlich hart auf 600
-VOICE_SESSIONS_PER_DAY = "3"
+VOICE_SESSIONS_PER_DAY = "3"                      # zusätzlich zur Gratiszeit: Schutz gegen viele Kurzsitzungen
 VOICE_ATTEMPTS_PER_DAY = "10"                     # Verbindungsversuche inkl. Fehlschläge
 VOICE_NAME = "eve"
 XAI_VOICE_MODEL = "grok-voice-latest"             # vor dem Deployment gegen docs.x.ai prüfen
-# Secret nur per `wrangler secret put XAI_API_KEY --name vva-onboarding-import-test`
+# Kostenbremse AP-VOICE-BUDGET-01 (src/budget.js). Ohne Tages- UND Monatsbudget startet keine Sitzung.
+VOICE_FREE_SECONDS = "180"                        # Owner-Vorgabe 13.12.: 3 Minuten ohne Anmeldung (Code-Obergrenze 180)
+VOICE_VERIFIED_SECONDS_PER_DAY = "600"            # nach verifizierter Anmeldung (Code-Obergrenze 600)
+VOICE_COST_USD_PER_MINUTE = "0.08"                # xAI Grok Voice laut docs.x.ai (Stand 08.12.2026)
+VOICE_USD_PER_EUR = "1.0855"                      # Wechselkurs der Kostenkalkulation vom 13.12.2026
+# VOICE_BUDGET_EUR_PER_DAY = "5"                  # VORSCHLAG Dominik 13.12., nicht freigegeben → bis dahin gesperrt
+# VOICE_BUDGET_EUR_PER_MONTH = "100"              # VORSCHLAG Dominik 13.12., nicht freigegeben
+# Secrets nur per `wrangler secret put … --name vva-onboarding-import-test`:
+#   XAI_API_KEY · VOICE_ADMIN_TOKEN (Bericht + Kill-Switch) · VOICE_VERIFY_SECRET (erst mit Anmeldedienst)
 
 # Tageslimit pro IP: atomarer Zähler je Schlüssel (Durable Object, serialisiert)
 [[durable_objects.bindings]]
 name = "IMPORT_QUOTA"
 class_name = "ImportQuota"
 
+# Akquisitions-Ledger (eine Instanz "global"): Reservierung, Abrechnung, Warnstufen, Kill-Switch
+[[durable_objects.bindings]]
+name = "VOICE_BUDGET"
+class_name = "VoiceBudget"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["ImportQuota"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["VoiceBudget"]
