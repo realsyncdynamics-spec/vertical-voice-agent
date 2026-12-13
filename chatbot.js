@@ -5,6 +5,8 @@
       a: "Es gibt drei Pakete (monatlich; gemäß § 19 UStG wird keine Umsatzsteuer berechnet): Starter 89 € (nur Web, 300 Minuten inklusive), Professional 199 € (Web plus Telefonie-Option, 1.000 Minuten) und Kanzlei / Praxis 349 € (Web plus Telefonie-Option, Datenschutzprüfung inklusive, 1.200 Minuten). Je Paket 1 Agent." },
     { k: ["minute","minuten","inklusiv","mehrminuten","folgepreis","überschreit"],
       a: "Inklusivminuten: Starter 300, Professional 1.000, Kanzlei / Praxis 1.200 pro Monat. Abgerechnet wird der monatliche Paketpreis." },
+    { k: ["abrechnung","abgerechnet","rechnung","aufgebraucht","verbraucht","kontingent","zusatzkosten","aufrunden","telefonkosten"],
+      a: "Sie zahlen nur den festen Monatspreis Ihres Pakets, ohne Zusatzminuten. Am Telefon zählt die Gesprächsdauer je Anruf, aufgerundet auf volle Minuten; das Kontingent gilt je Kalendermonat. Ist es aufgebraucht, nimmt der Telefonassistent bis zum Monatsende keine weiteren Anrufe an, es entstehen keine Zusatzkosten. Rufnummer und Gebühren Ihres Telefonie-Anbieters rechnet Ihr Anbieter ab. Übersicht: Abschnitt Pakete, Abrechnung im Überblick." },
     { k: ["branche","branchen","vorlage","handwerk","metzgerei","kfz","werkstatt","gastronomie","bäckerei","pizza","lieferservice","hausverwaltung","kanzlei","arzt","zahnarzt","steuer"],
       a: "Es gibt 8 Branchenvorlagen: Handwerk, Metzgerei, KFZ-Werkstatt & Autohaus, Gastronomie, Bäckerei & Pizza-Service, Hausverwaltung (Sensibilität standard) sowie Rechtsanwaltskanzlei, Arzt- & Zahnarztpraxis und Steuerberatung (erhöhte Sensibilität – Aktivierung nur nach dokumentierter Datenschutzprüfung)." },
     { k: ["metzgerei","metzger","fleischer"],
