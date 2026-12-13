@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Branchen-Entwürfe – SYNC Voice</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#0A1020;background:#fff}
+main{max-width:1100px;margin:0 auto;padding:40px clamp(20px,6vw,80px) 80px}
+h1{font:500 clamp(28px,3.6vw,48px)/1.1 'Inter Tight','Inter',sans-serif;letter-spacing:-.03em;margin:0}
+.draft{background:#FFF4E4;color:#5A3A00;font:500 13px/1.4 'Inter',sans-serif;padding:10px clamp(20px,6vw,80px);border-bottom:1px solid #F0D9B5}
+table{width:100%;border-collapse:collapse;margin-top:28px;font:400 15px/1.5 'Inter',sans-serif}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #DFE4ED;vertical-align:top}
+th{font:500 12px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#4A5878}
+a{color:#1F2A44}
+a:focus-visible{outline:2px solid #0A1020;outline-offset:3px;border-radius:4px}
+.tag{display:inline-block;font:500 11px 'JetBrains Mono',monospace;padding:2px 8px;border-radius:999px;border:1px solid #C7CFDE;color:#4A5878}
+.wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="draft" role="note"><strong>Entwurf – nicht veröffentlicht.</strong> Zwei Vorlagenvorschläge je Branche, alle aus <code>branchen/vorlage.html</code> und <code>branchen/profile.js</code>.</div>
+<main id="inhalt">
+  <h1>Branchen-Landingpages (Entwürfe)</h1>
+  <p><a href="../index.html">Zurück zur Startseite</a></p>
+  <div class="wrap"><table><thead><tr><th scope="col">Branche</th><th scope="col">Status</th><th scope="col">Slug (geplant)</th><th scope="col">Variante A</th><th scope="col">Variante B</th></tr></thead><tbody id="liste"></tbody></table></div>
+</main>
+<script src="profile.js"></script>
+<script>
+(function () {
+  var P = window.SYNC_PROFILE.PROFILE, tb = document.getElementById("liste");
+  Object.keys(P).forEach(function (k) {
+    var p = P[k], tr = document.createElement("tr");
+    function td(node) { var c = document.createElement("td"); if (typeof node === "string") c.textContent = node; else c.appendChild(node); tr.appendChild(c); }
+    td(p.label);
+    var s = document.createElement("span"); s.className = "tag"; s.textContent = p.pilot ? "Pilot" : "Vorlage"; td(s);
+    td("/branchen/" + p.landing.slug + "/");
+    p.landing.varianten.forEach(function (v) {
+      var a = document.createElement("a"); a.href = "vorlage.html?profil=" + k + "&variante=" + v.id; a.textContent = v.stil; td(a);
+    });
+    tb.appendChild(tr);
+  });
+})();
+</script>
+</body>
+</html>
