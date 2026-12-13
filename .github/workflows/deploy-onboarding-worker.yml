@@ -1,0 +1,69 @@
+# Deployment des Workers vva-onboarding-import (Domain-Import + Sprach-Onboarding).
+# Läuft NUR manuell (Actions → "Deploy Onboarding-Worker" → Run workflow).
+# Funktionen bleiben abgeschaltet (IMPORT_ENABLED/VOICE_ENABLED = "false" in wrangler.toml),
+# bis die Datenschutzerklärung ergänzt ist und der Owner das Einschalten freigibt.
+#
+# Benötigte Repository-Secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   – Berechtigung "Workers Scripts: Edit" (Konto-Ebene)
+#   CLOUDFLARE_ACCOUNT_ID  – Cloudflare-Konto-ID
+#   XAI_API_KEY            – xAI-API-Key (wird als Worker-Secret gesetzt, nie geloggt)
+name: Deploy Onboarding-Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Zur Bestätigung "deploy" eintippen'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-onboarding-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'deploy'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/vva-onboarding-import
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        run: npm test
+      - name: Secrets vorhanden?
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          XAI: ${{ secrets.XAI_API_KEY }}
+        run: |
+          missing=""
+          [ -n "$CF_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CF_ACCOUNT" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$XAI" ] || missing="$missing XAI_API_KEY"
+          if [ -n "$missing" ]; then echo "::error::Fehlende Secrets:$missing"; exit 1; fi
+      - name: Deploy (Funktionen bleiben abgeschaltet)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/vva-onboarding-import
+          secrets: |
+            XAI_API_KEY
+        env:
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+      - name: Health-Check
+        run: |
+          sleep 5
+          url="https://vva-onboarding-import-test.$(curl -fsS -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_API_TOKEN }}" "https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}/workers/subdomain" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).result.subdomain))').workers.dev/health"
+          echo "Health: $url"
+          body=$(curl -fsS "$url")
+          echo "$body"
+          echo "$body" | grep -q '"import_enabled":false'
+          echo "$body" | grep -q '"ai_configured":true'
