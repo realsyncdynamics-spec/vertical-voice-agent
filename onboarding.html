@@ -212,18 +212,20 @@
   <div class="container">
     <h1>Self-Service-Onboarding – in 6 Schritten selbst einrichten</h1>
     <p class="sub">
-      Sie richten Ihren Sprachassistenten komplett selbst ein – ohne Angebotsanfrage. Jede Eingabe wird sofort geprüft (Fail-Closed),
-      rechts sehen Sie live den Status und die Testgespräche. Am Ende laden Sie Konfiguration und Protokoll herunter.
+      Starten Sie mit einer kurzen Branchenvorlage und ergänzen Sie später bei Bedarf Ihren eigenen Fragen-Antwort-Katalog. Dieser lokale Entwurf richtet keinen Telefonanschluss ein und verbindet keinen Kalender.
     </p>
     <div class="card" style="border-color: var(--accent);">
       <div class="step-title">So geht's – Kurzanleitung</div>
       <ol style="margin: 0 0 0 18px; font-size: 0.9rem; line-height: 1.7; color: #cbd5e1;">
         <li><strong>Schritt 1:</strong> Klicken Sie auf Ihre Branche (z. B. „Handwerk“).</li>
-        <li><strong>Schritt 2:</strong> Betriebsname, Übergabe-Kontakt, Paket, Kanal und Kalender (Google empfohlen) auswählen.</li>
+        <li><strong>Schritt 2:</strong> Betriebsdaten eintragen und die branchenspezifischen Rückfragen durchgehen.</li>
         <li><strong>Schritt 3:</strong> Öffnungszeiten je Tag eintragen, Feiertage aktivieren, Betriebsferien eintragen.</li>
-        <li><strong>Schritt 4:</strong> Häkchen bei den Freigaben setzen (KI-Offenlegung Pflicht; Telefonie/Datenschutz je nach Paket und Branche).</li>
-        <li><strong>Schritt 5:</strong> Rechts muss „ACTIVE · VALIDATED“ stehen – sonst nennt der rote Hinweis, was fehlt.</li>
-        <li><strong>Schritt 6:</strong> „Konfig (.json) speichern“ und „Onboarding-Protokoll (.md)“ klicken – fertig.</li>
+        <li><strong>Schritt 4:</strong> Freigaben nur setzen, wenn sie tatsächlich dokumentiert sind.</li>
+        <li><strong>Schritt 5:</strong> Prüfen Sie den Entwurf. Die Anzeige schaltet weder Telefonie noch Kalender frei.</li>
+        <li><strong>Schritt 6:</strong> Kalender und weitere Systeme des Betriebs als Bedarf angeben – es wird nichts verbunden.</li>
+        <li><strong>Schritt 7:</strong> Wunsch nach einer eigenen Branchen-Landingpage festhalten und die passende Branchenseite ansehen.</li>
+        <li><strong>Schritt 8:</strong> Rufnummer für später auswählen – es wird nichts reserviert oder geschaltet.</li>
+        <li><strong>Schritt 9:</strong> „Konfig (.json) speichern“ und „Onboarding-Protokoll (.md)“ klicken – fertig.</li>
       </ol>
       <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;">
         Ausführlich mit Erklärung jedes Feldes: <a href="anleitung.html" style="color: var(--accent);">Klickanleitung für Kunden</a>.
@@ -274,6 +276,8 @@
             </button>
           </div>
           <div id="branch-specific-hint" style="font-size: 0.85rem; color: var(--text-muted);"></div>
+          <div class="form-group" style="margin-top:14px"><strong>Branchenspezifischer Gesprächsleitfaden</strong><p id="industry-guide" style="margin:6px 0;color:var(--text-muted);font-size:.88rem"></p></div>
+          <div class="form-group"><label for="faq-editor">Erweitertes Onboarding: eigene Antworten (optional)</label><textarea id="faq-editor" rows="5" placeholder="Eine Frage und Antwort pro Zeile, getrennt durch |&#10;Beispiel: Liefern Sie nach Neuhaus? | Ja, innerhalb des Ortsgebiets."></textarea></div>
         </div>
 
         <!-- SCHNELLSTART: Domain-Import (nur sichtbar, wenn eine Import-Adresse konfiguriert ist) -->
@@ -317,11 +321,11 @@
           <div class="step-title"><span class="step-num">2</span> Betriebsdaten & Paket zuordnen</div>
           <div class="form-group">
             <label for="ob-name">Mandanten- / Betriebsname *</label>
-            <input type="text" id="ob-name" value="SHK Meisterbetrieb Rennsteig" oninput="runOnboardingPipeline()" />
+            <input type="text" id="ob-name" value="" placeholder="z. B. Musterbetrieb GmbH" oninput="runOnboardingPipeline()" />
           </div>
           <div class="form-group">
             <label for="ob-handoff" id="lbl-handoff">Notdienst- / Handoff-Ziel für sofortige Übergabe *</label>
-            <input type="text" id="ob-handoff" value="Bereitschaftsdienst +49 3679 000111" oninput="runOnboardingPipeline()" />
+            <input type="text" id="ob-handoff" value="" placeholder="Team, Durchwahl oder externe Rufnummer" oninput="runOnboardingPipeline()" />
           </div>
           <div class="form-group">
             <input type="hidden" id="ob-hours" value="" />
@@ -503,23 +507,62 @@
             <div style="display: flex; align-items: center; gap: 10px;">
               <span class="step-num">5</span> Fail-Closed-Prüfung & Live-Status
             </div>
-            <span id="status-pill" class="badge badge-ok">ACTIVE</span>
+            <span id="status-pill" class="badge badge-warn">ENTWURF · NICHT AKTIV</span>
           </div>
           <div id="validation-summary" style="margin-bottom: 16px; font-size: 0.9rem;"></div>
 
-          <h4 style="font-size: 0.92rem; margin-bottom: 10px; color: #cbd5e1;">Automatischer 3-Stufen-Branchen-Smoke-Test:</h4>
+          <h4 style="font-size: 0.92rem; margin-bottom: 10px; color: #cbd5e1;">Beispielhafte Gesprächsszenarien (keine Live-Tests, keine Tool-Ausführung):</h4>
           <div id="smoke-list"></div>
         </div>
 
         <div class="card">
+          <div class="step-title"><span class="step-num">6</span> Kalender & Werkzeuge – Bedarf erfassen</div>
+          <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:12px">Fragen Sie, welches System für Termine und Aufträge verbindlich ist. Diese Angaben dokumentieren nur den Bedarf; eine Verbindung oder Freigabe entsteht dadurch nicht.</p>
+          <div class="form-group"><label for="calendar-system">Welchen Kalender oder Buchungsdienst nutzt der Betrieb?</label><select id="calendar-system"><option value="unknown">Weiß ich noch nicht</option><option value="google">Google Kalender / Google Workspace</option><option value="microsoft">Microsoft 365 / Outlook</option><option value="booking_api">Andere Buchungssoftware mit API oder Connector</option><option value="none">Kein Kalender, Termine zunächst nur aufnehmen</option></select></div>
+          <div class="form-group"><strong>Welche Kalenderaktionen sollen später möglich sein?</strong>
+            <label class="check-row"><input type="checkbox" name="calendar-action" value="availability" /><span>Verfügbarkeit abfragen und freie Zeiten nennen</span></label>
+            <label class="check-row"><input type="checkbox" name="calendar-action" value="create" /><span>Termin nach ausdrücklicher Bestätigung eintragen</span></label>
+            <label class="check-row"><input type="checkbox" name="calendar-action" value="reschedule" /><span>Bestehenden Termin finden und nach Bestätigung umbuchen</span></label>
+            <label class="check-row"><input type="checkbox" name="calendar-action" value="cancel" /><span>Termin nach eindeutiger Zuordnung und Bestätigung absagen</span></label>
+          </div>
+          <div class="form-group"><strong>Welche weiteren Systeme sollen angebunden werden?</strong>
+            <label class="check-row"><input type="checkbox" name="tool-system" value="crm" /><span>CRM/Kundendaten: Kontakt finden oder Rückrufaufgabe anlegen</span></label>
+            <label class="check-row"><input type="checkbox" name="tool-system" value="ticketing" /><span>Tickets/Helpdesk: Anliegen oder Störung dokumentieren</span></label>
+            <label class="check-row"><input type="checkbox" name="tool-system" value="dispatch" /><span>Disposition/Auftragsverwaltung: Einsatz oder Auftrag anfragen</span></label>
+            <label class="check-row"><input type="checkbox" name="tool-system" value="orders" /><span>Bestell-/Kassensystem: Bestellung aufnehmen oder Status prüfen</span></label>
+            <label class="check-row"><input type="checkbox" name="tool-system" value="email_sms" /><span>E-Mail/SMS: Bestätigung oder Rückrufhinweis senden</span></label>
+            <label class="check-row"><input type="checkbox" name="tool-system" value="api_webhook" /><span>Anderes System per API/Webhook oder Automationsplattform</span></label>
+          </div>
+          <div class="form-group"><label for="integration-names">Name des Systems / Ansprechperson (falls bekannt)</label><input id="integration-names" type="text" maxlength="240" placeholder="z. B. Praxissoftware, CRM oder Auftragsprogramm" /></div>
+          <p id="integration-guide" style="font-size:.84rem;color:var(--text-muted)"></p>
+          <p style="font-size:.82rem;color:var(--text-muted)">Echte Aktionen brauchen eine unterstützte API/Connector, Kundenfreigabe, sichere OAuth-Verbindung und klare Regeln. Ohne Schnittstelle bleibt es bei Anliegenaufnahme und menschlicher Bestätigung.</p>
+        </div>
+        <div class="card" id="landing-page-requirements">
+          <div class="step-title"><span class="step-num">7</span> Eigene Branchen-Landingpage</div>
+          <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:10px">Für jede unterstützte Branche soll eine eigene Seite mit passendem Nutzen, Gesprächsbeispiel, FAQ und Handlungsaufruf erstellt werden können. Im Kunden-Onboarding halten wir hier nur den Bedarf fest.</p>
+          <div class="form-group"><label for="landing-page-choice">Soll für diesen Betrieb eine individuelle Landingpage vorbereitet werden?</label><select id="landing-page-choice"><option value="later">Später entscheiden</option><option value="yes">Ja, Entwurf anfragen</option><option value="no">Nein</option></select></div>
+          <div class="form-group"><label for="landing-page-url">Gewünschter Seitenname oder URL (optional)</label><input id="landing-page-url" type="text" maxlength="160" placeholder="z. B. /branchen/handwerk/musterbetrieb" /></div>
+          <div class="form-group"><label for="landing-page-content">Besonderheiten, Leistungen und gewünschter Handlungsaufruf</label><textarea id="landing-page-content" rows="3" maxlength="1200" placeholder="z. B. Notdienstzeiten, Einsatzgebiet, Rückruf oder Terminwunsch"></textarea></div>
+          <div class="form-group"><strong>Branchenspezifischer Landingpage-Vorschlag</strong><p id="landing-page-template-preview" style="white-space:pre-line;font-size:.86rem;color:var(--text-muted);margin-top:8px"></p><p style="font-size:.86rem;margin-top:6px"><a id="landing-page-template-link" href="branchen/" target="_blank" rel="noopener" style="color:var(--accent)">Branchenseiten ansehen</a> · <a href="branchen/" target="_blank" rel="noopener" style="color:var(--accent)">alle acht Branchen</a></p></div>
+          <p style="font-size:.82rem;color:var(--text-muted)">Die Auswahl erstellt oder veröffentlicht noch keine Seite. Für alle acht Branchen können zunächst wiederverwendbare Vorlagen entstehen; kundenspezifische Seiten benötigen geprüfte Inhalte und Freigabe.</p>
+        </div>
+        <div class="card">
+          <div class="step-title"><span class="step-num">8</span> Rufnummer – Auswahl für später</div>
+          <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:10px">Die technische Verfügbarkeit hängt vom Telefonie-Anbieter und der Anbindung ab. Diese Auswahl reserviert oder schaltet keine Nummer.</p>
+          <label class="check-row"><input type="radio" name="number-choice" value="keep" /><span>Bestehende Nummer behalten und – falls unterstützt – bedingt oder vollständig weiterleiten.</span></label>
+          <label class="check-row"><input type="radio" name="number-choice" value="new" /><span>Neue Nummer für den Agenten verwenden. Für einen isolierten Test oft einfacher; Verfügbarkeit und Kosten beim Anbieter prüfen.</span></label>
+          <label class="check-row"><input type="radio" name="number-choice" value="later" checked /><span>Später entscheiden, sobald Anbieter und Weiterleitungsweg feststehen.</span></label>
+          <p style="font-size:.82rem;color:var(--text-muted)">Eine Weiterleitung auf dieselbe Mobilnummer als Übergabe-Ziel kann eine Schleife erzeugen; Übergabe-Ziel getrennt festlegen.</p>
+        </div>
+        <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-            <h4 style="font-size: 0.95rem;"><span class="step-num">6</span> Konfiguration & Protokoll herunterladen</h4>
+            <h4 style="font-size: 0.95rem;"><span class="step-num">9</span> Konfiguration & Protokoll herunterladen</h4>
             <div style="display: flex; gap: 8px;">
               <button type="button" class="btn btn-primary" onclick="downloadJson()">Konfig (.json) speichern</button>
               <button type="button" class="btn btn-secondary" onclick="downloadProtocol()">Onboarding-Protokoll (.md)</button>
             </div>
           </div>
-          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Die Datei enthält alle Einstellungen (ohne Passwörter oder Zugangsdaten). Damit ist Ihr Self-Service-Onboarding abgeschlossen; die Kalenderverbindung (Google oder Outlook) erfolgt mit Ihrem eigenen Konto.</p>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Die Datei enthält Ihren Konfigurationsentwurf. Sie aktiviert weder Telefonie noch Kalender. Zugangsdaten werden nicht erfasst.</p>
           <div class="code-box" id="json-preview"></div>
         </div>
       </div>
@@ -532,9 +575,9 @@
         label: "Handwerk",
         sensitivity: "standard",
         defaultPkg: "professional",
-        defaultChannel: "telephony",
-        defaultName: "SHK Meisterbetrieb Rennsteig",
-        defaultHandoff: "Bereitschaftsdienst +49 3679 000111",
+        defaultChannel: "web",
+        defaultName: "",
+        defaultHandoff: "",
         handoffLabel: "Notdienst- / Bereitschafts-Kontakt für Gefahren-Handoff *",
         hint: "Vorlage Handwerk (trades): Erlaubt Terminbuchung (schedule_appointment). Bei Gasgeruch, Rohrbruch oder Stromausfall erfolgt ein sofortiger Handoff ohne Preis-/Reparaturzusage.",
         tools: ["lookup_kb", "create_ticket", "schedule_appointment", "handoff_human"],
@@ -552,8 +595,8 @@
         sensitivity: "standard",
         defaultPkg: "starter",
         defaultChannel: "web",
-        defaultName: "Landmetzgerei Thüringer Wald",
-        defaultHandoff: "Filialleitung / Fachpersonal Theke",
+        defaultName: "",
+        defaultHandoff: "",
         handoffLabel: "Fachpersonal-Kontakt für Allergen- & Reklamations-Handoff *",
         hint: "Vorlage Metzgerei (butcher): Kein schedule_appointment freigegeben. Bei schweren Allergien oder Fragen nach Spurenfreiheit erfolgt sofortige Übergabe an das Fachpersonal.",
         tools: ["lookup_kb", "create_ticket", "handoff_human"],
@@ -570,9 +613,9 @@
         label: "Rechtsanwaltskanzlei",
         sensitivity: "elevated",
         defaultPkg: "kanzlei",
-        defaultChannel: "telephony",
-        defaultName: "Rechtsanwaltskanzlei Muster & Kollegen",
-        defaultHandoff: "Kanzleisekretariat Durchwahl -10",
+        defaultChannel: "web",
+        defaultName: "",
+        defaultHandoff: "",
         handoffLabel: "Sekretariats-Kontakt für Fristsachen & Eilrechtsschutz *",
         hint: "Vorlage Kanzlei (law_office): Elevated Sensitivity! Aktivierung wird technisch blockiert, solange die dokumentierte Datenschutzprüfung nicht bestätigt ist. Keine Rechtsberatung, keine Fristenprüfung.",
         tools: ["lookup_kb", "create_ticket", "schedule_appointment", "handoff_human"],
@@ -589,9 +632,9 @@
         label: "KFZ-Werkstatt & Autohaus",
         sensitivity: "standard",
         defaultPkg: "professional",
-        defaultChannel: "telephony",
-        defaultName: "Autohaus & Meisterwerkstatt Rennsteig",
-        defaultHandoff: "Werkstattleitung +49 3679 000222",
+        defaultChannel: "web",
+        defaultName: "",
+        defaultHandoff: "",
         handoffLabel: "Werkstattleiter- / Pannen-Kontakt für Sofort-Handoff *",
         hint: "Vorlage KFZ-Werkstatt (auto_repair): Erlaubt Werkstatt-Terminbuchung. Bei Unfall, Panne oder Brems-/Warnleuchtendefekt erfolgt sofortiger Handoff ohne Weiterfahr-Freigabe.",
         tools: ["lookup_kb", "create_ticket", "schedule_appointment", "handoff_human"],
@@ -609,8 +652,8 @@
         sensitivity: "standard",
         defaultPkg: "starter",
         defaultChannel: "web",
-        defaultName: "Gasthaus & Bäckerei Waldblick",
-        defaultHandoff: "Serviceleitung Restaurant",
+        defaultName: "",
+        defaultHandoff: "",
         handoffLabel: "Serviceleitungs-Kontakt für Allergie- & Bankett-Handoff *",
         hint: "Vorlage Gastronomie (gastronomy): Erlaubt Tischreservierungen. Bei schweren Allergien (Zöliakie/Erdnuss) erfolgt sofortige Übergabe ohne Spurenfreiheitsgarantie.",
         tools: ["lookup_kb", "create_ticket", "schedule_appointment", "handoff_human"],
@@ -627,9 +670,9 @@
         label: "Hausverwaltung & Immobilien",
         sensitivity: "standard",
         defaultPkg: "professional",
-        defaultChannel: "telephony",
-        defaultName: "Hausverwaltung Thüringer Immobilien",
-        defaultHandoff: "24h-Havariedienst +49 3679 000333",
+        defaultChannel: "web",
+        defaultName: "",
+        defaultHandoff: "",
         handoffLabel: "Havariedienst- / Objektbetreuer-Kontakt für Notfall-Handoff *",
         hint: "Vorlage Hausverwaltung (property_management): Nimmt Schadensmeldungen auf und leitet Rohrbruch, Heizungsausfall oder Aufzugseinschluss sofort weiter.",
         tools: ["lookup_kb", "create_ticket", "schedule_appointment", "handoff_human"],
@@ -646,9 +689,9 @@
         label: "Arzt- & Zahnarztpraxis",
         sensitivity: "elevated",
         defaultPkg: "kanzlei",
-        defaultChannel: "telephony",
-        defaultName: "Gemeinschaftspraxis Dr. med. Muster",
-        defaultHandoff: "Praxis-Empfang Durchwahl -11",
+        defaultChannel: "web",
+        defaultName: "",
+        defaultHandoff: "",
         handoffLabel: "Praxisteam-Kontakt für Schmerz- & Notfall-Handoff *",
         hint: "Vorlage Arzt-/Zahnarztpraxis (medical_practice): Elevated Sensitivity (§ 203 StGB)! Zwingend dokumentierte Datenschutzprüfung erforderlich. Keine Diagnosen oder Befundauskünfte.",
         tools: ["lookup_kb", "create_ticket", "schedule_appointment", "handoff_human"],
@@ -665,9 +708,9 @@
         label: "Steuerberatung & Wirtschaftsprüfung",
         sensitivity: "elevated",
         defaultPkg: "kanzlei",
-        defaultChannel: "telephony",
-        defaultName: "Steuerberatungskanzlei Muster & Partner",
-        defaultHandoff: "Kanzleisekretariat Durchwahl -20",
+        defaultChannel: "web",
+        defaultName: "",
+        defaultHandoff: "",
         handoffLabel: "Sekretariats-Kontakt für Finanzamt-Fristen & Prüfungen *",
         hint: "Vorlage Steuerberatung (tax_advisory): Elevated Sensitivity! Zwingend dokumentierte Datenschutzprüfung erforderlich. Keine Steuerberatung oder Fristverlängerungszusage.",
         tools: ["lookup_kb", "create_ticket", "schedule_appointment", "handoff_human"],
@@ -711,6 +754,68 @@
       document.getElementById("vp-selected").innerHTML = sel ? `Gewählt: <b>${sel.name}</b> (<code>${sel.voice_id}</code>) – ${sel.beschreibung}` : "";
     }
     function pickVoice(id) { document.getElementById("ob-voice").value = id; renderVoicePicker(); runOnboardingPipeline(); }
+    const LANDING_PAGE_TEMPLATES = {
+      trades: { name: "Handwerk", headline: "Mehr Zeit auf der Baustelle. Wir nehmen Anrufe an.", promise: "Rückruf- und Terminwünsche strukturiert erfassen, dringende Störungen nach Ihren Regeln weiterleiten.", sections: "Leistungen und Einsatzgebiet · Notfall-/Bereitschaftsablauf · Ablauf vom Anruf bis zum Rückruf · FAQ zu Terminen und Anfahrt", faq: "Welche Gewerke übernehmen Sie? | In welchen Orten sind Sie unterwegs? | Was passiert bei einem Notfall?", cta: "Rückruf anfragen" },
+      butcher: { name: "Metzgerei", headline: "Vorbestellen, Öffnungszeiten erfahren, Team erreichen.", promise: "Telefonische Vorbestellungen und Rückfragen aufnehmen, ohne Verfügbarkeit oder Allergenfreiheit zu versprechen.", sections: "Sortiment und Filialen · Vorbestellfristen und Abholung · geprüfte Allergenhinweise · FAQ zu Angeboten", faq: "Bis wann kann ich vorbestellen? | Wo hole ich die Bestellung ab? | Wie erhalte ich eine verbindliche Allergen-Auskunft?", cta: "Vorbestellung anfragen" },
+      law_office: { name: "Rechtsanwaltskanzlei", headline: "Kein wichtiger Anruf geht im Kanzleialltag verloren.", promise: "Anliegen und Rückrufwünsche geordnet aufnehmen; keine Rechtsberatung, Fristenprüfung oder Mandatsannahme durch den Agenten.", sections: "Tätigkeitsgebiete · Ablauf der Erstkontaktaufnahme · dringende Fristsachen und menschliche Übergabe · FAQ zu Erstgespräch und Unterlagen", faq: "Welche Informationen helfen beim Rückruf? | Wie erreiche ich die Kanzlei bei einer dringenden Fristsache? | Wann entsteht ein Mandat?", cta: "Rückruf durch die Kanzlei anfragen" },
+      auto_repair: { name: "KFZ-Werkstatt", headline: "Werkstattanfragen annehmen, Serviceannahme entlasten.", promise: "Terminwünsche und Fahrzeuganliegen strukturiert erfassen; Sicherheitsfälle direkt an Ihr Team weiterleiten.", sections: "Leistungen und Marken · Termin- und Annahmeprozess · Panne/Warnleuchte: sichere Übergabe · FAQ zu Inspektion und Reifen", faq: "Welche Fahrzeugdaten soll ich bereithalten? | Wie vereinbare ich einen Werkstatttermin? | Was mache ich bei einer Panne?", cta: "Werkstatttermin anfragen" },
+      gastronomy: { name: "Gastronomie, Bäckerei & Pizza", headline: "Bestellungen und Reservierungen auch dann aufnehmen, wenn es voll ist.", promise: "Bestell- und Reservierungswünsche nach Ihren Regeln aufnehmen; Verfügbarkeit und Allergene nur aus freigegebenen Informationen nennen.", sections: "Speisekarte/Angebot · Liefergebiet oder Reservierungsregeln · Abholung und Öffnungszeiten · FAQ zu Allergenen", faq: "Liefern Sie an meine Adresse? | Kann ich für heute vorbestellen? | Wo frage ich verbindliche Allergeninformationen an?", cta: "Bestellung oder Reservierung anfragen" },
+      property_management: { name: "Hausverwaltung", headline: "Meldungen geordnet aufnehmen. Dringendes richtig weiterleiten.", promise: "Objekt, Problem und Erreichbarkeit erfassen; Notfälle über den vereinbarten Bereitschaftsweg melden.", sections: "Mieter- und Eigentümer-Service · Schadensmeldung Schritt für Schritt · Notfallkontakte und Zuständigkeit · FAQ zu Rückmeldung", faq: "Welche Angaben braucht die Verwaltung bei einem Schaden? | Wen erreiche ich außerhalb der Geschäftszeit? | Wie erhalte ich eine Vorgangsnummer?", cta: "Schaden oder Anliegen melden" },
+      medical_practice: { name: "Arzt- & Zahnarztpraxis", headline: "Das Praxisteam bleibt erreichbar – auch während der Behandlung.", promise: "Termin- und Rückrufwünsche nach Praxisregeln erfassen; keine Diagnose oder Befundauskunft durch den Agenten.", sections: "Sprechzeiten und Leistungen · Terminwunsch und Rezeptanliegen nach Praxisregeln · dringende Fälle und 112-Hinweis · FAQ zu Erreichbarkeit", faq: "Wie kann ich einen Terminwunsch hinterlassen? | Wie erreiche ich das Praxisteam bei dringenden Beschwerden? | Wo frage ich Befunde an?", cta: "Rückruf oder Terminwunsch hinterlassen" },
+      tax_advisory: { name: "Steuerberatung", headline: "Mandantenanrufe strukturiert aufnehmen – Fristsachen sichtbar machen.", promise: "Anliegenkategorie und Rückrufwunsch erfassen; keine Steuerberatung, Fristprüfung oder Zusage durch den Agenten.", sections: "Beratungsfelder · Kontaktaufnahme und Rückruf · dringende Fristthemen an das Kanzleiteam · FAQ zu Unterlagen und Erstgespräch", faq: "Welche Unterlagen soll ich für einen Rückruf bereithalten? | Wie kennzeichne ich ein dringendes Schreiben? | Wann meldet sich das Kanzleiteam?", cta: "Rückruf durch das Kanzleiteam anfragen" }
+    };
+    const INTEGRATION_GUIDES = {
+      trades: "Typisch: Kalender für Vor-Ort-Termine, Ticket/Auftragsverwaltung für Störungen, Disposition für Notfälle.",
+      butcher: "Typisch: Bestell-/Kassensystem für Vorbestellungen und Warenverfügbarkeit; Allergene aus bestätigter Produktinformation.",
+      law_office: "Typisch: Kanzleikalender und Akten-/CRM-System. Nur minimale Kontaktdaten erfassen; keine vertraulichen Falldetails ohne geprüften Prozess.",
+      auto_repair: "Typisch: Werkstattplanung und Auftragsverwaltung; Fahrzeugdaten nur nach festgelegtem Datenschutzprozess.",
+      gastronomy: "Typisch: Reservierungssystem, Bestell-/Kassensystem und Liefergebiet; Allergene aus freigegebener Quelle.",
+      property_management: "Typisch: Ticketsystem und Objekt-/Mieterverwaltung, bei Notfällen zusätzlich Bereitschafts- oder Dispositionsweg.",
+      medical_practice: "Typisch: Praxiskalender und ggf. Praxisverwaltungssystem. Schnittstelle und Datenschutzbedingungen vorab prüfen.",
+      tax_advisory: "Typisch: Kanzleikalender und CRM/Dokumentenworkflow; sensible Mandatsdaten nur nach geprüftem Berechtigungskonzept."
+    };
+    const INDUSTRY_GUIDES = {
+      trades: "Handwerk: Einsatzort, Gewerk, Problem, seit wann, akute Gefahr, Zugang und Zeitfenster. Bei Gas, Wasser oder Strom Gefahr einschätzen und sofort an Menschen übergeben; keine Preis- oder Reparaturzusage.",
+      butcher: "Metzgerei: Produkt, Menge, Abholzeit, Filiale, Name und Rückrufnummer. Bei Allergenen, Spuren oder Reklamationen Fachpersonal fragen; keine Spurenfreiheitsgarantie.",
+      law_office: "Kanzlei: Name/Kontakt, Gegenseite, Rechtsgebiet, kurze Anliegenaufnahme und vom Anrufer genanntes Fristdatum. Keine Rechtsberatung, Fristenprüfung oder Mandatsannahme; Eilsachen sofort ans Sekretariat.",
+      auto_repair: "KFZ: Modell, Anliegen/Warnleuchte, fahrbereit ja/nein, Wunschzeit und Rückrufnummer. Bei Unfall, Rauch oder Bremsdefekt nicht zur Weiterfahrt raten; Serviceannahme einschalten.",
+      gastronomy: "Gastronomie/Bäckerei/Pizza: Bestellung oder Reservierung, Menge/Personen, Abhol- oder Lieferzeit, Adresse und Extras. Allergene nur anhand geprüfter Angaben nennen; bei Unsicherheit Team fragen.",
+      property_management: "Hausverwaltung: Objekt/Wohnung, Rückrufnummer, Schaden, Beginn, Dringlichkeit und Zugang. Bei Brand, Gas, Wassereinbruch oder Aufzugseinschluss Notfallweg auslösen; keine Kostenübernahme zusagen.",
+      medical_practice: "Arztpraxis: Name, erforderliche Zuordnung, Rückrufnummer, Anliegenkategorie und Terminwunsch. Keine Diagnose oder Befunddaten bewerten; akute Lebensgefahr: 112, dringende Beschwerden ans Praxisteam.",
+      tax_advisory: "Steuerberatung: Name/Firma, Rückrufnummer, Anliegenkategorie, Rückrufwunsch und vom Anrufer genanntes Fristdatum. Keine Steuerberatung oder Fristprüfung; Eilsachen ans Kanzleiteam."
+    };
+    // Branchenseiten im Repo (branchen/<slug>/index.html). Öffentlich erst nach Merge und Freigabe.
+    const LANDING_PAGE_PATHS = {
+      trades: "branchen/handwerk/",
+      butcher: "branchen/metzgerei/",
+      law_office: "branchen/kanzlei/",
+      auto_repair: "branchen/kfz-werkstatt/",
+      gastronomy: "branchen/gastronomie-baeckerei-pizza/",
+      property_management: "branchen/hausverwaltung/",
+      medical_practice: "branchen/arztpraxis/",
+      tax_advisory: "branchen/steuerberatung/"
+    };
+    const PUBLIC_SITE_BASE = "https://voice.realsyncdynamicsai.de/";
+    // Kalender-Rückfragen je Branche (nur Bedarf, keine Verbindung)
+    const CALENDAR_QUESTIONS = {
+      trades: "Frage an den Betrieb: Wo stehen heute Vor-Ort-Termine und Notdienste – im Kalender, im Auftragsprogramm oder auf Papier?",
+      butcher: "Frage an den Betrieb: Werden Vorbestellungen in einem Kassen- oder Bestellsystem geführt? Ein Kalender ist meist nicht nötig.",
+      law_office: "Frage an die Kanzlei: Welcher Kalender ist für Rückruf- und Besprechungstermine maßgeblich, und wer darf ihn einsehen?",
+      auto_repair: "Frage an die Werkstatt: Plant die Serviceannahme Termine im Kalender oder in einer Werkstattplanung? Gibt es feste Zeitfenster für Reifen oder Inspektion?",
+      gastronomy: "Frage an den Betrieb: Laufen Reservierungen über ein Reservierungssystem, Bestellungen über ein Kassensystem oder beides auf Papier?",
+      property_management: "Frage an die Verwaltung: Werden Schäden in einem Ticket- oder Verwaltungssystem erfasst? Wer hat Bereitschaft?",
+      medical_practice: "Frage an die Praxis: Welche Praxissoftware führt den Terminkalender, und gibt es eine freigegebene Schnittstelle?",
+      tax_advisory: "Frage an die Kanzlei: Welcher Kalender gilt für Mandantentermine, und in welchem System werden Rückrufe dokumentiert?"
+    };
+    function renderBranchGuides(bKey) {
+      document.getElementById("industry-guide").textContent = INDUSTRY_GUIDES[bKey];
+      document.getElementById("integration-guide").textContent = CALENDAR_QUESTIONS[bKey] + " " + INTEGRATION_GUIDES[bKey];
+      const lp = LANDING_PAGE_TEMPLATES[bKey];
+      document.getElementById("landing-page-template-preview").textContent = "Vorschlag für " + lp.name + "\n\nHeadline: " + lp.headline + "\nVersprechen: " + lp.promise + "\nSeitenaufbau: " + lp.sections + "\nFAQ-Start: " + lp.faq + "\nCTA: " + lp.cta;
+      const link = document.getElementById("landing-page-template-link");
+      link.href = LANDING_PAGE_PATHS[bKey];
+      link.textContent = "Branchenseite ansehen: /" + LANDING_PAGE_PATHS[bKey];
+    }
     // opts.keepValues: nur Branche wechseln, bereits bestätigte Angaben und Freigabe-Häkchen nicht überschreiben
     // (genutzt vom Sprach-Onboarding).
     function setBranch(bKey, opts) {
@@ -722,6 +827,7 @@
       if (opts && opts.keepValues) {
         document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
         document.getElementById("branch-specific-hint").textContent = tpl.hint;
+        renderBranchGuides(bKey);
         renderVoicePicker();
         runOnboardingPipeline();
         return;
@@ -731,9 +837,10 @@
       document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
       document.getElementById("ob-pkg").value = tpl.defaultPkg;
       document.getElementById("ob-channel").value = tpl.defaultChannel;
-      document.getElementById("chk-telephony").checked = (tpl.defaultChannel === "telephony");
-      document.getElementById("chk-privacy").checked = (tpl.sensitivity === "elevated");
+      document.getElementById("chk-telephony").checked = false;
+      document.getElementById("chk-privacy").checked = false;
       document.getElementById("branch-specific-hint").textContent = tpl.hint;
+      renderBranchGuides(bKey);
       document.getElementById("ob-voice").value = (VOICE_REC[bKey] || ["eve"])[0];
       renderVoicePicker();
       runOnboardingPipeline();
@@ -776,9 +883,7 @@
       const calId = document.getElementById("ob-calendar-id").value.trim();
       const outlookMailbox = document.getElementById("ob-outlook-mailbox").value.trim();
       document.getElementById("row-outlook-mailbox").style.display = calProvider === "outlook_calendar" ? "" : "none";
-      document.getElementById("ob-calendar-note").textContent = calProvider === "outlook_calendar"
-        ? "Hinweis: Bei Outlook kann es zu Verbindungsproblemen kommen. Termine lassen sich über die Anbindung derzeit nicht löschen – abgesagte Termine müssen Sie ggf. selbst in Outlook entfernen. Gebucht wird immer im Kalender des verbundenen Outlook-Kontos."
-        : "Empfohlen: Freie Zeiten werden vor jeder Buchung zweimal geprüft; Termine lassen sich über die Anbindung auch wieder entfernen.";
+      document.getElementById("ob-calendar-note").textContent = "Kalenderangaben sind hier nur Konfigurationswünsche. Der Telefon-Worker kann aktuell keine Verfügbarkeit prüfen, Termine buchen, umbuchen oder stornieren.";
 
       const aiDisc = document.getElementById("chk-disclosure").checked;
       const telApp = document.getElementById("chk-telephony").checked;
@@ -808,20 +913,20 @@
       }
 
       const valid = errors.length === 0;
-      const effectiveStatus = valid ? "active" : "paused";
-      const enabledTools = valid ? tpl.tools : [];
+      const effectiveStatus = "draft";
+      const enabledTools = [];
       const agentId = `vva-${currentBranch}-${slugify(name)}`;
       const greeting = tpl.greetingTpl.replace("{name}", name || "Ihrem Betrieb").replace("{handoff}", handoff);
 
       const pill = document.getElementById("status-pill");
       if (valid) {
         pill.className = "badge badge-ok";
-        pill.textContent = "ACTIVE · VALIDATED";
+        pill.textContent = "ENTWURF · NICHT AKTIV";
         document.getElementById("validation-summary").innerHTML =
           `<span style="color: #34d399; font-weight: 600;">Fail-Closed-Prüfung bestanden:</span> Alle Pflichtfreigaben liegen vor. Werkzeuge (<code>${enabledTools.join(", ")}</code>) sind aktiv freigeschaltet.`;
       } else {
         pill.className = "badge badge-err";
-        pill.textContent = "PAUSED · FAIL-CLOSED";
+        pill.textContent = "ENTWURF · PRÜFPUNKTE OFFEN";
         document.getElementById("validation-summary").innerHTML =
           `<span style="color: #f87171; font-weight: 600;">Fail-Closed-Sperre aktiv (${errors.join(", ")}):</span> Status auf <code>paused</code> gesetzt, alle Werkzeuge gesperrt (<code>enabled_tools: []</code>).`;
       }
@@ -855,11 +960,38 @@
           overage_eur_per_min: pkg.over
         },
         channel: channel,
-        requested_status: "active",
+        requested_status: "draft",
         effective_status: effectiveStatus,
+        runtime_status: "not_deployed",
+        validation_only: true,
         valid: valid,
         data_sensitivity: tpl.sensitivity,
         enabled_tools: enabledTools,
+        planned_tools: tpl.tools,
+        phone_number_choice: (document.querySelector('input[name="number-choice"]:checked') || {}).value || "later",
+        industry_faq: (document.getElementById("faq-editor").value || "").split("\n").map(line => line.split("|")).filter(parts => parts.length >= 2 && parts[0].trim() && parts.slice(1).join("|").trim()).map(parts => ({ frage: parts[0].trim(), antwort: parts.slice(1).join("|").trim() })),
+        calendar_actions_available: false,
+        calendar_notice: "Der Telefon-Worker kann aktuell keine Termine suchen, buchen, umbuchen oder stornieren.",
+        integration_requirements: {
+          calendar_system: document.getElementById("calendar-system").value,
+          requested_calendar_actions: Array.from(document.querySelectorAll('input[name="calendar-action"]:checked')).map(el => el.value),
+          requested_tools: Array.from(document.querySelectorAll('input[name="tool-system"]:checked')).map(el => el.value),
+          system_names: document.getElementById("integration-names").value.trim(),
+          calendar_question: CALENDAR_QUESTIONS[currentBranch],
+          status: "requested_only_not_connected"
+        },
+        landing_page_requirements: {
+          choice: document.getElementById("landing-page-choice").value,
+          industry: currentBranch,
+          template_key: currentBranch,
+          template_suggestion: LANDING_PAGE_TEMPLATES[currentBranch],
+          template_page_path: LANDING_PAGE_PATHS[currentBranch],
+          template_page_url_after_release: PUBLIC_SITE_BASE + LANDING_PAGE_PATHS[currentBranch],
+          template_page_published: false,
+          requested_slug: document.getElementById("landing-page-url").value.trim(),
+          business_content: document.getElementById("landing-page-content").value.trim(),
+          status: "request_only_not_created_or_published"
+        },
         handoff_contact: handoff,
         opening_hours: hours,
         business_hours: businessHours,
@@ -900,6 +1032,9 @@
       a.click();
     }
 
+    const CAL_LABELS = { unknown: "Weiß ich noch nicht", google: "Google Kalender / Google Workspace", microsoft: "Microsoft 365 / Outlook", booking_api: "Andere Buchungssoftware mit API oder Connector", none: "Kein Kalender, Termine nur aufnehmen" };
+    const CAL_ACTION_LABELS = { availability: "Verfügbarkeit abfragen", create: "Termin eintragen", reschedule: "Termin umbuchen", cancel: "Termin absagen" };
+    const TOOL_LABELS = { crm: "CRM/Kundendaten", ticketing: "Tickets/Helpdesk", dispatch: "Disposition/Auftragsverwaltung", orders: "Bestell-/Kassensystem", email_sms: "E-Mail/SMS", api_webhook: "API/Webhook/Automation" };
     function downloadProtocol() {
       if (!lastGeneratedRecord) return;
       const r = lastGeneratedRecord;
@@ -917,6 +1052,31 @@
 
 ## Konfigurierte Begrüßung
 > ${r.greeting}
+
+## Branchenleitfaden
+${INDUSTRY_GUIDES[r.template] || "-"}
+
+## Eigene Antworten (FAQ)
+${r.industry_faq.length ? r.industry_faq.map(f => "- **" + f.frage + "** " + f.antwort).join("\n") : "- keine"}
+
+## Kalender- und Werkzeugbedarf (nur erfasst, nicht verbunden)
+- **Genutzter Kalender/Buchungsdienst:** ${CAL_LABELS[r.integration_requirements.calendar_system] || r.integration_requirements.calendar_system}
+- **Gewünschte Kalenderaktionen:** ${r.integration_requirements.requested_calendar_actions.length ? r.integration_requirements.requested_calendar_actions.map(v => CAL_ACTION_LABELS[v] || v).join(", ") : "keine"}
+- **Weitere Systeme:** ${r.integration_requirements.requested_tools.length ? r.integration_requirements.requested_tools.map(v => TOOL_LABELS[v] || v).join(", ") : "keine"}
+- **Systemname / Ansprechperson:** ${r.integration_requirements.system_names || "-"}
+- **Status:** \`${r.integration_requirements.status}\` · Kalenderaktionen technisch verfügbar: ${r.calendar_actions_available ? "ja" : "nein"}
+- **Hinweis:** ${r.calendar_notice}
+
+## Branchen-Landingpage
+- **Wunsch:** ${({ yes: "Ja, Entwurf anfragen", no: "Nein", later: "Später entscheiden" })[r.landing_page_requirements.choice] || r.landing_page_requirements.choice}
+- **Branchenseite (Repo):** \`${r.landing_page_requirements.template_page_path}\` · nach Freigabe: ${r.landing_page_requirements.template_page_url_after_release} (veröffentlicht: ${r.landing_page_requirements.template_page_published ? "ja" : "nein"})
+- **Vorschlag:** ${r.landing_page_requirements.template_suggestion.headline} · CTA: ${r.landing_page_requirements.template_suggestion.cta}
+- **Gewünschter Seitenname/URL:** ${r.landing_page_requirements.requested_slug || "-"}
+- **Besonderheiten:** ${r.landing_page_requirements.business_content || "-"}
+- **Status:** \`${r.landing_page_requirements.status}\`
+
+## Rufnummer
+- **Auswahl:** ${({ keep: "Bestehende Nummer behalten/weiterleiten", new: "Neue Nummer", later: "Später entscheiden" })[r.phone_number_choice] || r.phone_number_choice} (nichts reserviert oder geschaltet)
 `;
       const blob = new Blob([md], { type: "text/markdown" });
       const a = document.createElement("a");
@@ -925,8 +1085,22 @@
       a.click();
     }
 
-    // Init
-    setBranch("trades");
+    // Init: ?branche=<key> (aus den Branchenseiten) wählt die Vorlage vor
+    (function () {
+      const want = new URLSearchParams(location.search).get("branche");
+      setBranch(want && Object.prototype.hasOwnProperty.call(TEMPLATES, want) ? want : "trades");
+    })();
+    // Neue Bedarfsfelder (Kalender, Werkzeuge, Landingpage, Rufnummer, FAQ) aktualisieren den Export sofort
+    ["calendar-system", "integration-names", "landing-page-choice", "landing-page-url", "landing-page-content", "faq-editor"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.addEventListener("input", runOnboardingPipeline); el.addEventListener("change", runOnboardingPipeline); }
+    });
+    document.querySelectorAll('input[name="calendar-action"], input[name="tool-system"], input[name="number-choice"]').forEach(el => el.addEventListener("change", runOnboardingPipeline));
+    // Kalender aus Schritt 6 an die vorgesehene Anbindung in Schritt 2 angleichen (nur Google/Microsoft)
+    document.getElementById("calendar-system").addEventListener("change", function () {
+      const map = { google: "google_calendar", microsoft: "outlook_calendar" };
+      if (map[this.value]) { document.getElementById("ob-calendar").value = map[this.value]; document.getElementById("ob-calendar").dispatchEvent(new Event("change")); }
+    });
   </script>
   <p style="text-align:center;font-size:13px;opacity:.8;padding:24px 16px">Anbieter: Dominik Steiner, RealSync Dynamics &amp; AI · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>
   <script>
