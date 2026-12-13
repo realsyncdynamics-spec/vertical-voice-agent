@@ -18,6 +18,11 @@
 //   fehlende Zähler (IMPORT_QUOTA, VOICE_BUDGET) oder fehlendes Budget → 503, Budget erschöpft → 503.
 //   Relay zu xAI Grok Voice; Konfiguration nur serverseitig; harte Obergrenze 600 s.
 //
+// GET /voice/test?consent=1  (WebSocket, Stufe 3 Testgespräch mit dem eigenen Assistenten, Entwurf)
+//   TEST_CALL_ENABLED !== "true" → 503 · Origin nicht erlaubt → 403 · ohne consent=1 → 400
+//   ohne XAI_API_KEY → 503 · > TEST_CALLS_PER_DAY pro IP → 429
+//   Erste Browser-Nachricht = Profil (Allowlist); erst danach baut der Worker die xAI-Sitzung auf.
+//   Werkzeugaufrufe beantwortet der Worker selbst ("Testgespräch, nichts gespeichert"); max. 180 s.
 // POST /voice/token (Authorization: Bearer <Supabase-Zugangstoken>) → kurzlebiges Sprach-Token (vt).
 //   Nutzt die bestehende Supabase-Anmeldung (keine zweite Authentifizierung). Nur bestätigte, nicht anonyme
 //   Konten. Ohne VOICE_VERIFY_SECRET, SUPABASE_URL oder SUPABASE_PUBLISHABLE_KEY → 503 (fail-closed).
@@ -29,6 +34,9 @@ import {
   buildMessages, DRAFT_SCHEMA, mergeDrafts, warningsFor,
 } from './core.js';
 import { VOICE_LIMITS, buildSessionUpdate, filterClientMessage, frameBytes } from './voice.js';
+import {
+  TEST_LIMITS, parseProfileMessage, buildTestSessionUpdate, simulateToolCall, filterTestClientMessage,
+} from './testcall.js';
 import { budgetConfig, periodKeys, subjectKey, signVoiceToken, verifyVoiceToken, safeEqual, emptyStats } from './budget.js';
 export { VoiceBudget } from './budget.js';
 
@@ -60,6 +68,7 @@ export async function handle(request, env, deps) {
   if (url.pathname === '/voice/budget/kill') return budgetKill(request, env, deps, plain);
   if (url.pathname === '/voice/token') return voiceToken(request, env, deps, origin);
   if (url.pathname === '/voice') return voiceRelay(request, env, deps, json, allowed, origin);
+  if (url.pathname === '/voice/test') return testCallRelay(request, env, deps, json, allowed, origin);
   if (url.pathname !== '/import') return json(404, { ok: false, error: 'NOT_FOUND' });
   if (request.method === 'OPTIONS') return new Response(null, { status: allowed.includes(origin) ? 204 : 403, headers: cors });
   if (request.method !== 'POST') return json(405, { ok: false, error: 'POST_ONLY' });
@@ -245,19 +254,16 @@ async function releaseQuota(request, env, scope) {
 }
 
 /**
- * Sprach-Onboarding: Browser <-> Worker <-> xAI. Der Worker setzt die Sitzung (Prompt, Stimme, Werkzeuge),
- * baut jede Browser-Nachricht nach Allowlist neu auf und beendet die Sitzung spätestens nach 600 s.
+ * Kostenbremse für jede Sprachsitzung (Sprach-Onboarding /voice und Testgespräch /voice/test):
+ * Budget-Konfiguration, Anmeldung bzw. Gratiszeit, Zähler und Reservierung im globalen Ledger – fail-closed.
+ * Liefert entweder { response } (Ablehnung) oder die Reservierung samt einmaligem Abschluss (settle).
  */
-export async function voiceRelay(request, env, deps, json, allowed, origin) {
-  if (request.method !== 'GET' || (request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return json(426, { ok: false, error: 'WEBSOCKET_REQUIRED' });
-  if (!allowed.includes(origin)) return json(403, { ok: false, error: 'ORIGIN_NOT_ALLOWED' });
-  if (env.VOICE_ENABLED !== 'true') return json(503, { ok: false, error: 'VOICE_DISABLED' });
-  if (new URL(request.url).searchParams.get('consent') !== '1') return json(400, { ok: false, error: 'CONSENT_REQUIRED' });
-  if (!env.XAI_API_KEY) return json(503, { ok: false, error: 'VOICE_NOT_CONFIGURED' });
+async function admitVoiceBudget(request, env, deps, json, { scope, attemptsPerDay, sessionsPerDay, ceiling }) {
+  const fail = (response) => ({ response });
   // Kostenbremse fail-closed: ohne Zähler oder ohne Budget startet keine Sitzung (unabhängig von REQUIRE_RATE_LIMIT).
   const cfg = budgetConfig(env);
-  if (cfg.error) return json(503, { ok: false, error: cfg.error });
-  if (!env.IMPORT_QUOTA || !env.VOICE_BUDGET) return json(503, { ok: false, error: 'RATE_LIMIT_UNAVAILABLE' });
+  if (cfg.error) return fail(json(503, { ok: false, error: cfg.error }));
+  if (!env.IMPORT_QUOTA || !env.VOICE_BUDGET) return fail(json(503, { ok: false, error: 'RATE_LIMIT_UNAVAILABLE' }));
   const now = deps.now || Date.now;
   // Verifizierte Anmeldung (optional): signiertes Token im Parameter vt. Ohne VOICE_VERIFY_SECRET gibt es
   // keine zusätzlichen Minuten; ein vorgelegtes, aber ungültiges Token wird abgelehnt.
@@ -266,24 +272,23 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
   let subject;
   if (vt && env.VOICE_VERIFY_SECRET) {
     const v = await verifyVoiceToken(env.VOICE_VERIFY_SECRET, vt, now());
-    if (v.error) return json(401, { ok: false, error: v.error });
+    if (v.error) return fail(json(401, { ok: false, error: v.error }));
     tier = 'verified';
     subject = await subjectKey(env.VOICE_SUBJECT_SECRET || env.VOICE_VERIFY_SECRET, 'verified', v.sub);
   } else {
     // Ohne Anmeldung nur, wenn ausdrücklich Gratiszeit konfiguriert ist (Standard 0) – vor jedem Zähler.
-    if (cfg.anonSeconds < 1) return json(401, { ok: false, error: 'LOGIN_REQUIRED' });
+    if (cfg.anonSeconds < 1) return fail(json(401, { ok: false, error: 'LOGIN_REQUIRED' }));
     // Gratiszeit nur mit Pseudonymisierungs-Secret (sonst wäre der IP-Hash umkehrbar) – fail-closed.
-    if (!env.VOICE_SUBJECT_SECRET) return json(503, { ok: false, error: 'VOICE_BUDGET_NOT_CONFIGURED' });
+    if (!env.VOICE_SUBJECT_SECRET) return fail(json(503, { ok: false, error: 'VOICE_BUDGET_NOT_CONFIGURED' }));
     subject = await subjectKey(env.VOICE_SUBJECT_SECRET, 'ip', request.headers.get('CF-Connecting-IP') || 'unknown');
   }
   // Zwei Zähler: Verbindungsversuche (gedrosselt, werden nie zurückgegeben) und Sitzungen (nur erfolgreiche zählen).
-  const attempts = await rateLimit(request, env, 'voice-attempt', Number(env.VOICE_ATTEMPTS_PER_DAY || 10), true);
-  if (attempts) return json(attempts.status, { ok: false, error: attempts.error });
-  const limited = await rateLimit(request, env, 'voice', Number(env.VOICE_SESSIONS_PER_DAY || 3), true);
-  if (limited) return json(limited.status, { ok: false, error: limited.error });
+  const attempts = await rateLimit(request, env, `${scope}-attempt`, attemptsPerDay, true);
+  if (attempts) return fail(json(attempts.status, { ok: false, error: attempts.error }));
+  const limited = await rateLimit(request, env, scope, sessionsPerDay, true);
+  if (limited) return fail(json(limited.status, { ok: false, error: limited.error }));
 
   // Budget reservieren: volle Sitzungsdauer vorab, Abrechnung nach dem Ende mit der tatsächlichen Dauer.
-  const ceiling = Math.min(VOICE_LIMITS.maxSeconds, Number(env.VOICE_MAX_SECONDS || VOICE_LIMITS.maxSeconds));
   const subjectLimit = tier === 'verified' ? cfg.verifiedSeconds : cfg.anonSeconds;
   const ledger = env.VOICE_BUDGET.get(env.VOICE_BUDGET.idFromName('global'));
   let reservation;
@@ -297,18 +302,17 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
     });
     reservation = await r.json().catch(() => null);
     if (!r.ok || !reservation?.ok) {
-      await releaseQuota(request, env, 'voice');
+      await releaseQuota(request, env, scope);
       const reason = reservation?.reason;
-      if (reason === 'FREE_MINUTES_USED') return json(429, { ok: false, error: tier === 'verified' ? 'VOICE_DAILY_LIMIT' : 'FREE_MINUTES_USED' });
-      if (reason === 'DAY_BUDGET_EXHAUSTED' || reason === 'MONTH_BUDGET_EXHAUSTED') return json(503, { ok: false, error: 'VOICE_BUDGET_EXHAUSTED' });
-      if (reason === 'KILL_SWITCH') return json(503, { ok: false, error: 'VOICE_STOPPED' });
-      return json(503, { ok: false, error: 'BUDGET_UNAVAILABLE' });
+      if (reason === 'FREE_MINUTES_USED') return fail(json(429, { ok: false, error: tier === 'verified' ? 'VOICE_DAILY_LIMIT' : 'FREE_MINUTES_USED' }));
+      if (reason === 'DAY_BUDGET_EXHAUSTED' || reason === 'MONTH_BUDGET_EXHAUSTED') return fail(json(503, { ok: false, error: 'VOICE_BUDGET_EXHAUSTED' }));
+      if (reason === 'KILL_SWITCH') return fail(json(503, { ok: false, error: 'VOICE_STOPPED' }));
+      return fail(json(503, { ok: false, error: 'BUDGET_UNAVAILABLE' }));
     }
   } catch {
-    await releaseQuota(request, env, 'voice');
-    return json(503, { ok: false, error: 'BUDGET_UNAVAILABLE' });
+    await releaseQuota(request, env, scope);
+    return fail(json(503, { ok: false, error: 'BUDGET_UNAVAILABLE' }));
   }
-  const maxSeconds = reservation.seconds;
   let settled = false;
   // Abschluss genau einmal; schlägt er fehl, bleibt die Reservierung offen und der Ledger bucht sie
   // nach Ablauf als unklar (Höchstbetrag, Abstimmung). Der Ledger selbst ist zusätzlich idempotent.
@@ -319,6 +323,44 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
     if (deps.waitUntil) deps.waitUntil(p);
     return p;
   };
+  return { ledger, reservation, tier, now, settle, maxSeconds: reservation.seconds };
+}
+
+/** Kill-Switch auch für laufende Sitzungen: regelmäßig prüfen; zwei Fehlschläge in Folge beenden (fail-closed). */
+function watchKillSwitch(ledger, { timer, clear, isClosed, onKill }) {
+  let t = null; let fails = 0;
+  const beat = async () => {
+    if (isClosed()) return;
+    let kill = false;
+    try {
+      const r = await ledger.fetch('https://budget/status');
+      kill = r.ok ? Boolean((await r.json())?.kill) : (++fails >= 2);
+      if (r.ok) fails = 0;
+    } catch { kill = ++fails >= 2; }
+    if (isClosed()) return;
+    if (kill) { onKill(); return; }
+    t = timer(beat, VOICE_LIMITS.heartbeatSeconds * 1000);
+  };
+  t = timer(beat, VOICE_LIMITS.heartbeatSeconds * 1000);
+  return () => clear(t);
+}
+
+/**
+ * Sprach-Onboarding: Browser <-> Worker <-> xAI. Der Worker setzt die Sitzung (Prompt, Stimme, Werkzeuge),
+ * baut jede Browser-Nachricht nach Allowlist neu auf und beendet die Sitzung spätestens nach 600 s.
+ */
+export async function voiceRelay(request, env, deps, json, allowed, origin) {
+  if (request.method !== 'GET' || (request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return json(426, { ok: false, error: 'WEBSOCKET_REQUIRED' });
+  if (!allowed.includes(origin)) return json(403, { ok: false, error: 'ORIGIN_NOT_ALLOWED' });
+  if (env.VOICE_ENABLED !== 'true') return json(503, { ok: false, error: 'VOICE_DISABLED' });
+  if (new URL(request.url).searchParams.get('consent') !== '1') return json(400, { ok: false, error: 'CONSENT_REQUIRED' });
+  if (!env.XAI_API_KEY) return json(503, { ok: false, error: 'VOICE_NOT_CONFIGURED' });
+  const ceiling = Math.min(VOICE_LIMITS.maxSeconds, Number(env.VOICE_MAX_SECONDS || VOICE_LIMITS.maxSeconds));
+  const admitted = await admitVoiceBudget(request, env, deps, json, {
+    scope: 'voice', attemptsPerDay: Number(env.VOICE_ATTEMPTS_PER_DAY || 10), sessionsPerDay: Number(env.VOICE_SESSIONS_PER_DAY || 3), ceiling,
+  });
+  if (admitted.response) return admitted.response;
+  const { ledger, tier, now, settle, maxSeconds } = admitted;
   const model = encodeURIComponent(env.XAI_VOICE_MODEL || 'grok-voice-latest');
   let up;
   try {
@@ -388,6 +430,134 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
   });
   server.addEventListener('close', () => end(1000, 'CLIENT_CLOSED'));
   server.addEventListener('error', () => end(1011, 'CLIENT_ERROR'));
+
+  return deps.upgradeResponse ? deps.upgradeResponse(client) : new Response(null, { status: 101, webSocket: client });
+}
+
+/**
+ * Testgespräch: Browser <-> Worker <-> xAI. Das Profil kommt als erste Browser-Nachricht und wird
+ * per Allowlist geprüft, bevor überhaupt eine xAI-Verbindung entsteht. Prompt, Stimme und Werkzeuge
+ * setzt nur der Worker; Werkzeugaufrufe beantwortet er selbst. Obergrenze 180 s.
+ */
+export async function testCallRelay(request, env, deps, json, allowed, origin) {
+  if (request.method !== 'GET' || (request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return json(426, { ok: false, error: 'WEBSOCKET_REQUIRED' });
+  if (!allowed.includes(origin)) return json(403, { ok: false, error: 'ORIGIN_NOT_ALLOWED' });
+  if (env.TEST_CALL_ENABLED !== 'true') return json(503, { ok: false, error: 'TEST_CALL_DISABLED' });
+  if (new URL(request.url).searchParams.get('consent') !== '1') return json(400, { ok: false, error: 'CONSENT_REQUIRED' });
+  if (!env.XAI_API_KEY) return json(503, { ok: false, error: 'VOICE_NOT_CONFIGURED' });
+  // Dieselbe Kostenbremse wie /voice (Budget Guard): Anmeldung bzw. Gratiszeit, globales Tages-/Monatsbudget,
+  // Reservierung vorab, Kill-Switch. Testminuten zählen auf dasselbe Kontingent des Interessenten.
+  const ceiling = Math.min(TEST_LIMITS.maxSeconds, Number(env.TEST_CALL_MAX_SECONDS || TEST_LIMITS.maxSeconds));
+  const admitted = await admitVoiceBudget(request, env, deps, json, {
+    scope: 'test', attemptsPerDay: Number(env.TEST_CALL_ATTEMPTS_PER_DAY || 10), sessionsPerDay: Number(env.TEST_CALLS_PER_DAY || 3), ceiling,
+  });
+  if (admitted.response) return admitted.response;
+  const { ledger, tier, now, settle, maxSeconds } = admitted;
+
+  const model = encodeURIComponent(env.XAI_VOICE_MODEL || 'grok-voice-latest');
+  const Pair = deps.WebSocketPair || globalThis.WebSocketPair;
+  const timer = deps.setTimeout || setTimeout;
+  const clear = deps.clearTimeout || clearTimeout;
+  const [client, server] = Object.values(new Pair());
+  server.accept();
+
+  let up = null;
+  let phase = 'profile'; // profile → connecting → live → closed
+  let clientBytes = 0;
+  let toolCalls = 0;
+  let startedAt = null; // Provider-Verbrauch beginnt erst mit goLive
+  let warnT = null; let endT = null; let stopWatch = null;
+  const notice = (code, extra = {}) => { try { server.send(JSON.stringify({ type: 'vva.notice', code, ...extra })); } catch {} };
+  // Ohne Provider-Sitzung keine Kosten: Reservierung und Testgespräch-Zähler werden freigegeben.
+  const release = () => { settle('release'); return releaseQuota(request, env, 'test'); };
+  const end = (code, reason) => {
+    if (phase === 'closed') return;
+    const wasLive = startedAt !== null;
+    phase = 'closed';
+    clear(profileT); clear(warnT); clear(endT); if (stopWatch) stopWatch();
+    if (wasLive) {
+      const aborted = !['TIME_LIMIT', 'CLIENT_CLOSED'].includes(reason);
+      settle('measured', Math.min(maxSeconds, Math.ceil((now() - startedAt) / 1000)), aborted);
+    }
+    try { up?.close(1000, 'relay closed'); } catch {}
+    try { server.close(code, reason); } catch {}
+  };
+  const profileT = timer(async () => {
+    if (phase !== 'profile') return;
+    notice('PROFILE_TIMEOUT');
+    end(1008, 'PROFILE_TIMEOUT');
+    await release();
+  }, TEST_LIMITS.profileWaitMs);
+
+  const upSend = (obj) => { try { up.send(JSON.stringify(obj)); } catch {} };
+
+  async function goLive(profile) {
+    phase = 'connecting';
+    clear(profileT);
+    try {
+      const res = await deps.fetchImpl(`https://api.x.ai/v1/realtime?model=${model}`, {
+        headers: { 'Upgrade': 'websocket', 'Authorization': `Bearer ${env.XAI_API_KEY}` },
+      });
+      up = res.webSocket || null;
+    } catch { up = null; }
+    if (phase === 'closed') { try { up?.close(1000, 'relay closed'); } catch {} await release(); return; }
+    if (!up) {
+      await release(); // fehlgeschlagener Aufbau verbraucht weder Testgespräch noch Budget
+      notice('UPSTREAM_UNAVAILABLE');
+      end(1011, 'UPSTREAM_UNAVAILABLE');
+      return;
+    }
+    up.accept();
+    upSend(buildTestSessionUpdate(profile));
+    upSend({ type: 'response.create' }); // Assistent beginnt mit der Begrüßung
+    phase = 'live';
+    startedAt = now();
+    notice('READY', { max_seconds: maxSeconds, tier });
+    const warnAt = Math.max(0, maxSeconds - (TEST_LIMITS.maxSeconds - TEST_LIMITS.warnSeconds));
+    warnT = timer(() => notice('ENDING_SOON', { seconds_left: maxSeconds - warnAt }), warnAt * 1000);
+    endT = timer(() => { notice('TIME_LIMIT'); end(1000, 'TIME_LIMIT'); }, maxSeconds * 1000);
+    stopWatch = watchKillSwitch(ledger, { timer, clear, isClosed: () => phase === 'closed', onKill: () => { notice('SERVICE_STOPPED'); end(1001, 'KILL_SWITCH'); } });
+    up.addEventListener('message', (e) => {
+      if (phase !== 'live' || typeof e.data !== 'string') return;
+      try { server.send(e.data); } catch {}
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m?.type === 'response.function_call_arguments.done' && typeof m.call_id === 'string' && /^[\w.-]{1,128}$/.test(m.call_id)) {
+        toolCalls += 1;
+        if (toolCalls > TEST_LIMITS.maxToolCalls) { notice('TOOL_LIMIT'); end(1000, 'TOOL_LIMIT'); return; }
+        upSend({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: m.call_id, output: JSON.stringify(simulateToolCall(m.name)) } });
+        upSend({ type: 'response.create' });
+      }
+    });
+    up.addEventListener('close', () => end(1011, 'UPSTREAM_CLOSED'));
+    up.addEventListener('error', () => end(1011, 'UPSTREAM_ERROR'));
+  }
+
+  server.addEventListener('message', (e) => {
+    if (phase === 'closed') return;
+    clientBytes += frameBytes(e.data);
+    if (clientBytes > VOICE_LIMITS.maxClientBytes) {
+      const before = phase;
+      notice('VOLUME_LIMIT'); end(1009, 'VOLUME_LIMIT');
+      if (before === 'profile') release();
+      return;
+    }
+    if (phase === 'profile') {
+      const p = parseProfileMessage(e.data);
+      if (!p.ok) {
+        notice('PROFILE_REJECTED', { error: p.error });
+        end(1008, 'PROFILE_REJECTED');
+        release();
+        return;
+      }
+      goLive(p.profile);
+      return;
+    }
+    if (phase !== 'live') return; // während des Aufbaus wird nichts weitergeleitet
+    const r = filterTestClientMessage(e.data);
+    if (r.forward) upSend(r.forward);
+  });
+  server.addEventListener('close', () => { const before = phase; end(1000, 'CLIENT_CLOSED'); if (before === 'profile') release(); });
+  server.addEventListener('error', () => { const before = phase; end(1011, 'CLIENT_ERROR'); if (before === 'profile') release(); });
 
   return deps.upgradeResponse ? deps.upgradeResponse(client) : new Response(null, { status: 101, webSocket: client });
 }

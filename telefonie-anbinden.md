@@ -38,7 +38,7 @@ Ihr Telefonassistent läuft auf **Grok Voice 3.0** (xAI Speech to Speech). Telef
 
 - Mehrstufiger Dialog mit Rückfragen und Bestätigung
 - Werkzeuge nur laut Branchenvorlage: Auskunft (`lookup_kb`), Rückrufbitte (`create_ticket`), Termin (`schedule_appointment`), Übergabe (`handoff_human`)
-- Kalender: Google oder Outlook
+- Kalender: Google oder Outlook (Anbindung in Vorbereitung)
 - Sofortige Übergabe bei branchenspezifischen Notfällen und Beschwerden
 
 ## Was er nicht tut

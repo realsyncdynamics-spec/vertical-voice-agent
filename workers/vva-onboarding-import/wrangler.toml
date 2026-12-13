@@ -35,6 +35,11 @@ VOICE_USD_PER_EUR = "1.0855"                      # Wechselkurs der Kostenkalkul
 # SUPABASE_PUBLISHABLE_KEY = "<öffentlicher Schlüssel>"   # publishable/anon, kein Service-Role-Key
 # VOICE_TOKEN_ORIGINS = "https://realsyncdynamicsai.de"
 VOICE_TOKENS_PER_DAY = "20"
+# Stufe 3 Testgespräch mit dem eigenen Assistenten (WebSocket /voice/test) – fail-closed
+TEST_CALL_ENABLED = "false"
+TEST_CALL_MAX_SECONDS = "180"                     # Code begrenzt zusätzlich hart auf 180
+TEST_CALLS_PER_DAY = "3"
+TEST_CALL_ATTEMPTS_PER_DAY = "10"
 
 # Tageslimit pro IP: atomarer Zähler je Schlüssel (Durable Object, serialisiert)
 [[durable_objects.bindings]]
