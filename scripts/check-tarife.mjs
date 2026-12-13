@@ -48,6 +48,21 @@ for (const p of Object.values(P)) {
 }
 has("index.html", index, `Starter ${P.starter.preis_eur_monat} €, Professional ${P.professional.preis_eur_monat} €, Kanzlei/Praxis ${P.kanzlei.preis_eur_monat} €`, "og:description");
 
+// Abrechnungsübersicht (#abrechnung): Zeilen aus tarife.json, „rechnerisch je Minute“ = Preis ÷ Minuten.
+const eur2 = (n) => n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+const bill = index.match(/<div class="bill" id="abrechnung">([\s\S]*?)<\/table>/);
+check("index.html: Abrechnungsübersicht vorhanden", !!bill);
+let indexOhneRechenwerte = index;
+if (bill) {
+  for (const p of Object.values(P)) {
+    const zeile = `<tr><td>${p.name}</td><td class="n">${eur2(p.preis_eur_monat)}</td><td class="n">${de(p.inklusivminuten)}</td><td class="n">${eur2(Math.round((p.preis_eur_monat / p.inklusivminuten) * 100) / 100)}</td></tr>`;
+    check(`index.html Abrechnung: ${p.name}`, bill[1].includes(zeile), zeile);
+  }
+  check("index.html Abrechnung: genau drei Pakete", (bill[1].match(/<tr><td>/g) || []).length === Object.keys(P).length);
+  // Rechenwerte (€ je Minute) sind abgeleitet und geprüft; für die Negativprüfung ausblenden.
+  indexOhneRechenwerte = index.replace(bill[1], bill[1].replace(/<td class="n">\d+,\d{2} €<\/td><\/tr>/g, "</tr>"));
+}
+
 const onb = rd("onboarding.html");
 const pkgBlock = onb.match(/const PKG_PRICES = \{([\s\S]*?)\n\s*\};/);
 check("onboarding.html: PKG_PRICES gefunden", !!pkgBlock);
@@ -104,7 +119,7 @@ if (deck !== null) {
 }
 
 // --- 3) Kundenkommunikation: negative Prüfung (keine fremden Beträge/Kontingente) ---
-const kunden = { "index.html": index, "onboarding.html": onb, "chatbot.js": bot, "anleitung.html": anl, "produktmappe.html": pmHtml, "vertical-voice-agent-produktmappe.md": pmMd, "telefonie.html": rd("telefonie.html"), ...(deck !== null ? { "Pitch-Deck": deckText } : {}) };
+const kunden = { "index.html": indexOhneRechenwerte, "onboarding.html": onb, "chatbot.js": bot, "anleitung.html": anl, "produktmappe.html": pmHtml, "vertical-voice-agent-produktmappe.md": pmMd, "telefonie.html": rd("telefonie.html"), ...(deck !== null ? { "Pitch-Deck": deckText } : {}) };
 for (const [file, text] of Object.entries(kunden)) {
   const eur = [...text.matchAll(/(?<![\w-])(\d{1,3}(?:\.\d{3})*)(?:,\d{2})?\s?€/g)].map((m) => Number(m[1].replace(/\./g, "")));
   const fremdEur = eur.filter((n) => !ERLAUBTE_EUR.has(n));

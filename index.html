@@ -112,6 +112,15 @@ h1 span{display:block;animation:tIn 1100ms cubic-bezier(.2,.8,.2,1) both}
 .rows{border-top:1px solid var(--b)}
 .rows div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--b);font:300 14px/1.4 'Inter',sans-serif}
 .rows span:first-child{color:var(--m)}.rows span:last-child{font-weight:500;text-align:right}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.bill{margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 48px}
+.bill h3{margin:0 0 12px;font:500 20px/1.3 'Inter Tight',sans-serif;letter-spacing:-.01em}
+.bill ul{margin:0;padding-left:18px;font:300 15px/1.55 'Inter',sans-serif;color:#4A5878}.bill li{margin:6px 0}
+.bill-wrap{grid-column:1/-1;overflow-x:auto}
+.bill table{width:100%;max-width:760px;border-collapse:collapse;font:300 14px/1.4 'Inter',sans-serif}
+.bill th{text-align:left;vertical-align:bottom;hyphens:manual;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#4A5878;padding:10px 12px 10px 0;border-bottom:1px solid var(--b)}
+.bill td{padding:12px 10px 12px 0;border-bottom:1px solid var(--b)}.bill td.n,.bill th.n{text-align:right}
+@media (max-width:480px){.bill th{font-size:10px;letter-spacing:.02em;padding-right:8px}.bill td{padding-right:8px;font-size:13px}}
 .pbtn{display:grid;place-items:center;height:48px;border-radius:8px;background:#EEF1F6;color:#0A1020!important;font:500 13px 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-top:auto}
 .dark .pbtn{background:#F2F5FA}
 footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:40px;padding-top:40px;font:300 14px/1.6 'Inter',sans-serif;color:#4A5878}
@@ -267,6 +276,39 @@ a:focus-visible,button:focus-visible{outline:2px solid #0A1020;outline-offset:3p
       <div><div style="display:flex;align-items:baseline;gap:8px"><span class="price">349 €</span><span class="for">/ Monat</span></div><div class="gross">Endpreis · keine USt. (§ 19 UStG)</div></div>
       <div class="rows"><div><span>Agenten</span><span>1 Agent</span></div><div><span>Kanäle</span><span>Web + Telefonie-Option</span></div><div><span>Inklusivminuten</span><span>1.200 Min. / Monat</span></div><div><span>Datenschutzprüfung</span><span>inklusive (erhöhte Stufe)</span></div></div>
       <a class="pbtn" href="onboarding.html">Selbst einrichten</a></div>
+  </div>
+  <div class="bill" id="abrechnung">
+    <div class="bill-wrap">
+      <h3>Abrechnung im Überblick</h3>
+      <table>
+        <caption class="sr-only">Was Sie je Paket und Monat bezahlen</caption>
+        <thead><tr><th scope="col">Paket</th><th scope="col" class="n">Preis / Monat</th><th scope="col" class="n">Inklusiv&shy;minuten</th><th scope="col" class="n">je Minute*</th></tr></thead>
+        <tbody>
+          <tr><td>Starter</td><td class="n">89,00 €</td><td class="n">300</td><td class="n">0,30 €</td></tr>
+          <tr><td>Professional</td><td class="n">199,00 €</td><td class="n">1.000</td><td class="n">0,20 €</td></tr>
+          <tr><td>Kanzlei / Praxis</td><td class="n">349,00 €</td><td class="n">1.200</td><td class="n">0,29 €</td></tr>
+        </tbody>
+      </table>
+      <p class="note">* Rechnerisch: Monatspreis geteilt durch Inklusivminuten, gerundet, bei voller Nutzung. Abgerechnet wird nur der feste Monatspreis, ohne Zusatzminuten.</p>
+    </div>
+    <div>
+      <h3>Das bezahlen Sie</h3>
+      <ul>
+        <li>Einen festen Monatspreis je Paket. Endpreis; gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</li>
+        <li>Keine Zusatzminuten, keine Einrichtungsgebühr bei Einrichtung im Self-Service.</li>
+        <li>Der persönliche Onboarding-Service ist optional; Umfang und Konditionen besprechen wir vorab mit Ihnen.</li>
+        <li>Rufnummer und Gebühren Ihres Telefonie-Anbieters rechnet Ihr Anbieter ab; sie sind nicht im Paketpreis enthalten.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>So zählen Minuten am Telefon</h3>
+      <ul>
+        <li>Gezählt wird die Gesprächsdauer jedes Anrufs, aufgerundet auf volle Minuten.</li>
+        <li>Ein Anruf dauert höchstens 10 Minuten (Standard).</li>
+        <li>Das Kontingent gilt je Kalendermonat; nicht genutzte Minuten werden nicht übertragen.</li>
+        <li>Ist das Kontingent aufgebraucht, nimmt der Telefonassistent bis zum Monatsende keine weiteren Anrufe an. Es entstehen keine Zusatzkosten.</li>
+      </ul>
+    </div>
   </div>
   <p class="note">Lieber mit persönlichem Angebot? Optional im Onboarding anfragbar. Unterlagen: <a class="ul" href="produktmappe.html">Produktmappe</a> · <a class="ul" href="vertical-voice-agent-pitch-deck.pptx">Pitch-Deck</a> · <a class="ul" href="anleitung.html">Klickanleitung</a> · <a class="ul" href="telefonie.html">Telefonie anbinden</a></p>
 </section>
