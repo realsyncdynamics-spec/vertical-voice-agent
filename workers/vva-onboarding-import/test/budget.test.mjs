@@ -10,7 +10,7 @@ const ORIGIN = 'https://voice.realsyncdynamicsai.de';
 const T0 = Date.UTC(2026, 11, 13, 12, 0, 0);
 // 2,22 € ≙ 1.807 s ≙ 30 volle Minuten bei 0,08 $/Min. und 1,0855 $/€ → 10 Gratis-Sitzungen à 3 Minuten
 const DAY_30_MIN = '2.22';
-const RAW = { VOICE_ENABLED: 'true', ALLOWED_ORIGINS: ORIGIN, XAI_API_KEY: 'k-test', VOICE_BUDGET_EUR_PER_DAY: '5', VOICE_BUDGET_EUR_PER_MONTH: '100', VOICE_ADMIN_TOKEN: 'admin-geheim', VOICE_FREE_SECONDS: '180' };
+const RAW = { VOICE_ENABLED: 'true', ALLOWED_ORIGINS: ORIGIN, XAI_API_KEY: 'k-test', VOICE_BUDGET_EUR_PER_DAY: '5', VOICE_BUDGET_EUR_PER_MONTH: '100', VOICE_ADMIN_TOKEN: 'admin-geheim', VOICE_FREE_SECONDS: '180', VOICE_SUBJECT_SECRET: 'pseudo-geheim' };
 // Hinweis: Die meisten Tests nutzen 180 s Gratiszeit, um anonyme Sitzungen zu prüfen. Standard im Betrieb ist 0.
 const mkEnv = (extra = {}) => ({ IMPORT_QUOTA: ns(ImportQuota), VOICE_BUDGET: ns(VoiceBudget), ...RAW, ...extra });
 
@@ -258,7 +258,9 @@ test('Pflicht: Trennung – Ledger speichert weder IP-Adressen noch Anmelde-IDs,
   const dump = JSON.stringify([...ledger(env)._state.store]);
   assert.ok(!dump.includes('203.0.113'), 'keine IP-Adresse');
   assert.ok(!dump.includes('beispiel.de'), 'keine Anmelde-ID');
-  assert.notEqual(await subjectKey('ip', '203.0.113.77', '2026-12-13'), await subjectKey('ip', '203.0.113.77', '2026-12-14'), 'Schlüssel wechselt täglich');
+  assert.equal(await subjectKey('s1', 'ip', '203.0.113.77'), await subjectKey('s1', 'ip', '203.0.113.77'), 'stabil über Tage (Gesamtkontingent)');
+  assert.notEqual(await subjectKey('s1', 'ip', '203.0.113.77'), await subjectKey('s2', 'ip', '203.0.113.77'), 'ohne Secret nicht nachrechenbar');
+  await assert.rejects(() => subjectKey('', 'ip', '203.0.113.77'), /SUBJECT_SECRET_MISSING/);
   const { body } = await report(env);
   assert.equal(body.category, 'acquisition');
   assert.ok(!JSON.stringify(body).includes('ip:') && !JSON.stringify(body).includes('verified:'));
@@ -385,4 +387,106 @@ test('Owner 13.12.: ohne Konfiguration keine Gratisminuten – anonym nur LOGIN_
   const dv = deps();
   assert.equal((await handle(ws({ ip: '25.0.0.1', vt }), env, dv)).status, 101);
   assert.equal(JSON.parse(dv.pairs[0].s.sent[0]).seconds, 600);
+});
+
+test('Prüfung Dominik 13.12.: Gratiszeit beginnt am nächsten Tag NICHT neu (insgesamt je Interessent)', async () => {
+  const env = mkEnv();
+  const c = clock();
+  await session(env, { ip: '26.0.0.1', seconds: 180, c });
+  assert.equal(await errOf((await session(env, { ip: '26.0.0.1', c })).res), 'FREE_MINUTES_USED', 'gleicher Tag');
+  for (const days of [1, 7, 29]) {
+    const later = clock(T0 + days * 86_400_000);
+    const { res } = await session(env, { ip: '26.0.0.1', c: later });
+    assert.equal(await errOf(res), 'FREE_MINUTES_USED', `nach ${days} Tag(en) kein neues Kontingent`);
+  }
+  // Nach Ablauf der Aufbewahrungsfrist (Standard 30 Tage) wird der Zähler gelöscht – Datensparsamkeit.
+  await ledger(env).alarm(T0 + 31 * 86_400_000);
+  assert.ok(![...ledger(env)._state.store.keys()].some((k) => k.startsWith('t:')), 'abgelaufene Zähler gelöscht');
+  const { res, d } = await session(env, { ip: '26.0.0.1', c: clock(T0 + 31 * 86_400_000) });
+  assert.equal(res.status, 101);
+  assert.equal(JSON.parse(d.pairs[0].s.sent[0]).seconds, 180);
+  // Frist ist einstellbar, aber höchstens 90 Tage
+  assert.equal(budgetConfig({ ...RAW, VOICE_FREE_WINDOW_DAYS: '365' }).freeWindowDays, 90);
+  assert.equal(budgetConfig(RAW).freeWindowDays, 30);
+});
+
+test('Gratiszeit nur mit Pseudonymisierungs-Secret – sonst 503 vor jedem Zähler und Provider-Aufruf', async () => {
+  const env = mkEnv({ VOICE_SUBJECT_SECRET: undefined });
+  const d = deps();
+  const res = await handle(ws({ ip: '27.0.0.1' }), env, d);
+  assert.equal(res.status, 503);
+  assert.equal(await errOf(res), 'VOICE_BUDGET_NOT_CONFIGURED');
+  assert.equal(d.calls.length, 0);
+  assert.equal(env.VOICE_BUDGET.instances.size, 0);
+});
+
+// --- Token-Aussteller (POST /voice/token) über die bestehende Supabase-Anmeldung ---------------------------
+const DASH = 'https://realsyncdynamicsai.de';
+const UID = '0b8c7d4e-1f2a-4b3c-9d8e-7f6a5b4c3d2e';
+const TOKEN_ENV = { VOICE_VERIFY_SECRET: 'geheim', SUPABASE_URL: 'https://projekt.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test', VOICE_TOKEN_ORIGINS: DASH };
+function tokenReq({ origin = DASH, auth = 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.sig', method = 'POST', ip = '28.0.0.1' } = {}) {
+  const h = { Origin: origin, 'CF-Connecting-IP': ip };
+  if (auth) h.Authorization = auth;
+  return new Request('https://w.example/voice/token', { method, headers: h });
+}
+function authDeps(answer) {
+  const calls = [];
+  return {
+    calls, now: () => T0,
+    fetchImpl: async (url, init) => {
+      calls.push({ url: String(url), init });
+      if (answer === 'down') throw new Error('netz');
+      return new Response(JSON.stringify(answer.body ?? {}), { status: answer.status ?? 200 });
+    },
+  };
+}
+const confirmed = { body: { id: UID, email: 'kunde@beispiel.de', email_confirmed_at: '2026-12-01T10:00:00Z', is_anonymous: false } };
+
+test('Token-Aussteller: fail-closed ohne Konfiguration, Origin-Prüfung, nur POST mit Bearer', async () => {
+  const dep = authDeps(confirmed);
+  for (const miss of ['VOICE_VERIFY_SECRET', 'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY']) {
+    const res = await handle(tokenReq(), mkEnv({ ...TOKEN_ENV, [miss]: undefined }), dep);
+    assert.equal(res.status, 503, miss);
+    assert.equal(await errOf(res), 'TOKEN_ISSUER_NOT_CONFIGURED');
+  }
+  assert.equal(await errOf(await handle(tokenReq(), mkEnv({ ...TOKEN_ENV, SUPABASE_URL: 'http://projekt.supabase.co' }), dep)), 'TOKEN_ISSUER_NOT_CONFIGURED', 'nur https');
+  assert.equal((await handle(tokenReq({ origin: 'https://boese.example' }), mkEnv(TOKEN_ENV), dep)).status, 403);
+  assert.equal((await handle(tokenReq({ auth: '' }), mkEnv(TOKEN_ENV), dep)).status, 401);
+  assert.equal((await handle(tokenReq({ method: 'GET' }), mkEnv(TOKEN_ENV), dep)).status, 405);
+  assert.equal((await handle(tokenReq(), mkEnv({ ...TOKEN_ENV, VOICE_ENABLED: 'false' }), dep)).status, 503);
+  const pre = await handle(tokenReq({ method: 'OPTIONS', auth: '' }), mkEnv(TOKEN_ENV), dep);
+  assert.equal(pre.status, 204);
+  assert.equal(pre.headers.get('Access-Control-Allow-Headers'), 'Authorization');
+  assert.equal(dep.calls.length, 0, 'Supabase wird bei keinem dieser Fälle gefragt');
+});
+
+test('Token-Aussteller: Supabase entscheidet – ungültig 401, unbestätigt/anonym 403, nicht erreichbar 503', async () => {
+  assert.equal(await errOf(await handle(tokenReq(), mkEnv(TOKEN_ENV), authDeps({ status: 401, body: { msg: 'invalid JWT' } }))), 'LOGIN_INVALID');
+  assert.equal(await errOf(await handle(tokenReq(), mkEnv(TOKEN_ENV), authDeps({ body: { id: UID, email_confirmed_at: null } }))), 'LOGIN_NOT_VERIFIED');
+  assert.equal(await errOf(await handle(tokenReq(), mkEnv(TOKEN_ENV), authDeps({ body: { id: UID, is_anonymous: true, email_confirmed_at: '2026-12-01T10:00:00Z' } }))), 'LOGIN_NOT_VERIFIED');
+  assert.equal(await errOf(await handle(tokenReq(), mkEnv(TOKEN_ENV), authDeps('down'))), 'AUTH_UNAVAILABLE');
+  assert.equal(await errOf(await handle(tokenReq(), mkEnv(TOKEN_ENV), authDeps({ status: 500 }))), 'AUTH_UNAVAILABLE');
+  assert.equal(await errOf(await handle(tokenReq(), mkEnv(TOKEN_ENV), authDeps({ body: { id: 'kein-uuid', email_confirmed_at: 'x' } }))), 'AUTH_UNAVAILABLE');
+});
+
+test('Token-Aussteller: bestätigtes Konto → 15-Minuten-Token, das /voice als verifiziert annimmt; Ledger ohne Nutzer-ID', async () => {
+  const env = mkEnv({ ...TOKEN_ENV, VOICE_FREE_SECONDS: undefined });
+  const dep = authDeps(confirmed);
+  const res = await handle(tokenReq(), env, dep);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.expires_in, 900);
+  assert.equal(dep.calls[0].url, 'https://projekt.supabase.co/auth/v1/user');
+  assert.equal(dep.calls[0].init.headers.apikey, 'sb_publishable_test');
+  const v = await verifyVoiceToken('geheim', body.token, T0);
+  assert.equal(v.sub, `sb:${UID}`);
+  const { res: r2, d } = await session(env, { ip: '28.0.0.2', vt: body.token, seconds: 60 });
+  assert.equal(r2.status, 101);
+  assert.equal(JSON.parse(d.pairs[0].s.sent[0]).seconds, 600);
+  const dump = JSON.stringify([...ledger(env)._state.store]);
+  assert.ok(!dump.includes(UID) && !dump.includes('beispiel.de'), 'keine Nutzer-ID, keine E-Mail im Ledger');
+  // Tageszähler je Aussteller-IP greift (Standard 20)
+  const env2 = mkEnv({ ...TOKEN_ENV, VOICE_TOKENS_PER_DAY: '2' });
+  for (let i = 0; i < 2; i++) assert.equal((await handle(tokenReq({ ip: '28.0.0.9' }), env2, authDeps(confirmed))).status, 200);
+  assert.equal((await handle(tokenReq({ ip: '28.0.0.9' }), env2, authDeps(confirmed))).status, 429);
 });

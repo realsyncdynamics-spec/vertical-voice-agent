@@ -14,10 +14,13 @@
 //   VOICE_ENABLED !== "true" → 503 · Origin nicht erlaubt → 403 · ohne consent=1 → 400
 //   ohne XAI_API_KEY → 503 · > VOICE_SESSIONS_PER_DAY pro IP → 429
 //   Kostenbremse (src/budget.js): ohne Anmeldung standardmäßig keine Sprachzeit (VOICE_FREE_SECONDS, max. 180 s
-//   je Interessent und Tag), mit verifiziertem Token (?vt=…) bis 600 s; Tages- und Monatsbudget über alle Besucher, fail-closed:
+//   insgesamt je Interessent innerhalb von VOICE_FREE_WINDOW_DAYS), mit verifiziertem Token (?vt=…) bis 600 s je Tag; Tages- und Monatsbudget über alle Besucher, fail-closed:
 //   fehlende Zähler (IMPORT_QUOTA, VOICE_BUDGET) oder fehlendes Budget → 503, Budget erschöpft → 503.
 //   Relay zu xAI Grok Voice; Konfiguration nur serverseitig; harte Obergrenze 600 s.
 //
+// POST /voice/token (Authorization: Bearer <Supabase-Zugangstoken>) → kurzlebiges Sprach-Token (vt).
+//   Nutzt die bestehende Supabase-Anmeldung (keine zweite Authentifizierung). Nur bestätigte, nicht anonyme
+//   Konten. Ohne VOICE_VERIFY_SECRET, SUPABASE_URL oder SUPABASE_PUBLISHABLE_KEY → 503 (fail-closed).
 // GET /voice/budget  (Authorization: Bearer VOICE_ADMIN_TOKEN) → Akquisitionskosten Tag/Monat.
 // Es wird nichts gespeichert und kein Seiteninhalt geloggt.
 
@@ -26,7 +29,7 @@ import {
   buildMessages, DRAFT_SCHEMA, mergeDrafts, warningsFor,
 } from './core.js';
 import { VOICE_LIMITS, buildSessionUpdate, filterClientMessage, frameBytes } from './voice.js';
-import { budgetConfig, periodKeys, subjectKey, verifyVoiceToken, safeEqual, emptyStats } from './budget.js';
+import { budgetConfig, periodKeys, subjectKey, signVoiceToken, verifyVoiceToken, safeEqual, emptyStats } from './budget.js';
 export { VoiceBudget } from './budget.js';
 
 const UA = 'SYNC-Voice-Onboarding/1.0 (+https://voice.realsyncdynamicsai.de)';
@@ -55,6 +58,7 @@ export async function handle(request, env, deps) {
   const plain = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
   if (url.pathname === '/voice/budget') return budgetReport(request, env, deps, plain);
   if (url.pathname === '/voice/budget/kill') return budgetKill(request, env, deps, plain);
+  if (url.pathname === '/voice/token') return voiceToken(request, env, deps, origin);
   if (url.pathname === '/voice') return voiceRelay(request, env, deps, json, allowed, origin);
   if (url.pathname !== '/import') return json(404, { ok: false, error: 'NOT_FOUND' });
   if (request.method === 'OPTIONS') return new Response(null, { status: allowed.includes(origin) ? 204 : 403, headers: cors });
@@ -260,16 +264,17 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
   const vt = new URL(request.url).searchParams.get('vt');
   let tier = 'anonymous';
   let subject;
-  const day = periodKeys(now()).day;
   if (vt && env.VOICE_VERIFY_SECRET) {
     const v = await verifyVoiceToken(env.VOICE_VERIFY_SECRET, vt, now());
     if (v.error) return json(401, { ok: false, error: v.error });
     tier = 'verified';
-    subject = await subjectKey('verified', v.sub, day);
+    subject = await subjectKey(env.VOICE_SUBJECT_SECRET || env.VOICE_VERIFY_SECRET, 'verified', v.sub);
   } else {
     // Ohne Anmeldung nur, wenn ausdrücklich Gratiszeit konfiguriert ist (Standard 0) – vor jedem Zähler.
     if (cfg.anonSeconds < 1) return json(401, { ok: false, error: 'LOGIN_REQUIRED' });
-    subject = await subjectKey('ip', request.headers.get('CF-Connecting-IP') || 'unknown', day);
+    // Gratiszeit nur mit Pseudonymisierungs-Secret (sonst wäre der IP-Hash umkehrbar) – fail-closed.
+    if (!env.VOICE_SUBJECT_SECRET) return json(503, { ok: false, error: 'VOICE_BUDGET_NOT_CONFIGURED' });
+    subject = await subjectKey(env.VOICE_SUBJECT_SECRET, 'ip', request.headers.get('CF-Connecting-IP') || 'unknown');
   }
   // Zwei Zähler: Verbindungsversuche (gedrosselt, werden nie zurückgegeben) und Sitzungen (nur erfolgreiche zählen).
   const attempts = await rateLimit(request, env, 'voice-attempt', Number(env.VOICE_ATTEMPTS_PER_DAY || 10), true);
@@ -285,7 +290,10 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
   try {
     const r = await ledger.fetch('https://budget/reserve', {
       method: 'POST',
-      body: JSON.stringify({ subject, tier, subjectLimit, sessionMax: Math.min(ceiling, subjectLimit), daySeconds: cfg.daySeconds, monthSeconds: cfg.monthSeconds, now: now() }),
+      body: JSON.stringify({
+        subject, tier, subjectLimit, sessionMax: Math.min(ceiling, subjectLimit), daySeconds: cfg.daySeconds, monthSeconds: cfg.monthSeconds, now: now(),
+        scope: tier === 'verified' ? 'day' : 'total', windowDays: cfg.freeWindowDays,
+      }),
     });
     reservation = await r.json().catch(() => null);
     if (!r.ok || !reservation?.ok) {
@@ -482,4 +490,52 @@ export class ImportQuota {
     return new Response('ok', { status: 200 });
   }
   async alarm() { await this.state.storage.deleteAll(); }
+}
+
+/** Laufzeit eines ausgestellten Sprach-Tokens (Sekunden). */
+export const VOICE_TOKEN_TTL_SECONDS = 900;
+
+/**
+ * Token-Aussteller für die verifizierte Anmeldung. Prüft das Supabase-Zugangstoken serverseitig über
+ * `GET {SUPABASE_URL}/auth/v1/user` und stellt ein HMAC-signiertes Sprach-Token aus (sub = Supabase-Nutzer-ID,
+ * 15 Minuten). Es wird nichts gespeichert; im Budget-Ledger landet nur ein HMAC-Pseudonym der ID.
+ * Erlaubte Aufrufer-Origins: ALLOWED_ORIGINS plus VOICE_TOKEN_ORIGINS (z. B. das Kunden-Dashboard).
+ */
+export async function voiceToken(request, env, deps, origin) {
+  const origins = [env.ALLOWED_ORIGINS, env.VOICE_TOKEN_ORIGINS].join(',').split(',').map((x) => x.trim()).filter(Boolean);
+  const ok = origins.includes(origin);
+  const cors = ok
+    ? { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Max-Age': '600' }
+    : {};
+  const out = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors } });
+  if (request.method === 'OPTIONS') return new Response(null, { status: ok ? 204 : 403, headers: cors });
+  if (request.method !== 'POST') return out(405, { ok: false, error: 'POST_ONLY' });
+  if (!ok) return out(403, { ok: false, error: 'ORIGIN_NOT_ALLOWED' });
+  if (env.VOICE_ENABLED !== 'true') return out(503, { ok: false, error: 'VOICE_DISABLED' });
+  const base = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
+  if (!env.VOICE_VERIFY_SECRET || !env.SUPABASE_PUBLISHABLE_KEY || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) {
+    return out(503, { ok: false, error: 'TOKEN_ISSUER_NOT_CONFIGURED' });
+  }
+  const m = /^Bearer\s+([A-Za-z0-9._-]{20,4096})$/.exec(request.headers.get('Authorization') || '');
+  if (!m) return out(401, { ok: false, error: 'LOGIN_REQUIRED' });
+  const limited = await rateLimit(request, env, 'voice-token', Number(env.VOICE_TOKENS_PER_DAY || 20), true);
+  if (limited) return out(limited.status, { ok: false, error: limited.error });
+  let res;
+  try {
+    res = await deps.fetchImpl(`${base}/auth/v1/user`, {
+      headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${m[1]}` },
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    return out(503, { ok: false, error: 'AUTH_UNAVAILABLE' });
+  }
+  if (res.status === 401 || res.status === 403) return out(401, { ok: false, error: 'LOGIN_INVALID' });
+  if (!res.ok) return out(503, { ok: false, error: 'AUTH_UNAVAILABLE' });
+  const user = await res.json().catch(() => null);
+  if (typeof user?.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(user.id)) return out(503, { ok: false, error: 'AUTH_UNAVAILABLE' });
+  // Verifiziert heißt: bestätigte E-Mail oder Telefonnummer, kein anonymes Supabase-Konto.
+  if (user.is_anonymous === true || !(user.email_confirmed_at || user.phone_confirmed_at)) return out(403, { ok: false, error: 'LOGIN_NOT_VERIFIED' });
+  const now = Math.floor((deps.now || Date.now)() / 1000);
+  const token = await signVoiceToken(env.VOICE_VERIFY_SECRET, { sub: `sb:${user.id}`, exp: now + VOICE_TOKEN_TTL_SECONDS });
+  return out(200, { ok: true, token, expires_in: VOICE_TOKEN_TTL_SECONDS });
 }

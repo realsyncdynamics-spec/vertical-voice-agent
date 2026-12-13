@@ -1069,6 +1069,15 @@
   // eintragen; alle Werte werden hier noch einmal geprüft. Kein Absenden, keine Freischaltung.
   (function () {
     const VOICE_URL = (document.querySelector('meta[name="vva-voice-url"]') || {}).content || "";
+    // Übergabe des Sprach-Tokens nach der Anmeldung (Kunden-Dashboard → POST /voice/token → hierher mit #vt=…).
+    // Fragment wird nie an einen Server geschickt; Token sofort in sessionStorage und aus der Adresse entfernt.
+    (function takeVoiceToken() {
+      const m = /(?:^#|&)vt=([A-Za-z0-9_.-]{1,1024})(?:&|$)/.exec(location.hash || "");
+      if (!m) return;
+      try { sessionStorage.setItem("vva-voice-token", m[1]); } catch (e) {}
+      const rest = location.hash.slice(1).split("&").filter((p) => !p.startsWith("vt=")).join("&");
+      history.replaceState(null, "", location.pathname + location.search + (rest ? "#" + rest : ""));
+    })();
     const card = document.getElementById("voice-card");
     if (!VOICE_URL || !card) return;
     card.hidden = false;
@@ -1201,7 +1210,7 @@
         send({ type: "input_audio_buffer.append", audio: int16ToB64(i16) });
       };
       } catch (e) { stop("Ihr Browser unterstützt die Audio-Verarbeitung nicht. Bitte füllen Sie das Formular von Hand aus.", true); return; }
-      // Anmelde-Token (kurzlebig, signiert) legt ein künftiger Anmeldedienst in sessionStorage ab.
+      // Anmelde-Token (kurzlebig, signiert, 15 Min.) aus POST /voice/token, übergeben per #vt=… (siehe oben).
       let vt = ""; try { vt = sessionStorage.getItem("vva-voice-token") || ""; } catch (e) {}
       ws = new WebSocket(VOICE_URL + (VOICE_URL.includes("?") ? "&" : "?") + "consent=1" + (/^[A-Za-z0-9_.-]{1,1024}$/.test(vt) ? "&vt=" + encodeURIComponent(vt) : ""));
       ws.onopen = () => {

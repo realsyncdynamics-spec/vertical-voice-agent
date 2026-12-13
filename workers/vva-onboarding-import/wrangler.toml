@@ -21,13 +21,20 @@ VOICE_NAME = "eve"
 XAI_VOICE_MODEL = "grok-voice-latest"             # vor dem Deployment gegen docs.x.ai prüfen
 # Kostenbremse AP-VOICE-BUDGET-01 (src/budget.js). Ohne Tages- UND Monatsbudget startet keine Sitzung.
 VOICE_FREE_SECONDS = "0"                          # Owner 13.12.: keine Gratisminuten (außer Anbieter stellt sie gratis); max. 180
+VOICE_FREE_WINDOW_DAYS = "30"                     # Gratiszeit gilt INSGESAMT je Interessent; Zähler-Aufbewahrung (max. 90)
 VOICE_VERIFIED_SECONDS_PER_DAY = "600"            # nach verifizierter Anmeldung (Code-Obergrenze 600)
 VOICE_COST_USD_PER_MINUTE = "0.08"                # xAI Grok Voice laut docs.x.ai (Stand 08.12.2026)
 VOICE_USD_PER_EUR = "1.0855"                      # Wechselkurs der Kostenkalkulation vom 13.12.2026
 # VOICE_BUDGET_EUR_PER_DAY = "5"                  # VORSCHLAG Dominik 13.12., nicht freigegeben → bis dahin gesperrt
 # VOICE_BUDGET_EUR_PER_MONTH = "100"              # VORSCHLAG Dominik 13.12., nicht freigegeben
 # Secrets nur per `wrangler secret put … --name vva-onboarding-import-test`:
-#   XAI_API_KEY · VOICE_ADMIN_TOKEN (Bericht + Kill-Switch) · VOICE_VERIFY_SECRET (erst mit Anmeldedienst)
+#   XAI_API_KEY · VOICE_ADMIN_TOKEN (Bericht + Kill-Switch) · VOICE_VERIFY_SECRET (Sprach-Token)
+#   VOICE_SUBJECT_SECRET (HMAC-Pseudonym; ohne Secret keine Gratiszeit)
+# Token-Aussteller POST /voice/token (bestehende Supabase-Anmeldung) – Werte erst nach Owner-Freigabe:
+# SUPABASE_URL = "https://<projekt>.supabase.co"
+# SUPABASE_PUBLISHABLE_KEY = "<öffentlicher Schlüssel>"   # publishable/anon, kein Service-Role-Key
+# VOICE_TOKEN_ORIGINS = "https://realsyncdynamicsai.de"
+VOICE_TOKENS_PER_DAY = "20"
 
 # Tageslimit pro IP: atomarer Zähler je Schlüssel (Durable Object, serialisiert)
 [[durable_objects.bindings]]
@@ -43,6 +50,7 @@ class_name = "VoiceBudget"
 tag = "v1"
 new_sqlite_classes = ["ImportQuota"]
 
+# FREIGABELISTE: Migration v2 legt beim ersten Deploy die Klasse VoiceBudget an (Einzelfreigabe Owner).
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["VoiceBudget"]

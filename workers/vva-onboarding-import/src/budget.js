@@ -3,7 +3,10 @@
 // Regeln (Owner-Vorgabe 13.12.2026; Beträge ohne Owner-Freigabe stehen NICHT in wrangler.toml):
 // - Ohne Anmeldung: standardmäßig KEINE Sprachzeit (Owner 13.12., 13:49 UTC: keine kostenlosen Minuten,
 //   außer der Anbieter stellt sie kostenlos bereit). Per VOICE_FREE_SECONDS einstellbar, höchstens 180 s
-//   je Interessent und Tag (Interessent = IP-Adresse, pseudonymisiert per SHA-256 mit Tagesbezug).
+//   INSGESAMT je Interessent (nicht je Tag): das Kontingent beginnt nicht täglich neu, sondern erst nach
+//   Ablauf der Aufbewahrungsfrist VOICE_FREE_WINDOW_DAYS (Standard 30, höchstens 90 Tage). Interessent =
+//   IP-Adresse, pseudonymisiert per HMAC-SHA-256 mit VOICE_SUBJECT_SECRET (ohne Secret keine Gratiszeit).
+//   Grenze: Eine IP-Adresse ist keine Person. „Einmal je Person“ gilt nur mit Anmeldung.
 // - Mehr Sprachzeit nur mit verifizierter Anmeldung (signiertes, kurzlebiges Token) und bestandener
 //   Budgetprüfung, höchstens 600 s je Interessent und Tag.
 // - Globales Tages- UND Monatsbudget in Euro über alle Besucher. Fehlt eines davon oder die
@@ -23,6 +26,8 @@ export const BUDGET_LIMITS = {
   minGrantSeconds: 30,    // kürzere Restzeiten werden nicht mehr gestartet
   staleGraceSeconds: 300, // Reservierung ohne Abschluss gilt danach als unklar (Höchstbetrag, Abstimmung)
   tokenMaxTtlSeconds: 3600,
+  freeWindowDays: 30,     // Standard-Aufbewahrung des Gratiszeit-Zählers je Interessent
+  maxFreeWindowDays: 90,
   warnLevels: [70, 90, 100],
 };
 
@@ -54,6 +59,7 @@ export function budgetConfig(env = {}) {
     daySeconds: Math.floor(dayEur / eurPerSecond),
     monthSeconds: Math.floor(monthEur / eurPerSecond),
     anonSeconds: Math.min(BUDGET_LIMITS.anonSeconds, Math.floor(posNum(env.VOICE_FREE_SECONDS) || 0)), // Standard 0
+    freeWindowDays: Math.min(BUDGET_LIMITS.maxFreeWindowDays, Math.floor(posNum(env.VOICE_FREE_WINDOW_DAYS) || BUDGET_LIMITS.freeWindowDays)),
     verifiedSeconds: Math.min(BUDGET_LIMITS.verifiedSeconds, Math.floor(posNum(env.VOICE_VERIFIED_SECONDS_PER_DAY) || BUDGET_LIMITS.verifiedSeconds)),
   };
 }
@@ -65,10 +71,14 @@ export function periodKeys(nowMs) {
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
-/** Pseudonymisierter Schlüssel je Interessent und Tag (IP-Adresse oder Anmelde-ID wird nicht gespeichert). */
-export async function subjectKey(kind, id, day) {
-  const h = await crypto.subtle.digest('SHA-256', enc.encode(`vva-voice|${kind}|${day}|${id}`));
-  return `${kind}:${hex(h).slice(0, 32)}`;
+/**
+ * Pseudonymisierter Schlüssel je Interessent (IP-Adresse oder Anmelde-ID wird nicht gespeichert).
+ * HMAC mit Secret statt einfachem Hash: Der IPv4-Raum ließe sich sonst in Minuten zurückrechnen.
+ */
+export async function subjectKey(secret, kind, id) {
+  if (!secret) throw new Error('SUBJECT_SECRET_MISSING');
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(`vva-voice|${kind}|${id}`));
+  return `${kind}:${hex(sig).slice(0, 32)}`;
 }
 
 function b64urlEncode(bytes) {
@@ -168,10 +178,16 @@ export class VoiceBudget {
     }
   }
 
-  async reserve({ subject, tier, subjectLimit, sessionMax, daySeconds, monthSeconds, now }) {
+  /**
+   * scope 'total': Zähler über alle Tage (Gratiszeit, `t:<subject>`, läuft nach windowDays ab).
+   * scope 'day': Zähler je Tag (verifizierte Anmeldung, `s:<day>:<subject>`).
+   */
+  async reserve({ subject, tier, subjectLimit, sessionMax, daySeconds, monthSeconds, now, scope = 'day', windowDays = BUDGET_LIMITS.freeWindowDays }) {
     const s = this.state.storage;
     const { day, month } = periodKeys(now);
-    const dKey = `d:${day}`, mKey = `m:${month}`, sKey = `s:${day}:${subject}`;
+    if (typeof subject !== 'string' || !/^(ip|verified):[0-9a-f]{32}$/.test(subject)) return Response.json({ ok: false, reason: 'BAD_SUBJECT' }, { status: 400 });
+    const dKey = `d:${day}`, mKey = `m:${month}`;
+    const sKey = scope === 'total' ? `t:${subject}` : `s:${day}:${subject}`;
     const d = await this.stats(dKey);
     const m = await this.stats(mKey);
     if ((await s.get('kill'))?.active) {
@@ -179,7 +195,11 @@ export class VoiceBudget {
       await s.put({ [dKey]: d, [mKey]: m });
       return Response.json({ ok: false, reason: 'KILL_SWITCH' }, { status: 503 });
     }
-    const subjUsed = (await s.get(sKey)) || 0;
+    const prev = await s.get(sKey);
+    const subj = scope === 'total'
+      ? (prev && prev.exp > now ? prev : { used: 0, exp: now + Math.min(windowDays, BUDGET_LIMITS.maxFreeWindowDays) * 86_400_000 })
+      : null;
+    const subjUsed = scope === 'total' ? subj.used : (prev || 0);
     const left = {
       subject: subjectLimit - subjUsed,
       day: daySeconds - d.billed_seconds - d.open_seconds,
@@ -207,8 +227,8 @@ export class VoiceBudget {
     this.warn(d, daySeconds, `Tagesbudget ${day}`);
     this.warn(m, monthSeconds, `Monatsbudget ${month}`);
     await s.put({
-      [`r:${id}`]: { subject, tier, day, month, granted: grant, hold, at: now, daySeconds, monthSeconds },
-      [dKey]: d, [mKey]: m, [sKey]: subjUsed + grant,
+      [`r:${id}`]: { subject, tier, day, month, granted: grant, hold, at: now, daySeconds, monthSeconds, sKey },
+      [dKey]: d, [mKey]: m, [sKey]: scope === 'total' ? { used: subjUsed + grant, exp: subj.exp } : subjUsed + grant,
     });
     if (!(await s.getAlarm())) await s.setAlarm(now + 15 * 60 * 1000);
     return Response.json({ ok: true, id, seconds: grant });
@@ -234,7 +254,7 @@ export class VoiceBudget {
 
   async book(r, kind, used, aborted) {
     const s = this.state.storage;
-    const dKey = `d:${r.day}`, mKey = `m:${r.month}`, sKey = `s:${r.day}:${r.subject}`;
+    const dKey = `d:${r.day}`, mKey = `m:${r.month}`, sKey = r.sKey || `s:${r.day}:${r.subject}`;
     const d = await this.stats(dKey);
     const m = await this.stats(mKey);
     const usedS = kind === 'measured' ? Math.max(0, Math.min(r.granted, Math.ceil(Number(used) || 0))) : kind === 'unknown' ? r.granted : 0;
@@ -251,8 +271,13 @@ export class VoiceBudget {
     }
     if (r.daySeconds) this.warn(d, r.daySeconds, `Tagesbudget ${r.day}`);
     if (r.monthSeconds) this.warn(m, r.monthSeconds, `Monatsbudget ${r.month}`);
-    const subj = (await s.get(sKey)) || 0;
-    await s.put({ [dKey]: d, [mKey]: m, [sKey]: Math.max(0, subj - (r.granted - usedS)) });
+    // Ungenutzte Zeit geht an den Interessenten zurück (beim Gesamtzähler ohne Verlängerung der Frist).
+    const subj = await s.get(sKey);
+    const refund = r.granted - usedS;
+    const next = subj && typeof subj === 'object'
+      ? { ...subj, used: Math.max(0, subj.used - refund) }
+      : Math.max(0, (subj || 0) - refund);
+    await s.put({ [dKey]: d, [mKey]: m, [sKey]: next });
     return { kind, used_seconds: usedS, billed_seconds: billedS };
   }
 
@@ -294,6 +319,7 @@ export class VoiceBudget {
     const old = [];
     for (const key of (await s.list({ prefix: 's:' })).keys()) if (!keep.has(key.slice(2, 12))) old.push(key);
     for (const [key, x] of await s.list({ prefix: 'x:' })) if (!keep.has(x.day)) old.push(key);
+    for (const [key, t] of await s.list({ prefix: 't:' })) if (!(t?.exp > now)) old.push(key);
     if (old.length) await s.delete(old);
     await s.setAlarm(now + (open ? 15 * 60 * 1000 : 6 * 60 * 60 * 1000));
   }
