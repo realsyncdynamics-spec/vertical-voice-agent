@@ -1,18 +1,44 @@
 {
   "_hinweis": "Zentrale, verbindliche Tarifdefinition SYNC Voice / Vertical Voice Agent. Änderungen nur durch den Owner. Prüfung: node scripts/check-tarife.mjs",
-  "stand": "2026-12-13",
+  "stand": "2026-12-14",
   "status": "freigegeben",
-  "quelle": "Founder-Entscheidungsvorlage 13.12.2026, Abschnitt 1 (bestätigt AGENTS.md Abschnitt 4, Entscheidung 19.11.2026)",
+  "quelle": "Owner-Entscheidung Dominik Steiner 14.12.2026: Inklusivminuten 300 / 700 / 1.500 (vorher 300 / 1.000 / 1.200)",
   "waehrung": "EUR",
   "steuer": "Endpreise, keine USt. gemäß § 19 UStG",
   "abrechnung": "Fixpreis je Monat; Zusatzminuten werden nicht abgerechnet",
   "pakete": {
-    "starter": { "name": "Starter", "preis_eur_monat": 89, "inklusivminuten": 300, "zusatzminute_eur": null, "kanaele": "Web", "telefonie": false },
-    "professional": { "name": "Professional", "preis_eur_monat": 199, "inklusivminuten": 1000, "zusatzminute_eur": null, "kanaele": "Web + Telefonie-Option", "telefonie": true },
-    "kanzlei": { "name": "Kanzlei / Praxis", "preis_eur_monat": 349, "inklusivminuten": 1200, "zusatzminute_eur": null, "kanaele": "Web + Telefonie-Option", "telefonie": true }
+    "starter": {
+      "name": "Starter",
+      "preis_eur_monat": 89,
+      "inklusivminuten": 300,
+      "zusatzminute_eur": null,
+      "kanaele": "Web",
+      "telefonie": false
+    },
+    "professional": {
+      "name": "Professional",
+      "preis_eur_monat": 199,
+      "inklusivminuten": 700,
+      "zusatzminute_eur": null,
+      "kanaele": "Web + Telefonie-Option",
+      "telefonie": true
+    },
+    "kanzlei": {
+      "name": "Kanzlei / Praxis",
+      "preis_eur_monat": 349,
+      "inklusivminuten": 1500,
+      "zusatzminute_eur": null,
+      "kanaele": "Web + Telefonie-Option",
+      "telefonie": true
+    }
   },
   "entwuerfe": {
     "_hinweis": "Nicht verkaufen, nicht anzeigen. Kalkulationsentwürfe ohne Freigabe.",
-    "sync_voice_59": { "status": "entwurf", "preis_eur_monat": 59, "inklusivminuten": 150, "quelle": "Masterplan-Kalkulationsentwurf, laut Founder-Vorlage 13.12.2026 nur Entwurf" }
+    "sync_voice_59": {
+      "status": "entwurf",
+      "preis_eur_monat": 59,
+      "inklusivminuten": 150,
+      "quelle": "Masterplan-Kalkulationsentwurf, laut Founder-Vorlage 13.12.2026 nur Entwurf"
+    }
   }
 }

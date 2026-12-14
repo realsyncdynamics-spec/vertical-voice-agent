@@ -99,8 +99,8 @@ Alle Preise monatlich. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Je 
 | Paket | Preis / Monat | Kanäle | Inklusivminuten |
 |---|---|---|---|
 | **Starter** | 89,00 € | Web | 300 Min. |
-| **Professional** | 199,00 € | Web + Telefonie-Option | 1.000 Min. |
-| **Kanzlei / Praxis** | 349,00 € | Web + Telefonie-Option, Datenschutzprüfung (elevated) inkl. | 1.200 Min. |
+| **Professional** | 199,00 € | Web + Telefonie-Option | 700 Min. |
+| **Kanzlei / Praxis** | 349,00 € | Web + Telefonie-Option, Datenschutzprüfung (elevated) inkl. | 1.500 Min. |
 
 
 ## 5. Kalenderanbindung – Ihre Wahl
