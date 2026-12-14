@@ -5,7 +5,7 @@
   "quelle": "Owner-Entscheidung Dominik Steiner 14.12.2026: Inklusivminuten 300 / 700 / 1.500 (vorher 300 / 1.000 / 1.200)",
   "waehrung": "EUR",
   "steuer": "Endpreise, keine USt. gemäß § 19 UStG",
-  "abrechnung": "Fixpreis je Monat; Zusatzminuten werden nicht abgerechnet",
+  "abrechnung": "Fixpreis je Monat; keine automatische Abrechnung von Zusatzminuten. Optionales Zusatzpaket (vorausbezahlt) siehe zusatzpakete",
   "pakete": {
     "starter": {
       "name": "Starter",
@@ -42,12 +42,14 @@
     }
   },
   "zusatzpakete": {
-    "_hinweis": "Owner-Entscheidung 14.12.2026. Noch NICHT anzeigen oder verkaufen: erst mit Stripe-Produkt und Owner-Freigabe der Webseitentexte. Solange gilt: keine Zusatzminuten.",
+    "_hinweis": "Owner-Entscheidung 14.12.2026: anbieten. Vorausbezahlt, einmalig, gilt bis Monatsende; keine automatische Abrechnung von Zusatzminuten. Buchung über den Onboarding-Service (kein Stripe-Checkout). Prüfung: node scripts/check-tarife.mjs",
     "minuten_250": {
-      "status": "freigegeben_nicht_buchbar",
+      "status": "angeboten",
+      "name": "Zusatzpaket",
       "preis_eur": 79,
       "minuten": 250,
-      "gilt_fuer": "Kalendermonat der Buchung, vorausbezahlt"
+      "gilt_fuer": "bis Ende des laufenden Kalendermonats",
+      "buchung": "Onboarding-Service"
     }
   }
 }

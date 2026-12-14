@@ -102,6 +102,8 @@ Alle Preise monatlich. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Je 
 | **Professional** | 199,00 € | Web + Telefonie-Option | 700 Min. |
 | **Kanzlei / Praxis** | 349,00 € | Web + Telefonie-Option, Datenschutzprüfung (elevated) inkl. | 1.500 Min. |
 
+Optional: Zusatzpaket 250 Minuten für 79 € (Endpreis, einmalig, gilt bis Ende des laufenden Kalendermonats). Buchung über den Onboarding-Service. Automatische Zusatzkosten entstehen nicht.
+
 
 ## 5. Kalenderanbindung – Ihre Wahl
 
