@@ -28,7 +28,7 @@
 ## 4. Aussagen und Preise (Kundenkommunikation)
 - Keine neuen Claims. Verboten ohne Freigabe: „in 10 Minuten“ und andere Zeitversprechen, „kostenlos testen“, „Testphase“, „Telefonnummer verbinden“ als Self-Service-Schritt, erfundene Zahlen, Kunden, Zitate, Bewertungen oder Statistiken.
 - Telefonie ist „bis zur ausdrücklichen Freigabe gesperrt“. Termine werden nur „wo freigegeben“ gebucht. Keine Rechts-, Steuer- oder medizinische Beratung.
-- Preise: Starter 89 €, Professional 199 €, Kanzlei / Praxis 349 € pro Monat, Endpreise, keine USt. gemäß § 19 UStG. Abrechnung als Fixpreis; Zusatzminuten werden derzeit nicht abgerechnet (Entscheidung 19.11.2026). Inklusivminuten 300 / 700 / 1.500 (Owner-Entscheidung 14.12.2026). Preisänderungen nur durch den Owner.
+- Preise: Starter 89 €, Professional 199 €, Kanzlei / Praxis 349 € pro Monat, Endpreise, keine USt. gemäß § 19 UStG. Abrechnung als Fixpreis; Zusatzminuten werden derzeit nicht abgerechnet (Entscheidung 19.11.2026). Inklusivminuten 300 / 700 / 1.500 (Owner-Entscheidung 14.12.2026). Zusatzpaket 250 Min. für 79 € ist entschieden, aber erst nach Stripe-Produkt und Freigabe anzeigen (`tarife.json` → `zusatzpakete`). Preisänderungen nur durch den Owner.
 - Verbindliche Tarifdefinition: `tarife.json` (Preise, Inklusivminuten, keine Zusatzminuten). Konsistenztest für alle unten genannten Stellen, Pitch-Deck und Mandanteneinrichtung: `node scripts/check-tarife.mjs` (muss vor jedem PR grün sein).
 - Jede Preis- oder Paketänderung an **allen** Stellen gleichzeitig: `index.html`, `chatbot.js`, `onboarding.html`, `anleitung.html`, `produktmappe.html`, `vertical-voice-agent-produktmappe.md`, Pitch-Deck. Prüfen mit
   `grep -rn -i "€\|minute" --include=*.html --include=*.js --include=*.md . | grep -v workers/`

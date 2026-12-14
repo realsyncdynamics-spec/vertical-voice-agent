@@ -40,5 +40,14 @@
       "inklusivminuten": 150,
       "quelle": "Masterplan-Kalkulationsentwurf, laut Founder-Vorlage 13.12.2026 nur Entwurf"
     }
+  },
+  "zusatzpakete": {
+    "_hinweis": "Owner-Entscheidung 14.12.2026. Noch NICHT anzeigen oder verkaufen: erst mit Stripe-Produkt und Owner-Freigabe der Webseitentexte. Solange gilt: keine Zusatzminuten.",
+    "minuten_250": {
+      "status": "freigegeben_nicht_buchbar",
+      "preis_eur": 79,
+      "minuten": 250,
+      "gilt_fuer": "Kalendermonat der Buchung, vorausbezahlt"
+    }
   }
 }
