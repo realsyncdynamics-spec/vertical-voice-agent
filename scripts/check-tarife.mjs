@@ -35,8 +35,10 @@ for (const [k, p] of Object.entries(P)) {
 }
 check("tarife.json: Entwürfe als Entwurf markiert", Object.values(T.entwuerfe || {}).filter((e) => typeof e === "object").every((e) => e.status === "entwurf"));
 
-const ERLAUBTE_EUR = new Set(Object.values(P).map((p) => p.preis_eur_monat));
-const ERLAUBTE_MIN = new Set(Object.values(P).map((p) => p.inklusivminuten));
+const Z = Object.entries(T.zusatzpakete || {}).filter(([k, z]) => typeof z === "object" && z.status === "angeboten").map(([, z]) => z);
+const ERLAUBTE_EUR = new Set([...Object.values(P).map((p) => p.preis_eur_monat), ...Z.map((z) => z.preis_eur)]);
+const ERLAUBTE_MIN = new Set([...Object.values(P).map((p) => p.inklusivminuten), ...Z.map((z) => z.minuten)]);
+const zText = (z) => `Zusatzpaket ${de(z.minuten)} Minuten für ${z.preis_eur} €`;
 
 // --- 2) Kundenkommunikation: positive Prüfung je Datei ---
 const has = (file, text, needle, label) => check(`${file}: ${label}`, text.includes(needle), `erwartet „${needle}“`);
@@ -101,6 +103,11 @@ has("produktmappe.html", pmHtml, `Pakete ${P.starter.preis_eur_monat}/${P.profes
 const agents = rd("AGENTS.md");
 has("AGENTS.md", agents, `Starter ${P.starter.preis_eur_monat} €, Professional ${P.professional.preis_eur_monat} €, Kanzlei / Praxis ${P.kanzlei.preis_eur_monat} €`, "Preisregel");
 has("AGENTS.md", agents, "Zusatzminuten werden derzeit nicht abgerechnet", "Fixpreisregel");
+
+// Zusatzpakete (nur Status „angeboten“): Text an allen Kundenstellen außer Onboarding/Anleitung/Deck
+for (const z of Z) {
+  for (const [f, txt] of [["index.html", index], ["chatbot.js", bot], ["produktmappe.html", pmHtml], ["vertical-voice-agent-produktmappe.md", pmMd]]) has(f, txt, zText(z), "Zusatzpaket");
+}
 
 // Pitch-Deck (pptx)
 let deck = null;
