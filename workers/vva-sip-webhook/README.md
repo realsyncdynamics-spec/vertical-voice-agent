@@ -53,3 +53,23 @@ Die bei der Zulassung gelesene Grenze steht in `calls.authority` und gilt für a
 
 Voraussetzungen: D1-Migration `0003_call_authority.sql` (für beide Modi), Var `SUPABASE_URL`, Secret `SUPABASE_SERVICE_ROLE_KEY`.
 Test ohne Abhängigkeiten: `node test/supabase-tenant.test.mjs`.
+
+### Anrufergebnisse ins Dashboard (`SUPABASE_SYNC_RESULTS`)
+
+Mit `SUPABASE_SYNC_RESULTS = "true"` (nur zusammen mit `TENANT_SOURCE = "supabase"`, Standard aus) erscheinen Ergebnisse des Telefon-Assistenten im Dashboard der Plattform (Betriebsansicht der Bots):
+
+| Ergebnis am Telefon | Supabase |
+|---|---|
+| Rückrufbitte (`lead_erfassen`) | `bot_conversations` (voice, offen) + `bot_messages` (Systemnachricht) |
+| Terminwunsch (`terminwunsch_aufnehmen`) | dazu `bot_appointments` mit `status = requested`, `requested_at = NULL` – nie bestätigt |
+| Übergabe gescheitert → Rückruf | `bot_conversations` + `bot_messages` mit Anrufernummer |
+
+D1 bleibt die Erstablage. Mit Spiegelung spiegelt das Werkzeug **synchron** (Timeout 2,5 s je Aufruf) und sagt „erfasst“ erst, wenn die Zeile bestätigt im Dashboard des Mandanten der Zulassung steht (Rücklesen von `tenant_id`/`bot_id`). Sonst lautet die Antwort `status = vorgemerkt` (`dashboard = ausstehend`), der Assistent sagt, dass er die Ankunft beim Team nicht bestätigen kann, und bietet die Übergabe an. Nachgeholt wird per Cron alle 10 Minuten für Aufgaben, die älter als 2 Minuten sind (höchstens 5 Versuche, Fehlertyp in `tasks.sync_error`).
+
+Rückruf-Regeln (nur mit Spiegelung; ohne bleibt das Verhalten unverändert):
+
+- `bestaetigt = true` ist Pflicht für `lead_erfassen` und `terminwunsch_aufnehmen`: Name und Rückrufnummer werden laut wiederholt und vom Anrufer bestätigt, sonst `abgelehnt` und nichts geschrieben.
+- `lead_erfassen` nimmt optional `wunschzeit`; im Dashboard als „Wunsch, keine Zusage“, keine Terminzusage am Telefon.
+- Stabiler Schlüssel: Aufgaben-ID = SHA-256 aus Anruf, Art und normalisierten Angaben (Name, Ziffern der Nummer, Anliegen, Zeit). Wiederholt das Modell den Aufruf, entsteht keine zweite Aufgabe (`duplicate = true`), ein Retry nach Ausfall versucht die Spiegelung erneut. Pro Anruf höchstens ein Rückruf nach gescheiterter Übergabe. Eine korrigierte Angabe (andere Nummer oder Zeit) ergibt bewusst einen zweiten Eintrag.
+Mandant und Bot kommen nur aus `calls.authority`; Aufgaben aus dem D1-Modus werden nie gespiegelt. Idempotent über `external_ref = vva:<call_id>` und `metadata.vva_task_id`.
+Voraussetzung: D1-Migration `0004_task_sync.sql`. Test: `node test/supabase-sync.test.mjs`.

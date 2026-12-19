@@ -1,4 +1,5 @@
 import { resolveFromSupabase, supabaseSourceState, withAuthority } from "./supabase-tenant.js";
+import { syncEnabled, syncPending } from "./supabase-sync.js";
 /**
  * VVA Telefonie-Kern: Zulassung (fail-closed, Budget, Parallelität), Session-Konfiguration,
  * genau drei Werkzeuge, Protokoll pro Anruf, Aufbewahrung. Reine Funktionen auf env.DB (D1).
@@ -122,8 +123,8 @@ export function sessionConfig(t, tpl) {
   const tools = enabledTools(t, tpl);
   const onsite = tpl.einsatzort === false ? null : (tpl.einsatzort || ONSITE[t.template] || null);
   const S = {
-    lead_erfassen: { description: "Anliegen/Rückrufbitte erfassen. Pflicht nur: name, rueckrufnummer, anliegen. adresse und dringlichkeit sind optional – ohne sie aufrufen, wenn der Anrufer sie nicht nennt.", parameters: { type: "object", properties: { name: { type: "string" }, rueckrufnummer: { type: "string" }, anliegen: { type: "string" }, adresse: { type: "string", description: onsite ? "Einsatzort, nur wenn Vor-Ort-Einsatz nötig und genannt; sonst weglassen" : "weglassen" }, dringlichkeit: { type: "string", enum: ["normal", "hoch", "notfall"] } }, required: ["name", "rueckrufnummer", "anliegen"] } },
-    terminwunsch_aufnehmen: { description: "Terminwunsch notieren. KEINE Terminbestätigung – immer sagen: 'Wir melden uns zur Bestätigung.'", parameters: { type: "object", properties: { name: { type: "string" }, rueckrufnummer: { type: "string" }, wunschzeitraum: { type: "string" }, anliegen: { type: "string" } }, required: ["name", "rueckrufnummer", "wunschzeitraum"] } },
+    lead_erfassen: { description: "Anliegen/Rückrufbitte erfassen. Pflicht nur: name, rueckrufnummer, anliegen. adresse und dringlichkeit sind optional – ohne sie aufrufen, wenn der Anrufer sie nicht nennt.", parameters: { type: "object", properties: { name: { type: "string" }, rueckrufnummer: { type: "string" }, anliegen: { type: "string" }, adresse: { type: "string", description: onsite ? "Einsatzort, nur wenn Vor-Ort-Einsatz nötig und genannt; sonst weglassen" : "weglassen" }, dringlichkeit: { type: "string", enum: ["normal", "hoch", "notfall"] }, wunschzeit: { type: "string", description: "gewünschte Rückrufzeit, nur wenn genannt; ist ein Wunsch, keine Zusage" }, bestaetigt: { type: "boolean", description: "true erst, nachdem Name und Rückrufnummer laut wiederholt wurden und der Anrufer sie ausdrücklich bestätigt hat" } }, required: ["name", "rueckrufnummer", "anliegen"] } },
+    terminwunsch_aufnehmen: { description: "Terminwunsch notieren. KEINE Terminbestätigung – immer sagen: 'Wir melden uns zur Bestätigung.'", parameters: { type: "object", properties: { name: { type: "string" }, rueckrufnummer: { type: "string" }, wunschzeitraum: { type: "string" }, anliegen: { type: "string" }, bestaetigt: { type: "boolean", description: "true erst, nachdem Name und Rückrufnummer laut wiederholt wurden und der Anrufer sie ausdrücklich bestätigt hat" } }, required: ["name", "rueckrufnummer", "wunschzeitraum"] } },
     an_mensch_uebergeben: { description: "An einen Menschen übergeben (Notfall/Trigger, Beschwerde, Wunsch nach Mitarbeiter, Unsicherheit).", parameters: { type: "object", properties: { grund: { type: "string" }, zusammenfassung: { type: "string" } }, required: ["grund", "zusammenfassung"] } },
   };
   let greeting = t.greeting || "Guten Tag, wie kann ich helfen?";
@@ -166,21 +167,39 @@ export async function runTool(env, call_id, name, rawArgs) {
   if (!TOOL_NAMES.includes(name) || !enabledTools(C.t, C.tpl).includes(name)) return block("TOOL_NOT_ENABLED", a);
   const id = (p) => p + "-" + crypto.randomUUID();
   const missing = (f) => f.filter((k) => !str(a[k]));
+  // Mit Dashboard-Spiegelung (Supabase): Rückfrage Pflicht, "erfasst" erst nach bestätigter Speicherung.
+  const mirrored = syncEnabled(env) && Boolean(C.t.authority);
+  const confirmed = a.bestaetigt === true || a.bestaetigt === "true";
+  const unconfirmed = () => block("BESTAETIGUNG_FEHLT: Name und Rückrufnummer laut wiederholen, ausdrückliche Bestätigung des Anrufers einholen, dann erneut mit bestaetigt=true", a);
   if (name === "lead_erfassen") {
     const m = missing(["name", "rueckrufnummer", "anliegen"]); if (m.length) return block("FEHLENDE_ANGABEN:" + m.join(","), a);
+    if (mirrored && !confirmed) return unconfirmed();
     const d = ["normal", "hoch", "notfall"].includes(a.dringlichkeit) ? a.dringlichkeit : "normal";
-    const p = { name: str(a.name, 120), rueckrufnummer: str(a.rueckrufnummer, 40), anliegen: str(a.anliegen), adresse: str(a.adresse, 200) || null, dringlichkeit: d };
-    const tid = id("lead"); await task(env, tid, C.t.agent_id, call_id, "lead", p);
-    const res = { status: "erfasst", lead_id: tid, sage: "Ich habe Ihr Anliegen notiert. Das Team meldet sich bei Ihnen." };
-    await logAction(env, call_id, C.t.agent_id, name, "EXECUTED", p, res); return res;
+    const p = { name: str(a.name, 120), rueckrufnummer: str(a.rueckrufnummer, 40), anliegen: str(a.anliegen), adresse: str(a.adresse, 200) || null, dringlichkeit: d, wunschzeit: str(a.wunschzeit, 200) || null, bestaetigt: confirmed };
+    // Stabiler Schlüssel: Wiederholung desselben Aufrufs (Modell-Retry) erzeugt keinen zweiten Eintrag.
+    const tid = await stableId("lead", call_id, "lead", [p.name, digits(p.rueckrufnummer), p.anliegen, p.wunschzeit]);
+    const fresh = await task(env, tid, C.t.agent_id, call_id, "lead", p);
+    const stored = await storedInDashboard(env, call_id, tid);
+    const zeit = p.wunschzeit ? ` Ihren Wunsch (${p.wunschzeit}) habe ich vermerkt, eine feste Zeit kann ich nicht zusagen.` : "";
+    const res = stored === false
+      ? { status: "vorgemerkt", dashboard: "ausstehend", lead_id: tid, sage: UNCONFIRMED_PHRASE }
+      : { status: "erfasst", ...(stored ? { dashboard: "bestaetigt" } : {}), lead_id: tid, sage: "Ich habe Ihr Anliegen notiert. Das Team meldet sich bei Ihnen." + zeit };
+    if (!fresh) res.duplicate = true;
+    await logAction(env, call_id, C.t.agent_id, name, stored === false ? "EXECUTED_UNCONFIRMED" : "EXECUTED", p, res); return res;
   }
   if (name === "terminwunsch_aufnehmen") {
     const m = missing(["name", "rueckrufnummer", "wunschzeitraum"]); if (m.length) return block("FEHLENDE_ANGABEN:" + m.join(","), a);
-    const p = { name: str(a.name, 120), rueckrufnummer: str(a.rueckrufnummer, 40), wunschzeitraum: str(a.wunschzeitraum, 200), anliegen: str(a.anliegen) || null };
-    const tid = id("terminwunsch"); await task(env, tid, C.t.agent_id, call_id, "terminwunsch", p);
+    if (mirrored && !confirmed) return unconfirmed();
+    const p = { name: str(a.name, 120), rueckrufnummer: str(a.rueckrufnummer, 40), wunschzeitraum: str(a.wunschzeitraum, 200), anliegen: str(a.anliegen) || null, bestaetigt: confirmed };
+    const tid = await stableId("terminwunsch", call_id, "terminwunsch", [p.name, digits(p.rueckrufnummer), p.wunschzeitraum, p.anliegen]);
+    const fresh = await task(env, tid, C.t.agent_id, call_id, "terminwunsch", p);
+    const stored = await storedInDashboard(env, call_id, tid);
     // Bewusst KEINE Kalenderbuchung und KEINE Bestätigung
-    const res = { status: "wunsch_notiert", bestaetigt: false, termin_id: null, wunsch_id: tid, sage: "Ich habe Ihren Terminwunsch notiert. " + TERMIN_PHRASE };
-    await logAction(env, call_id, C.t.agent_id, name, "EXECUTED", p, res); return res;
+    const res = stored === false
+      ? { status: "vorgemerkt", dashboard: "ausstehend", bestaetigt: false, termin_id: null, wunsch_id: tid, sage: UNCONFIRMED_PHRASE }
+      : { status: "wunsch_notiert", ...(stored ? { dashboard: "bestaetigt" } : {}), bestaetigt: false, termin_id: null, wunsch_id: tid, sage: "Ich habe Ihren Terminwunsch notiert. " + TERMIN_PHRASE };
+    if (!fresh) res.duplicate = true;
+    await logAction(env, call_id, C.t.agent_id, name, stored === false ? "EXECUTED_UNCONFIRMED" : "EXECUTED", p, res); return res;
   }
   // an_mensch_uebergeben: nur vorbereiten – refer führt die Durable Object aus
   const m = missing(["grund", "zusammenfassung"]); if (m.length) return block("FEHLENDE_ANGABEN:" + m.join(","), a);
@@ -196,11 +215,15 @@ export async function handoffResult(env, call_id, payload, httpStatus, body) {
   const ok = httpStatus === 200;
   await env.DB.prepare("UPDATE calls SET handoff=? WHERE call_id=?").bind(JSON.stringify({ ok, http: httpStatus, grund: payload.grund }), call_id).run();
   if (ok) { await logAction(env, call_id, agent, "an_mensch_uebergeben", "TRANSFERRED", payload, { http: 200 }); return { status: "verbunden" }; }
-  const tid = "rueckruf-" + crypto.randomUUID();
+  const tid = await stableId("rueckruf", call_id, "rueckruf_nach_uebergabe", []);   // höchstens eine je Anruf
   const c = await env.DB.prepare("SELECT from_number FROM calls WHERE call_id=?").bind(call_id).first();
   await task(env, tid, agent, call_id, "rueckruf_nach_uebergabe", { ...payload, rueckrufnummer: c?.from_number || null, refer_http: httpStatus, refer_fehler: String(body || "").slice(0, 200) });
-  const res = { status: "uebergabe_fehlgeschlagen", rueckruf_id: tid, sage: "Ich konnte Sie leider gerade nicht verbinden. Ich habe eine Rückrufbitte angelegt, das Team meldet sich bei Ihnen. Kann ich sonst noch etwas notieren?" };
-  await logAction(env, call_id, agent, "an_mensch_uebergeben", "TRANSFER_FAILED_CALLBACK_CREATED", payload, res);
+  const stored = await storedInDashboard(env, call_id, tid);
+  const res = { status: "uebergabe_fehlgeschlagen", ...(stored === null ? {} : { dashboard: stored ? "bestaetigt" : "ausstehend" }), rueckruf_id: tid,
+    sage: stored === false
+      ? "Ich konnte Sie leider gerade nicht verbinden. Ich habe Ihre Rückrufbitte vorgemerkt, kann aber noch nicht bestätigen, dass sie beim Team angekommen ist. Kann ich sonst noch etwas notieren?"
+      : "Ich konnte Sie leider gerade nicht verbinden. Ich habe eine Rückrufbitte angelegt, das Team meldet sich bei Ihnen. Kann ich sonst noch etwas notieren?" };
+  await logAction(env, call_id, agent, "an_mensch_uebergeben", stored === false ? "TRANSFER_FAILED_CALLBACK_UNCONFIRMED" : "TRANSFER_FAILED_CALLBACK_CREATED", payload, res);
   return res;
 }
 
@@ -217,8 +240,30 @@ export async function logAction(env, call_id, agent_id, action, decision, args, 
   await env.DB.prepare("INSERT INTO call_actions (call_id, agent_id, action, decision, args, result, created_at) VALUES (?,?,?,?,?,?,?)")
     .bind(call_id || "n/a", agent_id || null, action, decision, args ? JSON.stringify(args) : null, result ? JSON.stringify(result) : null, now()).run();
 }
+/** Legt die Aufgabe an; gleicher Schlüssel = gleiche Aufgabe. Gibt false zurück, wenn sie schon existierte. */
 async function task(env, id, agent, call_id, kind, payload) {
-  await env.DB.prepare("INSERT INTO tasks (id, agent_id, call_id, kind, payload, status, created_at) VALUES (?,?,?,?,?,'offen',?)").bind(id, agent, call_id, kind, JSON.stringify(payload), now()).run();
+  const r = await env.DB.prepare("INSERT INTO tasks (id, agent_id, call_id, kind, payload, status, created_at) VALUES (?,?,?,?,?,'offen',?) ON CONFLICT(id) DO NOTHING").bind(id, agent, call_id, kind, JSON.stringify(payload), now()).run();
+  return r.meta.changes > 0;
+}
+const UNCONFIRMED_PHRASE = "Ich habe mir Ihre Angaben vorgemerkt, kann aber gerade nicht bestätigen, dass sie beim Team angekommen sind. Soll ich Sie stattdessen mit einem Mitarbeiter verbinden?";
+const digits = (v) => String(v || "").replace(/[^\d+]/g, "");
+/** Deterministische Aufgaben-ID (UUID-Form, passt zum Format der Spiegelung) aus Anruf, Art und Angaben. */
+async function stableId(prefix, call_id, kind, parts) {
+  const raw = [call_id, kind, ...parts.map((x) => String(x ?? "").toLowerCase().replace(/\s+/g, " ").trim())].join("\u001f");
+  const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${prefix}-${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+}
+/**
+ * Nur mit Dashboard-Spiegelung: spiegelt jetzt und meldet, ob die Aufgabe bestätigt im Dashboard des
+ * Mandanten steht (true/false). null = keine Spiegelung (D1-Modus), Verhalten unverändert.
+ */
+async function storedInDashboard(env, call_id, tid) {
+  if (!syncEnabled(env)) return null;
+  const A = await env.DB.prepare("SELECT authority FROM calls WHERE call_id=?").bind(call_id).first();
+  if (!A?.authority) return null;
+  await syncPending(env, { call_id }).catch(() => {});
+  const r = await env.DB.prepare("SELECT synced_at FROM tasks WHERE id=?").bind(tid).first();
+  return Boolean(r?.synced_at);
 }
 /** Aufbewahrung je Mandant (retention_days, Standard 30). Läuft per Cron. */
 export async function purge(env) {

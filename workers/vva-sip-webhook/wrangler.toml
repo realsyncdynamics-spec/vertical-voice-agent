@@ -17,7 +17,7 @@ tag = "v1"
 new_sqlite_classes = ["CallSession"]
 
 [triggers]
-crons = ["17 3 * * *"]   # Aufbewahrung (retention_days je Mandant)
+crons = ["17 3 * * *", "*/10 * * * *"]   # Aufbewahrung (retention_days je Mandant); Nachlauf Anrufergebnisse → Dashboard
 
 [vars]
 VVA_ENV = "test"
@@ -27,6 +27,9 @@ SIGNATURE_TOLERANCE_SEC = "300"
 # Für "supabase": Var SUPABASE_URL + Secret SUPABASE_SERVICE_ROLE_KEY; fehlt eins → jeder Anruf abgelehnt.
 # Vorher D1-Migration 0003_call_authority.sql anwenden (gilt für beide Modi).
 TENANT_SOURCE = "d1"
+# Anrufergebnisse (Rückrufbitten, Terminwünsche) nach Supabase spiegeln → Dashboard.
+# Nur zusammen mit TENANT_SOURCE="supabase"; vorher D1-Migration 0004_task_sync.sql anwenden.
+SUPABASE_SYNC_RESULTS = "false"
 # Secrets nur per `wrangler secret put` – eigener Key für test und prod:
 #   XAI_API_KEY, XAI_WEBHOOK_SECRET
 
@@ -49,10 +52,11 @@ name = "CALLS"
 class_name = "CallSession"
 
 [env.production.triggers]
-crons = ["17 3 * * *"]
+crons = ["17 3 * * *", "*/10 * * * *"]
 
 [env.production.vars]
 VVA_ENV = "production"
 TELEPHONY_ENABLED = "false"
 SIGNATURE_TOLERANCE_SEC = "300"
 TENANT_SOURCE = "d1"
+SUPABASE_SYNC_RESULTS = "false"
