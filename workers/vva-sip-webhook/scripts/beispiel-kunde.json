@@ -1,9 +1,9 @@
 {
-  "_hinweis": "Beispiel mit erfundenen Daten. Kopie nach kunden/<name>.json legen (nicht im Repo) und ausfüllen.",
+  "_hinweis": "Beispiel mit erfundenen Daten. Vorschau – bewusst gesperrt; keine SQL-Erzeugung bis zur Freigabe.",
   "agent_id": "kunde-shk-beispiel",
   "firmenname": "SHK Beispielbetrieb",
   "vorlage": "trades",
-  "paket": "professional",
+  "paket": "minutes_100_v20261219",
   "rufnummer": "+4936790000000",
   "weiterleitung": "+4915100000000",
   "stimme": "castor",
