@@ -34,6 +34,7 @@ export function validateTenant(t, tpl) {
   if (!cf.ai_disclosure_enabled) e.push("MISSING_AI_DISCLOSURE");
   if (!cf.telephony_approved) e.push("TELEPHONY_NOT_APPROVED");
   const pkg = typeof t.package === "object" ? t.package?.key : t.package;
+  if (typeof pkg === "string" && (/^minutes_\d+_v20261219$/.test(pkg) || pkg === "topup_250_v20261219")) e.push("VOICE_PACKAGE_PREVIEW_NOT_RELEASED");
   if (pkg === "starter") e.push("STARTER_PACKAGE_WEB_ONLY");
   if (tpl?.data_sensitivity === "elevated" && !cf.privacy_review_documented) e.push("MISSING_PRIVACY_REVIEW_FOR_ELEVATED");
   if (t.voice_id && !VOICES.includes(String(t.voice_id).toLowerCase())) e.push("INVALID_VOICE_ID");
