@@ -98,6 +98,15 @@ export async function syncTask(env, task, auth, call, fetchImpl = fetch) {
   return conv.id;
 }
 
+/** Serialisiert Arbeit je Schlüssel (hier: je Anruf) innerhalb dieser Instanz. Je Anruf läuft genau ein Durable Object. */
+const chains = new Map();
+async function serialized(key, fn) {
+  const run = (chains.get(key) || Promise.resolve()).catch(() => {}).then(fn);
+  const tail = run.catch(() => {});
+  chains.set(key, tail);
+  try { return await run; } finally { if (chains.get(key) === tail) chains.delete(key); }
+}
+
 /**
  * Spiegelt offene Aufgaben. Mit call_id: nur dieses Gespräch (direkt nach dem Werkzeug).
  * Ohne: Cron-Nachlauf für Aufgaben, die älter als minAgeSec sind (vermeidet Doppelarbeit).
@@ -114,20 +123,26 @@ export async function syncPending(env, { call_id = null, limit = 20, minAgeSec =
       ORDER BY t.created_at LIMIT ?`).bind(MAX_ATTEMPTS, ...SYNC_KINDS, arg, limit).all()).results || [];
   let synced = 0, failed = 0;
   for (const r of rows) {
-    try {
-      const auth = JSON.parse(r.authority);
-      if (!UUID.test(String(auth?.tenant_id)) || !UUID.test(String(auth?.bot_id))) throw new Error("authority invalid");
-      // Aufgabe muss zum Bot der Zulassung gehören (agent_id = bot_id im Supabase-Modus).
-      if (r.agent_id !== auth.bot_id) throw new Error("task/bot mismatch");
-      if (!TASK_ID.test(r.id)) throw new Error("task id invalid");
-      await syncTask(env, r, auth, { from_number: r.from_number }, fetchImpl);
-      await env.DB.prepare("UPDATE tasks SET synced_at=?, sync_error=NULL WHERE id=?").bind(new Date().toISOString(), r.id).run();
-      synced++;
-    } catch (e) {
-      // Kein Detail mit Daten oder Key, nur der Fehlertyp.
-      await env.DB.prepare("UPDATE tasks SET sync_attempts=sync_attempts+1, sync_error=? WHERE id=?").bind(String(e?.message || "error").slice(0, 80), r.id).run();
-      failed++;
-    }
+    // Gleichzeitige Aufrufe (Modell-Retry, zwei Werkzeuge parallel) laufen nacheinander je Anruf;
+    // danach wird neu gelesen, damit Gespräch und Nachricht nicht doppelt entstehen.
+    await serialized(r.call_id, async () => {
+      try {
+        const cur = await env.DB.prepare("SELECT synced_at FROM tasks WHERE id=?").bind(r.id).first();
+        if (cur?.synced_at) return;
+        const auth = JSON.parse(r.authority);
+        if (!UUID.test(String(auth?.tenant_id)) || !UUID.test(String(auth?.bot_id))) throw new Error("authority invalid");
+        // Aufgabe muss zum Bot der Zulassung gehören (agent_id = bot_id im Supabase-Modus).
+        if (r.agent_id !== auth.bot_id) throw new Error("task/bot mismatch");
+        if (!TASK_ID.test(r.id)) throw new Error("task id invalid");
+        await syncTask(env, r, auth, { from_number: r.from_number }, fetchImpl);
+        await env.DB.prepare("UPDATE tasks SET synced_at=?, sync_error=NULL WHERE id=?").bind(new Date().toISOString(), r.id).run();
+        synced++;
+      } catch (e) {
+        // Kein Detail mit Daten oder Key, nur der Fehlertyp.
+        await env.DB.prepare("UPDATE tasks SET sync_attempts=sync_attempts+1, sync_error=? WHERE id=?").bind(String(e?.message || "error").slice(0, 80), r.id).run();
+        failed++;
+      }
+    });
   }
   return { synced, failed };
 }

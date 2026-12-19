@@ -31,7 +31,7 @@ const PROFILE = { tenant_name: "Elektro Muster", template: "trades", effective_s
 /** Fake-Supabase: Tabellen im Speicher, versteht eq-Filter und metadata->>vva_task_id. */
 function fakeSupabase() {
   const db = { bot_conversations: [], bot_messages: [], bot_appointments: [] };
-  const state = { db, calls: [], fail: null, down: false, wrongTenant: false };
+  const state = { db, calls: [], fail: null, down: false, wrongTenant: false, delay: false };
   const meta = { bindings: [{ tenant_id: TENANT_ID, bot_id: BOT_ID }],
     configs: [{ provider: "grok", model: "m", voice: "eve", language: "de-DE", offered_tools: ["lead_erfassen", "terminwunsch_aufnehmen", "an_mensch_uebergeben"], status: "active" }],
     bots: [{ enabled: true }], ents: [{ key: "bots.voice", value: 1 }, { key: "limit.bot_voice_minutes_monthly", value: 300 }] };
@@ -42,6 +42,7 @@ function fakeSupabase() {
     if (String(got) !== want) return false; } return true; };
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(url); const tbl = u.pathname.split("/").pop(); const m = init.method || "GET";
+    if (state.delay) await new Promise((r) => setTimeout(r, Math.random() * 8));   // erzwingt echte Überlappung
     state.calls.push({ url: String(url), m, init });
     if (tbl === "voice_number_bindings") return new Response(JSON.stringify(meta.bindings));
     if (tbl === "voice_bot_configs") return new Response(JSON.stringify(meta.configs));
@@ -279,6 +280,24 @@ await t("Übergabe scheitert + Supabase weg → Rückruf nur vorgemerkt; höchst
   assert.equal(h1.dashboard, "ausstehend"); assert.ok(/nicht bestätigen/.test(h1.sage));
   assert.equal(h2.rueckruf_id, h1.rueckruf_id);
   assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM tasks WHERE call_id='c-hd'").get().n, 1);
+});
+
+await t("Paralleler Retry (gleichzeitig) → eine Aufgabe, ein Gespräch, eine Nachricht", async () => {
+  const { env: e, sb } = env();
+  await admit(e, { call_id: "c-par", from: null, to: NUMBER });
+  sb.delay = true;
+  const rs = await Promise.all([1, 2, 3].map(() => runTool(e, "c-par", "lead_erfassen", LEAD)));
+  assert.equal(new Set(rs.map((r) => r.lead_id)).size, 1);
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM tasks WHERE call_id='c-par'").get().n, 1);
+  assert.equal(sb.db.bot_conversations.length, 1, "Gespräche: " + sb.db.bot_conversations.length);
+  assert.equal(sb.db.bot_messages.length, 1, "Nachrichten: " + sb.db.bot_messages.length);
+  assert.ok(rs.every((r) => r.status === "erfasst"));
+  assert.equal(sb.db.bot_conversations[0].status, "open"); assert.equal(sb.db.bot_conversations[0].tenant_id, TENANT_ID);
+  // zwei verschiedene Werkzeuge gleichzeitig im selben Anruf → weiterhin ein Gespräch
+  await admit(e, { call_id: "c-par2", from: null, to: NUMBER });
+  await Promise.all([runTool(e, "c-par2", "lead_erfassen", LEAD), runTool(e, "c-par2", "terminwunsch_aufnehmen", WUNSCH)]);
+  assert.equal(sb.db.bot_conversations.filter((c) => c.external_ref === "vva:c-par2").length, 1);
+  assert.equal(sb.db.bot_messages.filter((m) => m.metadata.call_id === "c-par2").length, 2);
 });
 
 await t("Abbildung: Steuerzeichen raus, Längen begrenzt, Nummernmaske", () => {
