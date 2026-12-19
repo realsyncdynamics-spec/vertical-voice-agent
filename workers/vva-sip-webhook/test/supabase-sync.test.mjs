@@ -31,7 +31,7 @@ const PROFILE = { tenant_name: "Elektro Muster", template: "trades", effective_s
 /** Fake-Supabase: Tabellen im Speicher, versteht eq-Filter und metadata->>vva_task_id. */
 function fakeSupabase() {
   const db = { bot_conversations: [], bot_messages: [], bot_appointments: [] };
-  const state = { db, calls: [], fail: null, down: false };
+  const state = { db, calls: [], fail: null, down: false, wrongTenant: false };
   const meta = { bindings: [{ tenant_id: TENANT_ID, bot_id: BOT_ID }],
     configs: [{ provider: "grok", model: "m", voice: "eve", language: "de-DE", offered_tools: ["lead_erfassen", "terminwunsch_aufnehmen", "an_mensch_uebergeben"], status: "active" }],
     bots: [{ enabled: true }], ents: [{ key: "bots.voice", value: 1 }, { key: "limit.bot_voice_minutes_monthly", value: 300 }] };
@@ -51,7 +51,7 @@ function fakeSupabase() {
     if (state.fail && state.fail(tbl, m)) return new Response("{}", { status: 500 });
     const rows = db[tbl]; if (!rows) return new Response("null", { status: 404 });
     if (m === "GET") return new Response(JSON.stringify(rows.filter((r) => match(r, u)).map((r) => ({ id: r.id }))));
-    if (m === "POST") { const r = { id: crypto.randomUUID(), ...JSON.parse(init.body) }; rows.push(r); return new Response(JSON.stringify([r]), { status: 201 }); }
+    if (m === "POST") { const r = { id: crypto.randomUUID(), ...JSON.parse(init.body) }; rows.push(r); const out = state.wrongTenant && tbl !== "bot_conversations" ? { ...r, tenant_id: OTHER_TENANT } : r; return new Response(JSON.stringify([out]), { status: 201 }); }
     if (m === "PATCH") { for (const r of rows.filter((r) => match(r, u))) Object.assign(r, JSON.parse(init.body)); return new Response(null, { status: 204 }); }
     return new Response("null", { status: 405 });
   };
@@ -63,8 +63,8 @@ function env(over = {}) {
   const sb = fakeSupabase();
   return { env: { DB, TELEPHONY_ENABLED: "true", XAI_API_KEY: "dummy", TENANT_SOURCE: "supabase", SUPABASE_URL: "https://proj.supabase.co", SUPABASE_SERVICE_ROLE_KEY: KEY, SUPABASE_SYNC_RESULTS: "true", ...over }, sb };
 }
-const LEAD = { name: "Anna Beispiel", rueckrufnummer: "+491701234567", anliegen: "Steckdose defekt", dringlichkeit: "hoch" };
-const WUNSCH = { name: "Bernd Test", rueckrufnummer: "+491709876543", wunschzeitraum: "Dienstag vormittag", anliegen: "Zählertausch" };
+const LEAD = { name: "Anna Beispiel", rueckrufnummer: "+491701234567", anliegen: "Steckdose defekt", dringlichkeit: "hoch", bestaetigt: true };
+const WUNSCH = { name: "Bernd Test", rueckrufnummer: "+491709876543", wunschzeitraum: "Dienstag vormittag", anliegen: "Zählertausch", bestaetigt: true };
 
 await t("Schalter: nur mit SUPABASE_SYNC_RESULTS=true UND vollständiger Supabase-Quelle", () => {
   assert.equal(syncEnabled({}), false);
@@ -85,8 +85,7 @@ await t("Rückrufbitte → offenes Gespräch + Systemnachricht, mandantengebunde
   const { env: e, sb } = env();
   await admit(e, { call_id: "c-lead", from: "+491701111111", to: NUMBER });
   const r = await runTool(e, "c-lead", "lead_erfassen", LEAD);
-  assert.equal(r.status, "erfasst");
-  assert.deepEqual(await syncPending(e, { call_id: "c-lead" }), { synced: 1, failed: 0 });
+  assert.equal(r.status, "erfasst"); assert.equal(r.dashboard, "bestaetigt", "Werkzeug hat synchron gespiegelt");
   const [c] = sb.db.bot_conversations; const [m] = sb.db.bot_messages;
   assert.equal(c.tenant_id, TENANT_ID); assert.equal(c.bot_id, BOT_ID);
   assert.equal(c.channel, "voice"); assert.equal(c.status, "open"); assert.equal(c.external_ref, "vva:c-lead");
@@ -124,9 +123,9 @@ await t("Zwei Ergebnisse im selben Anruf → ein Gespräch, zwei Nachrichten", a
 await t("Idempotent: abgebrochener Lauf wird ohne Doppelungen wiederholt", async () => {
   const { env: e, sb } = env();
   await admit(e, { call_id: "c-i", from: null, to: NUMBER });
-  await runTool(e, "c-i", "terminwunsch_aufnehmen", WUNSCH);
-  sb.fail = (tbl, m) => tbl === "bot_appointments" && m === "POST";   // Gespräch + Nachricht schon geschrieben
-  assert.deepEqual(await syncPending(e, { call_id: "c-i" }), { synced: 0, failed: 1 });
+  sb.fail = (tbl, m) => tbl === "bot_appointments" && m === "POST";   // Gespräch + Nachricht werden noch geschrieben
+  const r = await runTool(e, "c-i", "terminwunsch_aufnehmen", WUNSCH);
+  assert.equal(r.status, "vorgemerkt"); assert.equal(r.dashboard, "ausstehend");
   sb.fail = null;
   assert.deepEqual(await syncPending(e, { call_id: "c-i" }), { synced: 1, failed: 0 });
   assert.equal(sb.db.bot_conversations.length, 1); assert.equal(sb.db.bot_messages.length, 1); assert.equal(sb.db.bot_appointments.length, 1);
@@ -138,7 +137,7 @@ await t(`Supabase weg: Werkzeug antwortet trotzdem, höchstens ${MAX_ATTEMPTS} V
   await admit(e, { call_id: "c-down", from: null, to: NUMBER });
   sb.down = true;
   const r = await runTool(e, "c-down", "lead_erfassen", LEAD);
-  assert.equal(r.status, "erfasst", "D1 ist Erstablage");
+  assert.equal(r.status, "vorgemerkt", "ohne bestätigte Speicherung kein 'erfasst'"); assert.ok(!/Team meldet sich/.test(r.sage)); assert.ok(r.lead_id, "D1 bleibt Erstablage, Cron holt nach");
   for (let i = 0; i < MAX_ATTEMPTS + 2; i++) await syncPending(e, { call_id: "c-down" });
   const row = e.DB.raw.prepare("SELECT synced_at, sync_attempts, sync_error FROM tasks WHERE id=?").get(r.lead_id);
   assert.equal(row.synced_at, null); assert.equal(row.sync_attempts, MAX_ATTEMPTS);
@@ -148,8 +147,11 @@ await t(`Supabase weg: Werkzeug antwortet trotzdem, höchstens ${MAX_ATTEMPTS} V
 await t("Cron-Nachlauf: nur Aufgaben älter als 2 Minuten", async () => {
   const { env: e, sb } = env();
   await admit(e, { call_id: "c-cron", from: null, to: NUMBER });
-  const r = await runTool(e, "c-cron", "lead_erfassen", LEAD);
-  assert.deepEqual(await syncPending(e), { synced: 0, failed: 0 }, "frisch → überlassen dem Direkt-Sync");
+  sb.down = true;
+  const r = await runTool(e, "c-cron", "lead_erfassen", LEAD);   // Direkt-Sync scheitert
+  assert.equal(r.status, "vorgemerkt");
+  assert.deepEqual(await syncPending(e), { synced: 0, failed: 0 }, "frisch → Cron fasst noch nichts an");
+  sb.down = false;
   e.DB.raw.prepare("UPDATE tasks SET created_at=? WHERE id=?").run(new Date(Date.now() - 300000).toISOString(), r.lead_id);
   assert.deepEqual(await syncPending(e), { synced: 1, failed: 0 });
   assert.equal(sb.db.bot_messages.length, 1);
@@ -178,12 +180,105 @@ await t("D1-Modus: Aufgaben ohne Autorität werden nie gespiegelt", async () => 
 await t("Manipulierte Autorität oder fremder Bot → nicht gespiegelt", async () => {
   const { env: e, sb } = env();
   await admit(e, { call_id: "c-x", from: null, to: NUMBER });
-  await runTool(e, "c-x", "lead_erfassen", LEAD);
   e.DB.raw.prepare("UPDATE calls SET authority=? WHERE call_id='c-x'").run(JSON.stringify({ tenant_id: OTHER_TENANT, bot_id: "bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee" }));
+  const rx = await runTool(e, "c-x", "lead_erfassen", LEAD);
+  assert.equal(rx.status, "vorgemerkt", "fremde Autorität gilt nicht als gespeichert");
   assert.deepEqual(await syncPending(e, { call_id: "c-x" }), { synced: 0, failed: 1 });
   e.DB.raw.prepare("UPDATE calls SET authority='{kaputt' WHERE call_id='c-x'").run();
   assert.deepEqual(await syncPending(e, { call_id: "c-x" }), { synced: 0, failed: 1 });
   assert.equal(sb.db.bot_conversations.length, 0);
+});
+
+// ---- Rückrufpfad: Bestätigung, Wunschzeit, stabiler Schlüssel, "erfasst" erst nach bestätigter Speicherung ----
+
+await t("Fall 1: Rückruf mit Wunschzeit → bestätigt gespeichert, im Dashboard des richtigen Mandanten, keine feste Zusage", async () => {
+  const { env: e, sb } = env();
+  await admit(e, { call_id: "c-w", from: null, to: NUMBER });
+  const r = await runTool(e, "c-w", "lead_erfassen", { ...LEAD, wunschzeit: "morgen nach 16 Uhr" });
+  assert.equal(r.status, "erfasst"); assert.equal(r.dashboard, "bestaetigt");
+  assert.ok(r.sage.includes("morgen nach 16 Uhr") && r.sage.includes("nicht zusagen"), r.sage);
+  const [m] = sb.db.bot_messages;
+  assert.equal(m.tenant_id, TENANT_ID); assert.equal(m.bot_id, BOT_ID);
+  assert.ok(m.content.includes("morgen nach 16 Uhr") && m.content.includes("Wunsch, keine Zusage") && m.content.includes("bestätigt"));
+  assert.equal(m.metadata.rueckruf_bestaetigt, true);
+  assert.ok(e.DB.raw.prepare("SELECT synced_at FROM tasks WHERE id=?").get(r.lead_id).synced_at);
+});
+
+await t("Fall 2: Supabase nicht erreichbar → 'vorgemerkt', nie 'erfasst'; Cron holt genau einen Eintrag nach", async () => {
+  const { env: e, sb } = env();
+  await admit(e, { call_id: "c-p", from: null, to: NUMBER });
+  sb.down = true;
+  const r = await runTool(e, "c-p", "lead_erfassen", LEAD);
+  assert.equal(r.status, "vorgemerkt"); assert.equal(r.dashboard, "ausstehend");
+  assert.ok(/nicht bestätigen/.test(r.sage) && !/Das Team meldet sich/.test(r.sage), r.sage);
+  assert.equal(sb.db.bot_messages.length, 0);
+  sb.down = false;
+  e.DB.raw.prepare("UPDATE tasks SET created_at=? WHERE id=?").run(new Date(Date.now() - 300000).toISOString(), r.lead_id);
+  assert.deepEqual(await syncPending(e), { synced: 1, failed: 0 });
+  assert.equal(sb.db.bot_messages.length, 1);
+});
+
+await t("Fall 3: Wiederholung desselben Aufrufs (Modell-Retry) → eine Aufgabe, ein Eintrag; Retry nach Ausfall bestätigt nach", async () => {
+  const { env: e, sb } = env();
+  await admit(e, { call_id: "c-r", from: null, to: NUMBER });
+  const a = await runTool(e, "c-r", "lead_erfassen", LEAD);
+  const b = await runTool(e, "c-r", "lead_erfassen", { ...LEAD, name: "  anna  BEISPIEL ", rueckrufnummer: "+49 170 1234567" });
+  assert.equal(b.lead_id, a.lead_id, "gleicher stabiler Schlüssel trotz anderer Schreibweise");
+  assert.equal(b.duplicate, true); assert.equal(a.duplicate, undefined);
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM tasks WHERE call_id='c-r'").get().n, 1);
+  assert.equal(sb.db.bot_conversations.length, 1); assert.equal(sb.db.bot_messages.length, 1);
+  // anderer Anruf, gleiche Angaben → eigene Aufgabe
+  await admit(e, { call_id: "c-r2", from: null, to: NUMBER });
+  const c = await runTool(e, "c-r2", "lead_erfassen", LEAD);
+  assert.notEqual(c.lead_id, a.lead_id);
+  e.DB.raw.prepare("UPDATE calls SET status='ended' WHERE call_id IN ('c-r','c-r2')").run();   // Testprofil erlaubt nur 2 parallele Anrufe
+  // Ausfall, dann Retry im selben Gespräch: weiterhin eine Aufgabe, danach bestätigt
+  await admit(e, { call_id: "c-r3", from: null, to: NUMBER });
+  sb.down = true; const d1_ = await runTool(e, "c-r3", "lead_erfassen", LEAD); sb.down = false;
+  assert.equal(d1_.status, "vorgemerkt");
+  const d2 = await runTool(e, "c-r3", "lead_erfassen", LEAD);
+  assert.equal(d2.status, "erfasst"); assert.equal(d2.lead_id, d1_.lead_id);
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM tasks WHERE call_id='c-r3'").get().n, 1);
+  assert.equal(sb.db.bot_messages.filter((m) => m.metadata.call_id === "c-r3").length, 1);
+});
+
+await t("Fall 4: ohne ausdrückliche Bestätigung nichts geschrieben (weder D1 noch Supabase)", async () => {
+  const { env: e, sb } = env();
+  await admit(e, { call_id: "c-b", from: null, to: NUMBER });
+  for (const bad of [undefined, false, "ja", 1]) {
+    const r = await runTool(e, "c-b", "lead_erfassen", { ...LEAD, bestaetigt: bad });
+    assert.equal(r.status, "abgelehnt"); assert.ok(r.grund.startsWith("BESTAETIGUNG_FEHLT"), r.grund);
+  }
+  const w = await runTool(e, "c-b", "terminwunsch_aufnehmen", { ...WUNSCH, bestaetigt: undefined });
+  assert.equal(w.status, "abgelehnt");
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM tasks").get().n, 0);
+  assert.equal(sb.db.bot_messages.length, 0); assert.equal(sb.db.bot_conversations.length, 0);
+  // Ohne Spiegelung (D1-Modus) bleibt das Verhalten unverändert: keine Bestätigungspflicht
+  const { env: d, } = env({ SUPABASE_SYNC_RESULTS: "false" });
+  await admit(d, { call_id: "c-d", from: null, to: NUMBER });
+  const r2 = await runTool(d, "c-d", "lead_erfassen", { ...LEAD, bestaetigt: undefined });
+  assert.equal(r2.status, "erfasst"); assert.equal(r2.dashboard, undefined);
+});
+
+await t("Fall 5: Zeile landet nicht beim Mandanten der Zulassung → nicht bestätigt, nicht 'erfasst'", async () => {
+  const { env: e, sb } = env();
+  await admit(e, { call_id: "c-m", from: null, to: NUMBER });
+  sb.wrongTenant = true;
+  const r = await runTool(e, "c-m", "lead_erfassen", LEAD);
+  assert.equal(r.status, "vorgemerkt"); assert.equal(r.dashboard, "ausstehend");
+  assert.equal(e.DB.raw.prepare("SELECT sync_error FROM tasks WHERE id=?").get(r.lead_id).sync_error, "tenant mismatch");
+  assert.equal(e.DB.raw.prepare("SELECT synced_at FROM tasks WHERE id=?").get(r.lead_id).synced_at, null);
+});
+
+await t("Übergabe scheitert + Supabase weg → Rückruf nur vorgemerkt; höchstens ein Rückruf je Anruf", async () => {
+  const { env: e, sb } = env();
+  await admit(e, { call_id: "c-hd", from: "+491705550123", to: NUMBER });
+  sb.down = true;
+  const h1 = await handoffResult(e, "c-hd", { grund: "Beschwerde", zusammenfassung: "x" }, 503, "x");
+  const h2 = await handoffResult(e, "c-hd", { grund: "Beschwerde", zusammenfassung: "x" }, 503, "x");
+  assert.equal(h1.dashboard, "ausstehend"); assert.ok(/nicht bestätigen/.test(h1.sage));
+  assert.equal(h2.rueckruf_id, h1.rueckruf_id);
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM tasks WHERE call_id='c-hd'").get().n, 1);
 });
 
 await t("Abbildung: Steuerzeichen raus, Längen begrenzt, Nummernmaske", () => {

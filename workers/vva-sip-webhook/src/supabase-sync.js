@@ -46,7 +46,8 @@ export function buildRecords(task, auth, call) {
   };
   let content; let appointment = null;
   if (task.kind === "lead") {
-    content = `Rückrufbitte (Telefon-Assistent): ${clip(p.anliegen, 500)}. Rückruf an ${nummer || "unbekannt"}. Dringlichkeit: ${clip(p.dringlichkeit, 10) || "normal"}.`
+    content = `Rückrufbitte (Telefon-Assistent): ${clip(p.anliegen, 500)}. Rückruf an ${nummer || "unbekannt"}${p.bestaetigt === true ? " (Name und Nummer vom Anrufer bestätigt)" : ""}. Dringlichkeit: ${clip(p.dringlichkeit, 10) || "normal"}.`
+      + (p.wunschzeit ? ` Gewünschte Rückrufzeit: ${clip(p.wunschzeit, 200)} (Wunsch, keine Zusage).` : "")
       + (p.adresse ? ` Einsatzort: ${clip(p.adresse, 200)}.` : "");
   } else if (task.kind === "terminwunsch") {
     content = `Terminwunsch (Telefon-Assistent, NICHT bestätigt): ${clip(p.wunschzeitraum, 200)}.` + (p.anliegen ? ` Anliegen: ${clip(p.anliegen, 500)}.` : "") + ` Rückruf an ${nummer || "unbekannt"}.`;
@@ -58,7 +59,7 @@ export function buildRecords(task, auth, call) {
   } else {
     content = `Übergabe an einen Menschen fehlgeschlagen, Rückruf erbeten: ${clip(p.grund, 200)}. ${clip(p.zusammenfassung, 800)} Rückruf an ${nummer || "unbekannt"}.`;
   }
-  const message = { tenant_id: auth.tenant_id, bot_id: auth.bot_id, role: "system", content, metadata: { ...base, rueckrufnummer: nummer || null } };
+  const message = { tenant_id: auth.tenant_id, bot_id: auth.bot_id, role: "system", content, metadata: { ...base, rueckrufnummer: nummer || null, rueckruf_bestaetigt: p.bestaetigt === true, wunschzeit: clip(p.wunschzeit, 200) || null } };
   return { conversation, message, appointment };
 }
 
@@ -86,10 +87,12 @@ export async function syncTask(env, task, auth, call, fetchImpl = fetch) {
   if (!conv?.id || !UUID.test(conv.id)) throw new Error("conversation missing");
   const byTask = `metadata->>vva_task_id=eq.${encodeURIComponent(task.id)}`;
   const msg = await call_(`/rest/v1/bot_messages?select=id&${T}&conversation_id=eq.${conv.id}&${byTask}&limit=1`);
-  if (!msg?.length) await call_(`/rest/v1/bot_messages`, { method: "POST", body: JSON.stringify({ ...R.message, conversation_id: conv.id }) });
+  // Beim Schreiben die gespeicherte Zeile zurücklesen: nur wenn sie dem Mandanten und Bot der Zulassung gehört, gilt sie als gespeichert.
+  const owned = (row) => { if (!row || row.tenant_id !== auth.tenant_id || row.bot_id !== auth.bot_id) throw new Error("tenant mismatch"); };
+  if (!msg?.length) owned((await call_(`/rest/v1/bot_messages`, { method: "POST", body: JSON.stringify({ ...R.message, conversation_id: conv.id }), ...ret }))?.[0]);
   if (R.appointment) {
     const ap = await call_(`/rest/v1/bot_appointments?select=id&${T}&${byTask}&limit=1`);
-    if (!ap?.length) await call_(`/rest/v1/bot_appointments`, { method: "POST", body: JSON.stringify({ ...R.appointment, conversation_id: conv.id }) });
+    if (!ap?.length) owned((await call_(`/rest/v1/bot_appointments`, { method: "POST", body: JSON.stringify({ ...R.appointment, conversation_id: conv.id }), ...ret }))?.[0]);
   }
   await call_(`/rest/v1/bot_conversations?id=eq.${conv.id}&${T}`, { method: "PATCH", body: JSON.stringify({ last_message_at: new Date().toISOString(), status: "open" }) });
   return conv.id;
