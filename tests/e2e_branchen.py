@@ -35,7 +35,7 @@ def last_row_input(page, box, field):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch()
+    browser = pw.chromium.launch(**({"executable_path": os.environ["VVA_CHROMIUM"]} if os.environ.get("VVA_CHROMIUM") else {}))
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -62,6 +62,10 @@ with sync_playwright() as pw:
     page.fill("#ob-location", "Teststraße 1, 98724 Neuhaus am Rennweg")
     page.fill("#ob-callback-team", "Büro, Frau Test")
     page.locator("#anliegen-box input").nth(3).check()
+    page.check("#chk-telephony")
+    for checkbox in page.locator('input[name="legal-confirmed"]').all():
+        checkbox.check()
+    page.fill("#legal-reference", "SYNTHETISCHER-PRUEFNACHWEIS")
     r = record(page)
     check("Einfach-Export: Standort, Rückrufteam, häufige Anliegen", r["business_location"].startswith("Teststraße") and r["callback_team"] == "Büro, Frau Test" and len(r["frequent_concerns"]) == 4, r.get("frequent_concerns"))
     om = r["operating_mode"]
@@ -179,14 +183,14 @@ with sync_playwright() as pw:
             page.wait_for_selector("#seite:not([hidden])")
             headlines.add(page.locator("#headline").text_content())
             ok = (page.locator("#szenarien .card").count() == 3 and page.locator("#faq details").count() >= 3 and page.locator("#cta").text_content()
-                  and page.locator("#gut li").count() >= 1 and page.locator("#spaeter li").count() >= 1
+                  and page.locator("#gut li").count() >= 1 and page.locator("#spaeter li").count() >= 1 and page.locator("#legal-overview li").count() >= 6
                   and page.locator('meta[name=robots]').get_attribute("content").startswith("noindex") and "Entwurf" in page.locator(".draft").text_content())
             check(f"Landingpage {k}/{v} vollständig, noindex, Entwurf", ok)
     check("20 unterschiedliche Headlines", len(headlines) == 20, len(headlines))
     page.goto(f"{BASE}/branchen/vorlage.html?profil=gibtsnicht")
     check("unbekanntes Profil → Fehlerhinweis", page.locator("#fehler").is_visible())
     page.goto(f"{BASE}/branchen/index.html")
-    check("Übersicht: 10 Branchen, 20 Varianten", page.locator("#liste tr").count() == 10 and page.locator("#liste a").count() == 20)
+    check("Übersicht: 10 Branchen, 20 Varianten, 10 Einrichtungslinks", page.locator("#liste tr").count() == 10 and page.locator("#liste a").count() == 30)
     page.goto(f"{BASE}/branchen/vorlage.html?profil=kfz&variante=a")
     page.click("#cta-onb")
     page.wait_for_selector("#prof-kfz")
@@ -211,3 +215,4 @@ with sync_playwright() as pw:
 failed = [r for r in results if not r[1]]
 print(f"\n{len(results) - len(failed)}/{len(results)} bestanden")
 sys.exit(1 if failed else 0)
+
