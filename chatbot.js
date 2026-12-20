@@ -22,7 +22,7 @@
     { k: ["feiertag","feiertage","betriebsferien","urlaub","schließtag","geschlossen","bundesland"],
       a: "Gesetzliche Feiertage können Sie pro Bundesland automatisch sperren lassen (Standard Thüringen, wenn aktiviert). Zusätzlich tragen Sie einzelne Schließtage und Betriebsferien ein. Ohne Eintrag wird nichts gesperrt – dann gelten nur die Öffnungszeiten." },
     { k: ["fail","closed","sicherheit","gesperrt","pausiert","freigabe","validierung"],
-      a: "Fail-Closed heißt: Der Assistent wird nur aktiv, wenn alle Pflichtfreigaben vorliegen. Fehlt etwas (z. B. KI-Offenlegung, Telefonie-Freigabe, Datenschutzprüfung bei sensiblen Branchen, Aufbewahrungsfrist bei Aufzeichnung), wird er pausiert und alle Werkzeuge sind gesperrt." },
+      a: "Fail-Closed heißt: Fehlende Prüfpunkte blockieren die Konfiguration. Auch ein validierter Entwurf aktiviert keine Telefonie oder Laufzeitwerkzeuge; die Live-Freigabe erfolgt gesondert." },
     { k: ["ki","offenlegung","kennzeichnung","ki-assistent","transparenz"],
       a: "Der Assistent sagt in jeder Begrüßung, dass ein KI-Assistent spricht. Ohne diese KI-Offenlegung ist keine Aktivierung möglich." },
     { k: ["telefon","telefonie","anruf","rufnummer"],
@@ -34,7 +34,7 @@
     { k: ["whatsapp","einrichten lassen","onboarding-service","service","webseite","website","homepage","landingpage","landing page"],
       a: "Unser Onboarding-Service richtet Ihren Telefonassistenten gemeinsam mit Ihnen ein – schreiben Sie uns per WhatsApp an 0176 40132161 (wa.me/4917640132161). Umfang und Konditionen besprechen wir vorab. Fragen Sie dort auch nach unserer Webseiten-Erstellung: individuelle Webseiten, Homepages und Landingpages." },
     { k: ["onboarding","einrichten","einrichtung","starten","anleitung","klick","schritt","wie geht"],
-      a: "Self-Service in 6 Schritten auf der Onboarding-Seite: 1. Branche wählen, 2. Betriebsdaten, Paket, Kanal und Kalender, 3. Öffnungszeiten, Feiertage, Betriebsferien, 4. Freigaben (KI-Offenlegung, Telefonie, Datenschutz), 5. Live-Status und Testgespräche prüfen, 6. Konfiguration und Protokoll herunterladen. Die Klickanleitung finden Sie unter anleitung.html." },
+      a: "Self-Service in 6 Schritten auf der Onboarding-Seite: 1. Branche wählen, 2. Betriebsdaten, Paket, Kanal und Kalender, 3. Öffnungszeiten, Feiertage, Betriebsferien, 4. Freigaben (KI-Offenlegung, Telefonie, Datenschutz), 5. Entwurfsstatus, Rechtscheck und erwartete Testszenarien prüfen, 6. Konfiguration und Protokoll herunterladen. Die Klickanleitung finden Sie unter anleitung.html." },
     { k: ["json","konfig","konfiguration","download","herunterladen","protokoll","datei"],
       a: "Im letzten Schritt laden Sie die Konfiguration (.json) und das Onboarding-Protokoll (.md) herunter. Die Konfiguration enthält alle Ihre Einstellungen inklusive Kalender, Öffnungszeiten und Schließtagen – ohne Passwörter oder Zugangsdaten." },
     { k: ["angebot","anfrage","anfragen","vertrag"],
@@ -96,3 +96,4 @@
   }
   if (document.readyState==="loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
+
