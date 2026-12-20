@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Branchen-Entwürfe – SYNC Voice</title>
+<title>Voice Agent Bots – Branchenvorlagen – SYNC Voice</title>
 <link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 *{box-sizing:border-box}
@@ -24,9 +24,10 @@ a:focus-visible{outline:2px solid #0A1020;outline-offset:3px;border-radius:4px}
 <body>
 <div class="draft" role="note"><strong>Entwurf – nicht veröffentlicht.</strong> Zwei Vorlagenvorschläge je Branche, alle aus <code>branchen/vorlage.html</code> und <code>branchen/profile.js</code>.</div>
 <main id="inhalt">
-  <h1>Branchen-Landingpages (Entwürfe)</h1>
+  <h1>Voice Agent Bots – Branchenvorlagen</h1>
+  <p>Wählen Sie ein Gesprächsprofil, prüfen Sie Einsatzgrenzen und Rechtshinweise und richten Sie einen Konfigurationsentwurf für Ihren Betrieb ein.</p>
   <p><a href="../index.html">Zurück zur Startseite</a></p>
-  <div class="wrap"><table><thead><tr><th scope="col">Branche</th><th scope="col">Status</th><th scope="col">Slug (geplant)</th><th scope="col">Variante A</th><th scope="col">Variante B</th></tr></thead><tbody id="liste"></tbody></table></div>
+  <div class="wrap"><table><thead><tr><th scope="col">Branche</th><th scope="col">Status</th><th scope="col">Bot konfigurieren</th><th scope="col">Variante A</th><th scope="col">Variante B</th></tr></thead><tbody id="liste"></tbody></table></div>
 </main>
 <script src="profile.js"></script>
 <script>
@@ -37,7 +38,7 @@ a:focus-visible{outline:2px solid #0A1020;outline-offset:3px;border-radius:4px}
     function td(node) { var c = document.createElement("td"); if (typeof node === "string") c.textContent = node; else c.appendChild(node); tr.appendChild(c); }
     td(p.label);
     var s = document.createElement("span"); s.className = "tag"; s.textContent = p.pilot ? "Pilot" : "Vorlage"; td(s);
-    td("/branchen/" + p.landing.slug + "/");
+    var setup = document.createElement("a"); setup.href = "../onboarding.html?profil=" + encodeURIComponent(k); setup.textContent = "Bot einrichten"; setup.setAttribute("aria-label", p.label + " – Bot einrichten"); td(setup);
     p.landing.varianten.forEach(function (v) {
       var a = document.createElement("a"); a.href = "vorlage.html?profil=" + k + "&variante=" + v.id; a.textContent = v.stil; td(a);
     });
@@ -47,3 +48,4 @@ a:focus-visible{outline:2px solid #0A1020;outline-offset:3px;border-radius:4px}
 </script>
 </body>
 </html>
+
