@@ -228,11 +228,11 @@
     </div>
   </header>
 
-  <div class="container">
-    <h1>Self-Service-Onboarding – in 6 Schritten selbst einrichten</h1>
+  <main class="container">
+    <h1>Voice Agent Bots – Einrichtung nach Branche</h1>
     <p class="sub">
       Sie richten Ihren Sprachassistenten komplett selbst ein – ohne Angebotsanfrage. Jede Eingabe wird sofort geprüft (Fail-Closed),
-      rechts sehen Sie live den Status und die Testgespräche. Am Ende laden Sie Konfiguration und Protokoll herunter.
+      rechts sehen Sie den Entwurfsstatus und die erwarteten Testszenarien (keine echten Gespräche). Am Ende laden Sie Konfiguration und Protokoll herunter.
     </p>
     <div class="card" style="border-color: var(--accent);">
       <div class="step-title">So geht's – Kurzanleitung</div>
@@ -240,9 +240,9 @@
         <li><strong>Schritt 1:</strong> Klicken Sie auf Ihre Branche (z. B. „Handwerk“).</li>
         <li><strong>Schritt 2:</strong> Betriebsname, Übergabe-Kontakt, Paket, Kanal und Kalender (Google empfohlen) auswählen.</li>
         <li><strong>Schritt 3:</strong> Öffnungszeiten je Tag eintragen, Feiertage aktivieren, Betriebsferien eintragen.</li>
-        <li><strong>Schritt 4:</strong> Häkchen bei den Freigaben setzen (KI-Offenlegung Pflicht; Telefonie/Datenschutz je nach Paket und Branche).</li>
-        <li><strong>Schritt 5:</strong> Rechts muss „ACTIVE · VALIDATED“ stehen – sonst nennt der rote Hinweis, was fehlt.</li>
-        <li><strong>Schritt 6:</strong> „Konfig (.json) speichern“ und „Onboarding-Protokoll (.md)“ klicken – fertig.</li>
+        <li><strong>Schritt 4:</strong> Rechts- und Branchencheck bearbeiten; nur nachgewiesene Freigaben bestätigen.</li>
+        <li><strong>Schritt 5:</strong> Rechts muss „VALIDIERT · ENTWURF“ stehen – sonst nennt der rote Hinweis, was fehlt.</li>
+        <li><strong>Schritt 6:</strong> „Konfig (.json) speichern“ und „Onboarding-Protokoll (.md)“ klicken – Entwurf zur separaten Freigabe übergeben.</li>
       </ol>
       <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;">
         Ausführlich mit Erklärung jedes Feldes: <a href="anleitung.html" style="color: var(--accent);">Klickanleitung für Kunden</a>.
@@ -354,11 +354,11 @@
           <div class="step-title"><span class="step-num">2</span> Betriebsdaten & Paket zuordnen</div>
           <div class="form-group">
             <label for="ob-name">Mandanten- / Betriebsname *</label>
-            <input type="text" id="ob-name" value="SHK Meisterbetrieb Rennsteig" oninput="runOnboardingPipeline()" />
+            <input type="text" id="ob-name" placeholder="Ihr Betriebsname" oninput="runOnboardingPipeline()" />
           </div>
           <div class="form-group">
             <label for="ob-handoff" id="lbl-handoff">Notdienst- / Handoff-Ziel für sofortige Übergabe *</label>
-            <input type="text" id="ob-handoff" value="Bereitschaftsdienst +49 3679 000111" oninput="runOnboardingPipeline()" />
+            <input type="text" id="ob-handoff" placeholder="Ihr echter Übergabekontakt" oninput="runOnboardingPipeline()" />
           </div>
           <div class="form-group">
             <label for="ob-location">Standort (Ort oder Adresse des Betriebs)</label>
@@ -564,7 +564,7 @@
             </div>
           </label>
           <label class="check-row" id="row-telephony">
-            <input type="checkbox" id="chk-telephony" checked onchange="runOnboardingPipeline()" />
+            <input type="checkbox" id="chk-telephony" onchange="runOnboardingPipeline()" />
             <div>
               <strong>Explizite Telefonie-Freigabe erteilt</strong><br />
               <span style="color: var(--text-muted);">Pflicht bei Kanal <code>telephony</code> (erfordert Paket Professional oder Kanzlei).</span>
@@ -574,7 +574,7 @@
             <input type="checkbox" id="chk-privacy" onchange="runOnboardingPipeline()" />
             <div>
               <strong>Dokumentierte Datenschutzprüfung (Elevated Privacy-Review) liegt vor</strong><br />
-              <span style="color: var(--text-muted);">Zwingende Voraussetzung für Vorlage <code>law_office</code> (Berufsgeheimnisträger).</span>
+              <span style="color: var(--text-muted);">Zwingende Voraussetzung bei Kanzlei, Praxis und Steuerberatung; keine Freigabe durch bloße Auswahl der Branche.</span>
             </div>
           </label>
           <label class="check-row">
@@ -587,7 +587,7 @@
           <div id="recording-details" style="display: none; padding-left: 14px; margin-top: 8px;">
             <label class="check-row">
               <input type="checkbox" id="chk-rec-approved" onchange="runOnboardingPipeline()" />
-              <div><strong>Explizite Aufzeichnungs-Freigabe dokumentiert</strong></div>
+              <div><strong>Freigabe und erforderliche Zustimmung der Gesprächsteilnehmer vor Aufzeichnung vorgesehen und dokumentiert</strong></div>
             </label>
             <div class="form-group">
               <label for="ob-retention">Aufbewahrungsfrist (Retention in Tagen, &gt; 0)</label>
@@ -595,6 +595,17 @@
             </div>
           </div>
         </div>
+        <section class="card" id="legal-card" aria-labelledby="legal-heading">
+          <h2 class="step-title" id="legal-heading">Rechts- &amp; Branchencheck</h2>
+          <p style="font-size:.88rem;margin-bottom:12px">Prüfvorlage DE/EU, Stand 20.12.2026. Nur bestätigen, wenn die Punkte tatsächlich geprüft und dokumentiert sind. Für Österreich, Schweiz und andere Länder ist eine gesonderte Rechtsprüfung erforderlich. Keine Rechtsberatung oder Compliance-Garantie; keine Live-Freigabe.</p>
+          <div class="form-group">
+            <label for="legal-country">Einsatzland</label>
+            <select id="legal-country" onchange="runOnboardingPipeline()"><option value="DE">Deutschland</option><option value="AT">Österreich – gesonderte Prüfung</option><option value="CH">Schweiz – gesonderte Prüfung</option><option value="OTHER">Anderes Land – gesonderte Prüfung</option></select>
+          </div>
+          <div id="legal-checks"></div>
+          <div class="form-group"><label for="legal-reference">Interne Prüfnachweis-Referenz (keine Kundendaten oder Secrets)</label><input id="legal-reference" type="text" maxlength="160" placeholder="z. B. DS-Prüfung-01" oninput="runOnboardingPipeline()"></div>
+          <p id="legal-status" role="status" aria-live="polite" style="font-size:.88rem"></p>
+        </section>
       </div>
 
       <!-- RIGHT COLUMN: LIVE VALIDATION, SMOKE TESTS & EXPORT -->
@@ -602,11 +613,11 @@
         <div class="card">
           <div class="step-title" style="justify-content: space-between;">
             <div style="display: flex; align-items: center; gap: 10px;">
-              <span class="step-num">5</span> Fail-Closed-Prüfung & Live-Status
+              <span class="step-num">5</span> Konfigurationsprüfung & Entwurfsstatus
             </div>
-            <span id="status-pill" class="badge badge-ok">ACTIVE</span>
+            <span id="status-pill" class="badge badge-warn">ENTWURF</span>
           </div>
-          <div id="validation-summary" style="margin-bottom: 16px; font-size: 0.9rem;"></div>
+          <div id="validation-summary" style="margin-bottom: 16px; font-size: 0.9rem; overflow-wrap:anywhere;"></div>
 
           <h4 style="font-size: 0.92rem; margin-bottom: 10px; color: #cbd5e1;">Beispielhafte Branchen-Szenarien (Anzeige, keine Ausführung):</h4>
           <div id="smoke-list"></div>
@@ -620,14 +631,15 @@
               <button type="button" class="btn btn-secondary" onclick="downloadProtocol()">Onboarding-Protokoll (.md)</button>
             </div>
           </div>
-          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Die Datei enthält alle Einstellungen (ohne Passwörter oder Zugangsdaten). Damit ist Ihr Self-Service-Onboarding abgeschlossen; die Kalenderverbindung (Google oder Outlook) erfolgt mit Ihrem eigenen Konto.</p>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Die Datei enthält alle Einstellungen (ohne Passwörter oder Zugangsdaten). Damit ist der Konfigurationsentwurf erstellt; eine Aktivierung ist separat erforderlich. die Kalenderverbindung (Google oder Outlook) erfolgt mit Ihrem eigenen Konto.</p>
           <div class="code-box" id="json-preview"></div>
         </div>
       </div>
     </div>
-  </div>
+  </main>
 
   <script src="branchen/profile.js"></script>
+  <script src="branchen/rechtscheck.js"></script>
   <script src="branchen/onboarding-erweitert.js"></script>
   <script>
     const TEMPLATES = {
@@ -920,7 +932,14 @@
     // opts.keepValues: nur Branche wechseln, bereits bestätigte Angaben und Freigabe-Häkchen nicht überschreiben
     // (genutzt vom Sprach-Onboarding).
     function setBranch(bKey, opts) {
+      const changed = currentBranch !== bKey;
       currentBranch = bKey;
+      if (changed) {
+        ["chk-telephony", "chk-privacy", "chk-rec-approved", "chk-recording", "chk-booking-approval"].forEach(id => {
+          const field = document.getElementById(id); if (field) field.checked = false;
+        });
+        toggleRecordingRow();
+      }
       if (!currentProfile || !SP.PROFILE[currentProfile] || SP.PROFILE[currentProfile].template !== bKey) currentProfile = (SP.NACH_VORLAGE[bKey] || [])[0] || null;
       renderProfile();
       ["trades", "butcher", "auto_repair", "gastronomy", "property_management", "law_office", "medical_practice", "tax_advisory"].forEach(k => {
@@ -934,13 +953,12 @@
         runOnboardingPipeline();
         return;
       }
-      document.getElementById("ob-name").value = tpl.defaultName;
-      document.getElementById("ob-handoff").value = tpl.defaultHandoff;
+      // Betriebsangaben bleiben erhalten; keine fiktiven Werte als echte Kundendaten übernehmen.
       document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
       document.getElementById("ob-pkg").value = tpl.defaultPkg;
       document.getElementById("ob-channel").value = tpl.defaultChannel;
-      document.getElementById("chk-telephony").checked = (tpl.defaultChannel === "telephony");
-      document.getElementById("chk-privacy").checked = (tpl.sensitivity === "elevated");
+      document.getElementById("chk-telephony").checked = false;
+      document.getElementById("chk-privacy").checked = false;
       document.getElementById("branch-specific-hint").textContent = tpl.hint;
       document.getElementById("ob-voice").value = (VOICE_REC[bKey] || ["eve"])[0];
       renderVoicePicker();
@@ -999,6 +1017,16 @@
       const errors = [];
       if (!VOICE_IDS.includes(voiceId)) errors.push("INVALID_VOICE_ID");
       if (!name) errors.push("MISSING_AGENT_ID_OR_NAME");
+      if (!document.getElementById("ob-handoff").value.trim()) errors.push("MISSING_HANDOFF_CONTACT");
+      const legalApi = window.VVA_LEGAL;
+      const country = document.getElementById("legal-country").value;
+      const legalContext = JSON.stringify([currentProfile, currentBranch, name, handoff, pkgKey, channel, country, recEn, retDays, calProvider, calId, outlookMailbox, voiceId]);
+      const legal = legalApi ? (legalApi.sync(legalContext, currentBranch, runOnboardingPipeline), legalApi.collect(currentBranch)) :
+        { complete: false, checks: [], errors: ["LEGAL_CHECKLIST_UNAVAILABLE"], live_release: false };
+      errors.push(...legal.errors);
+      document.getElementById("legal-status").textContent = legal.complete
+        ? "Selbstauskunft vollständig – unabhängige Freigabe bleibt erforderlich."
+        : "Prüfpunkte oder Nachweis offen; Konfiguration bleibt gesperrt."
       if (!aiDisc) errors.push("MISSING_AI_DISCLOSURE");
       if (channel === "telephony" && !telApp) errors.push("TELEPHONY_WITHOUT_APPROVAL");
       if (channel === "telephony" && pkgKey === "starter") errors.push("STARTER_PACKAGE_WEB_ONLY");
@@ -1027,17 +1055,18 @@
       }
 
       const valid = errors.length === 0;
-      const effectiveStatus = valid ? "active" : "paused";
-      const enabledTools = valid ? tpl.tools : [];
+      // Browser exportiert nur einen Entwurf. Keine Freischaltung von Laufzeitwerkzeugen.
+      const effectiveStatus = "paused";
+      const enabledTools = [];
       const agentId = `vva-${currentBranch}-${slugify(name)}`;
       const greeting = tpl.greetingTpl.replace("{name}", name || "Ihrem Betrieb").replace("{handoff}", handoff);
 
       const pill = document.getElementById("status-pill");
       if (valid) {
         pill.className = "badge badge-ok";
-        pill.textContent = "ACTIVE · VALIDATED";
+        pill.textContent = "VALIDIERT · ENTWURF";
         document.getElementById("validation-summary").innerHTML =
-          `<span style="color: #34d399; font-weight: 600;">Fail-Closed-Prüfung bestanden:</span> Alle Pflichtfreigaben liegen vor. Werkzeuge (<code>${enabledTools.join(", ")}</code>) sind aktiv freigeschaltet.`;
+          `<span style="color: #34d399; font-weight: 600;">Fail-Closed-Prüfung bestanden:</span> Pflichtfelder und Selbstauskunft vollständig. Werkzeuge bleiben gesperrt; Live-Freigabe und echte Anbindungen sind separat zu prüfen.`;
       } else {
         pill.className = "badge badge-err";
         pill.textContent = "PAUSED · FAIL-CLOSED";
@@ -1047,7 +1076,7 @@
 
       // Render smoke tests
       const smokeHtml = tpl.smokeTests.map(st => {
-        const decision = valid ? st.expectedActive : "FAIL_CLOSED_BLOCKED";
+        const decision = valid ? "SOLL: " + st.expectedActive : "FAIL_CLOSED_BLOCKED";
         const tool = valid ? st.toolActive : "null (gesperrt)";
         const badgeClass = valid ? "badge-ok" : "badge-warn";
         return `<div class="smoke-item">
@@ -1055,7 +1084,7 @@
             <span>${st.name}</span>
             <span class="badge ${badgeClass}">${decision}</span>
           </div>
-          <div style="color: var(--text-muted); font-size: 0.82rem;">Ausgeführtes Tool: <code>${tool}</code></div>
+          <div style="color: var(--text-muted); font-size: 0.82rem;">Vorgesehenes Tool (nicht ausgeführt): <code>${tool}</code></div>
         </div>`;
       }).join("");
       document.getElementById("smoke-list").innerHTML = smokeHtml;
@@ -1074,7 +1103,10 @@
           overage_eur_per_min: pkg.over
         },
         channel: channel,
-        requested_status: "active",
+        requested_status: "draft",
+        runtime_status: "not_deployed",
+        legal_review: legal,
+        proposed_tools: valid ? tpl.tools : [],
         effective_status: effectiveStatus,
         valid: valid,
         data_sensitivity: tpl.sensitivity,
@@ -1140,7 +1172,7 @@
 - **Feiertage:** ${r.apply_public_holidays ? "gesetzliche Feiertage " + r.holiday_region + " gesperrt" : "nicht automatisch"} · **Schließzeiten:** ${r.company_closures.length ? r.company_closures.map(c => c.from + (c.to !== c.from ? " bis " + c.to : "") + " " + c.label).join("; ") : "keine"}
 - **Kalender:** \`${r.calendar_provider}\` (nicht angebunden, nur Frei/Belegt vorgesehen) · Zielkalender: ${r.calendar_id || "Hauptkalender des verbundenen Kontos"}
 - **Fail-Closed-Validierung:** \`valid=${r.valid}\` -> Effektiver Status: \`${r.effective_status}\`
-- **Freigegebene Tools:** ${r.enabled_tools.length ? r.enabled_tools.join(", ") : "[] (gesperrt)"}
+- **Laufzeittools:** gesperrt (Entwurf) · Vorgesehene Tools: ${r.proposed_tools.join(", ") || "keine"}
 - **Validierungsfehler:** ${r.validation_errors.length ? r.validation_errors.join(", ") : "Keine"}
 - **Einstieg:** ${r.onboarding_entry || "einfach"} · **Standort:** ${r.business_location || "offen"} · **Rückrufteam:** ${r.callback_team || "offen"}
 - **Häufige Anliegen:** ${(r.frequent_concerns || []).join(", ") || "keine gewählt"}
@@ -1149,6 +1181,11 @@
 - **Rückfallweg:** ${r.operating_mode.fallback}
 - **Tool-Rechte:** ${r.advanced ? r.advanced.tool_rights.map(t => t.label + ": " + t.requested + " → wirksam " + t.effective).join("; ") : "keine"}
 - **Eigene Regeln:** ${r.advanced && r.advanced.custom_rules.length ? r.advanced.custom_rules.join("; ") : "keine"} (Schutzregeln unverändert)
+
+## Rechts- & Branchencheck (Selbstauskunft, keine Live-Freigabe)
+- Geltungsbereich: ${r.legal_review.country || "offen"} · Version: ${r.legal_review.version || "unbekannt"}
+- Interner Nachweis: ${r.legal_review.reference || "offen"}
+${r.legal_review.checks.map(c => "- [" + (c.confirmed ? "x" : " ") + "] " + c.title + " – " + c.sources.join(", ")).join("\n")}
 
 ## Konfigurierte Begrüßung
 > ${r.greeting}
@@ -1479,3 +1516,4 @@
   <script src="chatbot.js"></script>
 </body>
 </html>
+
