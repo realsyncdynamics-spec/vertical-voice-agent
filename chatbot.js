@@ -71,7 +71,7 @@
     return out;
   }
   function init(){
-const host=document.createElement('div');
+const host=document.createElement('div');host.id='sync-voice-help';
 document.body.append(host);
 const root=host.attachShadow({mode:'open'});
 root.innerHTML=`
@@ -121,7 +121,7 @@ header{background:#10292e}header b{color:#afe8f6}
 <footer><button id="sound" aria-pressed="false">Ton aus</button><button id="contact">Dominik fragen</button><a href="https://webdesign.realsyncdynamicsai.de/datenschutz.html" target="_blank" rel="noopener">Datenschutz</a></footer>
 </section>`;
 const $=s=>root.querySelector(s), log=$('#log'), input=$('input'), mic=$('#mic'), sound=$('#sound'), status=$('#status');
-const bar=document.querySelector('.mobile-contact');
+const bar=document.querySelector('.mobile-contact, .sticky-cta');
 if(bar){const resize=()=>host.style.setProperty('--bar',bar.offsetHeight+'px');resize();new ResizeObserver(resize).observe(bar)}
 let topic='';
 function reply(q){return [answer(q)]}
@@ -205,7 +205,7 @@ mic.onclick=()=>{
 };
 sound.addEventListener('click',()=>sound.dataset.used='yes');
 $('form').onsubmit=e=>{e.preventDefault();ask(input.value)};
-$('#contact').onclick=()=>ask('Kontakt');
+$('#contact').onclick=()=>ask('Wie erreiche ich den Support?');
 $('#reset').onclick=start;
 function open(on){$('#chat').hidden=!on;$('#launch').hidden=on;$('#launch').setAttribute('aria-expanded',String(on));if(!on)stop();(on?$('#close'):$('#launch')).focus({preventScroll:true})}
 $('#launch').onclick=()=>open(true);$('#close').onclick=()=>open(false);
