@@ -47,6 +47,31 @@ export default {
   async scheduled(_e, env) { await purge(env); },
 };
 
+// Vor dem ersten await registrieren. response.done kann während des D1-Zugriffs eintreffen.
+export function toolTurns(send, execute) {
+  const turns = new Map(), seen = new Set();
+  return async (ev) => {
+    const fc = ev.type === "response.function_call_arguments.done" ? ev :
+      ev.type === "response.output_item.done" && ev.item?.type === "function_call" ? ev.item : null;
+    const key = ev.response_id ?? ev.response?.id ?? "";
+    if (fc?.call_id && !seen.has(fc.call_id)) {
+      seen.add(fc.call_id);
+      if (!turns.has(key)) turns.set(key, []);
+      turns.get(key).push(Promise.resolve().then(() => execute(fc)).catch(() => ({
+        status: "fehler", sage: "Ich konnte den Vorgang nicht sicher abschließen. Bitte fragen Sie beim Team nach."
+      })).then(result => ({ type: "conversation.item.create", item: {
+        type: "function_call_output", call_id: fc.call_id, output: JSON.stringify(result)
+      }})));
+    }
+    if (ev.type !== "response.done" || !turns.has(key)) return;
+    const batch = turns.get(key);
+    turns.delete(key);
+    const outputs = await Promise.all(batch);
+    for (const output of outputs) send(output);
+    if (!["cancelled", "failed", "incomplete"].includes(ev.response?.status)) send({ type: "response.create" });
+  };
+}
+
 export class CallSession {
   constructor(state, env) { this.state = state; this.env = env; }
 
@@ -78,8 +103,18 @@ export class CallSession {
     send({ type: "session.update", session: cfg.session });
     // Begrüßung mit KI-Hinweis; laut SIP-Doku beginnt der Agent mit response.create
     send({ type: "response.create", response: { instructions: `Sage wörtlich: "${cfg.greeting}"` } });
-    const pending = []; const seen = new Set(); let locked = false; const addr = {};
+    let locked = false; const addr = {};
     const addrUpdate = (x) => { const ins = addressGuard(addr, cfg.session.instructions, x); if (ins) { send({ type: "session.update", session: { instructions: ins } }); logAction(this.env, call_id, cfg.agent_id, "address_guard", "LOCKED", { asked: !!addr.asked, captured: !!addr.captured }, null); } };
+    const handleTool = toolTurns(send, async (fc) => {
+      if (locked) return { status: "abgelehnt", grund: "HANDOFF_IN_PROGRESS" };
+      const result = await runTool(this.env, call_id, fc.name, fc.arguments);
+      if (result.status === "uebergabe") return this.refer(call_id, result, null);
+      if (result.status === "erfasst") {
+        const args = typeof fc.arguments === "string" ? JSON.parse(fc.arguments) : fc.arguments;
+        addrUpdate({ toolName: fc.name, toolArgs: args });
+      }
+      return result;
+    });
     ws.addEventListener("message", async (m) => {
       if (typeof m.data !== "string") return;
       let ev; try { ev = JSON.parse(m.data); } catch { return; }
@@ -88,28 +123,19 @@ export class CallSession {
         await transcript(this.env, call_id, "anrufer", ev.transcript || "");
         const hit = !locked && guard(cfg.guard, ev.transcript);
         if (hit) { // deterministisch, unabhängig vom Modell
-          locked = true; send({ type: "response.cancel" });
-          send({ type: "response.create", response: { instructions: `Sage wörtlich: "${hit.text}"`, tools: [] } });
-          await logAction(this.env, call_id, cfg.agent_id, "guard_trigger", "FORCED_HANDOFF", { matched: hit.matched }, null);
-          const prep = await runTool(this.env, call_id, "an_mensch_uebergeben", { grund: "trigger:" + hit.matched.join(","), zusammenfassung: String(ev.transcript || "").slice(0, 500) });
-          if (prep.status === "uebergabe") await this.refer(call_id, prep, send);
-          locked = false;
+          locked = true;
+          try {
+            send({ type: "response.cancel" });
+            send({ type: "response.create", response: { instructions: `Sage wörtlich: "${hit.text}"`, tools: [] } });
+            await logAction(this.env, call_id, cfg.agent_id, "guard_trigger", "FORCED_HANDOFF", { matched: hit.matched }, null);
+            const prep = await runTool(this.env, call_id, "an_mensch_uebergeben", { grund: "trigger:" + hit.matched.join(","), zusammenfassung: String(ev.transcript || "").slice(0, 500) });
+            if (prep.status === "uebergabe") await this.refer(call_id, prep, send);
+          } finally { locked = false; }
         }
         return;
       }
       if (t === "response.output_audio_transcript.done") { addrUpdate({ assistantText: ev.transcript }); await transcript(this.env, call_id, "assistent", ev.transcript || ""); return; }
-      let fc = null;
-      if (t === "response.function_call_arguments.done") fc = ev;
-      else if (t === "response.output_item.done" && ev.item?.type === "function_call") fc = ev.item;
-      if (fc && !seen.has(fc.call_id)) {
-        seen.add(fc.call_id);
-        let parsed = {}; try { parsed = JSON.parse(fc.arguments || "{}"); } catch {}
-        addrUpdate({ toolName: fc.name, toolArgs: parsed });
-        let result = await runTool(this.env, call_id, fc.name, fc.arguments);
-        if (result.status === "uebergabe") result = await this.refer(call_id, result, null);
-        pending.push({ type: "conversation.item.create", item: { type: "function_call_output", call_id: fc.call_id, output: JSON.stringify(result) } });
-      }
-      if (t === "response.done" && pending.length) { for (const c of pending.splice(0)) send(c); send({ type: "response.create" }); }
+      await handleTool(ev);
     });
     await new Promise((r) => ws.addEventListener("close", r));
     await endCall(this.env, call_id, await this.state.storage.get("started"));
@@ -118,7 +144,13 @@ export class CallSession {
 
   async refer(call_id, prep, send) {
     let status = 0, body = "";
-    if (prep.target) { const r = await fetch(`${xai(this.env)}/v1/realtime/calls/${encodeURIComponent(call_id)}/refer`, { method: "POST", headers: { Authorization: `Bearer ${this.env.XAI_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ target_uri: prep.target }) }); status = r.status; body = await r.text(); }
+    if (prep.target) {
+      try {
+        const r = await fetch(`${xai(this.env)}/v1/realtime/calls/${encodeURIComponent(call_id)}/refer`, { method: "POST", headers: { Authorization: `Bearer ${this.env.XAI_API_KEY}`, "Content-Type": "application/json" }, signal: AbortSignal.timeout(10000), body: JSON.stringify({ target_uri: prep.target }) });
+        status = r.status;
+        if (status !== 200) body = await r.text();
+      } catch { body = "REFER_UNREACHABLE"; }
+    }
     const res = await handoffResult(this.env, call_id, prep.payload, status, body || (prep.target ? "" : "NO_HANDOFF_NUMBER"));
     if (send && res.sage) send({ type: "response.create", response: { instructions: `Sage wörtlich: "${res.sage}"` } });
     return res;
