@@ -68,6 +68,21 @@ for(const [id,p] of Object.entries(cfg.pakete)){
   assert.ok(!rec().validation_errors.includes("CLOSURE_CONFIG_INVALID"));
   assert.doesNotMatch(elements.get("validation-summary").innerHTML,/undefined|PREVIEW_NOT_RELEASED/);
   blocked();
+  function verifyMail(plan) {
+    const mail = new URL(elements.get("request-mail").href);
+    assert.equal(mail.protocol,"mailto:");
+    assert.equal(mail.pathname,"support@realsyncdynamicsai.de");
+    assert.deepEqual([...mail.searchParams.keys()],["subject","body"]);
+    const body = mail.searchParams.get("body");
+    assert.equal(body,elements.get("request-text").textContent);
+    assert.ok(body.includes(plan.inklusivminuten.toLocaleString("de-DE")+" Minuten für "+plan.preis_eur_monat.toLocaleString("de-DE")+" €"));
+    assert.doesNotMatch(body,/Testbetrieb|Empfang 42|Inventur|2028-02-29/);
+  }
+  verifyMail(p);
+  const other = links.find(key=>key!==id);
+  edit("ob-pkg",other);
+  verifyMail(cfg.pakete[other]);
+  blocked();
   console.log("PASS",id);
 }
 console.log("6/6 Paketpfade mit DOM-Doppel bestanden; kein Browser-E2E.");
