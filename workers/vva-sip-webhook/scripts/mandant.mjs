@@ -32,8 +32,8 @@ const DATUM = /^\d{4}-\d{2}-\d{2}$/;
  * (overage_eur_per_min = null). included_minutes ist zugleich das Monatsbudget der Telefonie.
  * Konsistenzprüfung: node scripts/check-tarife.mjs (Repo-Wurzel).
  */
-export function ladeTarife(pfad = resolve(ROOT, "../../tarife.json")) {
-  const { pakete } = JSON.parse(readFileSync(pfad, "utf8"));
+export function ladeTarife(pfad = resolve(ROOT, "../../tarife.json"), bereich = "pakete") {
+  const pakete = JSON.parse(readFileSync(pfad, "utf8"))[bereich];
   return Object.fromEntries(Object.entries(pakete).map(([k, p]) => [k, {
     package_pricing_eur_net: p.preis_eur_monat,
     included_minutes: p.inklusivminuten,
@@ -41,6 +41,7 @@ export function ladeTarife(pfad = resolve(ROOT, "../../tarife.json")) {
   }]));
 }
 export const PAKETE = ladeTarife();
+const LEGACY_PAKETE = ladeTarife(undefined, "legacy");
 
 /** Vorlagen aus der Seed-Migration lesen (eine Quelle der Wahrheit, keine Kopie). */
 export function ladeVorlagen(seedPath = resolve(ROOT, "migrations/0002_seed.sql")) {
@@ -64,7 +65,9 @@ export function baueMandant(k, vorlagen, heute = new Date().toISOString()) {
   if (k.agent_id && /^(dominik-steiner-|tenant-|vva-)/.test(k.agent_id)) fehler.push("AGENT_ID_RESERVIERT (Präfix der Demo-Mandanten)");
   const tpl = vorlagen[k.vorlage];
   if (k.vorlage && !tpl) fehler.push(`UNBEKANNTE_VORLAGE:${k.vorlage} (erlaubt: ${Object.keys(vorlagen).join(", ")})`);
-  const paket = PAKETE[k.paket];
+  const preview = Object.hasOwn(PAKETE, k.paket);
+  const paket = preview ? PAKETE[k.paket] : (k.bestandsvertrag === true && Object.hasOwn(LEGACY_PAKETE, k.paket) ? LEGACY_PAKETE[k.paket] : undefined);
+  if (preview) fehler.push("VOICE_PACKAGE_PREVIEW_NOT_RELEASED");
   if (k.paket && !paket) fehler.push(`UNBEKANNTES_PAKET:${k.paket} (erlaubt: ${Object.keys(PAKETE).join(", ")})`);
   if (k.rufnummer && !E164.test(k.rufnummer)) fehler.push("RUFNUMMER_NICHT_E164 (z. B. +4936701...)");
   if (k.weiterleitung && !E164.test(k.weiterleitung)) fehler.push("WEITERLEITUNG_NICHT_E164");
@@ -103,18 +106,18 @@ export function baueMandant(k, vorlagen, heute = new Date().toISOString()) {
     package: k.paket,
     ...(paket || {}),
     channel: "telephony",
-    requested_status: "active",
-    effective_status: "active",
-    valid: true,
+    requested_status: preview ? "draft" : "active",
+    effective_status: preview ? "paused" : "active",
+    valid: !preview && !!paket,
     data_sensitivity: tpl?.data.data_sensitivity || "standard",
-    enabled_tools: tpl?.data.allowed_tools || [],
+    enabled_tools: preview || !paket ? [] : tpl?.data.allowed_tools || [],
     handoff_triggers: tpl?.data.handoff_triggers || [],
     forbidden_claims: tpl?.data.forbidden_claims || [],
     greeting: k.begruessung,
     handoff_number: k.weiterleitung,
     compliance_flags: {
       ai_disclosure_enabled: true,
-      telephony_approved: freigabe && !fehler.some((f) => f.startsWith("FREIGABE_OHNE")),
+      telephony_approved: !preview && !!paket && freigabe && !fehler.some((f) => f.startsWith("FREIGABE_OHNE")),
       recording_enabled: false,
       recording_approved: false,
       retention_days: telephony.retention_days,
@@ -142,6 +145,7 @@ export function baueMandant(k, vorlagen, heute = new Date().toISOString()) {
 }
 
 export function mandantSql(t, rufnummer) {
+  if (Object.hasOwn(PAKETE, t.package?.key ?? t.package) || t.valid === false) throw new Error("VOICE_PACKAGE_NOT_RELEASED_OR_INVALID");
   return [
     `-- Mandant ${t.agent_id} (${t.tenant_name}) · erzeugt ${t.updated_at}`,
     `-- Telefonie freigegeben: ${t.compliance_flags.telephony_approved ? "JA" : "NEIN (Anrufe werden abgelehnt)"}`,

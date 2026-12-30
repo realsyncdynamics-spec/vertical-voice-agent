@@ -2,11 +2,11 @@
 (function () {
   const FAQ = [
     { k: ["preis","kosten","ust","umsatzsteuer","paket","pakete","starter","professional","kanzlei","praxis","euro","€","monat","mwst"],
-      a: "Es gibt drei Pakete (monatlich; gemäß § 19 UStG wird keine Umsatzsteuer berechnet): Starter 89 € (nur Web, 300 Minuten inklusive), Professional 199 € (Web plus Telefonie-Option, 1.000 Minuten) und Kanzlei / Praxis 349 € (Web plus Telefonie-Option, Datenschutzprüfung inklusive, 1.200 Minuten). Je Paket 1 Agent." },
+      a: "Sechs Minutenpakete pro Monat (Endpreise gemäß § 19 UStG): 100 Minuten: 49 €; 250 Minuten: 109 €; 500 Minuten: 199 €; 1.000 Minuten: 369 €; 2.500 Minuten: 849 €; 5.000 Minuten: 1599 €. Je Paket 1 Agent, gleicher vorgesehener Funktionsumfang. Vorschau – noch nicht buchbar." },
     { k: ["minute","minuten","inklusiv","mehrminuten","folgepreis","überschreit"],
-      a: "Inklusivminuten: Starter 300, Professional 1.000, Kanzlei / Praxis 1.200 pro Monat. Abgerechnet wird der monatliche Paketpreis." },
+      a: "Monatliche Inklusivminuten: 100, 250, 500, 1.000, 2.500, 5.000. 250 zusätzliche Gesprächsminuten für 119 € einmalig, nur auf Wunsch; keine automatische Abbuchung. Ungenutzte Zusatzminuten verfallen am Ende des laufenden Abrechnungszeitraums. Optional zum aktiven Abo gibt es die Avatar-Erweiterung für 49 € monatlich ohne zusätzliche Telefonminuten. Noch nicht buchbar." },
     { k: ["abrechnung","abgerechnet","rechnung","aufgebraucht","verbraucht","kontingent","zusatzkosten","aufrunden","telefonkosten"],
-      a: "Sie zahlen nur den festen Monatspreis Ihres Pakets, ohne Zusatzminuten. Am Telefon zählt die Gesprächsdauer je Anruf, aufgerundet auf volle Minuten; das Kontingent gilt je Kalendermonat. Ist es aufgebraucht, nimmt der Telefonassistent bis zum Monatsende keine weiteren Anrufe an, es entstehen keine Zusatzkosten. Rufnummer und Gebühren Ihres Telefonie-Anbieters rechnet Ihr Anbieter ab. Übersicht: Abschnitt Pakete, Abrechnung im Überblick." },
+      a: "Monatlicher Fixpreis. 250 zusätzliche Gesprächsminuten für 119 € einmalig, nur auf Wunsch; keine automatische Abbuchung. Ungenutzte Zusatzminuten verfallen am Ende des laufenden Abrechnungszeitraums. Optional zum aktiven Abo gibt es die Avatar-Erweiterung für 49 € monatlich ohne zusätzliche Telefonminuten. Noch nicht buchbar. Vorgesehen: Gesprächsdauer pro Anruf auf volle Minuten aufgerundet; Kalendermonat, harte Budgetgrenze. Bestehende Rufnummer und vertragliche Telefonkosten sind separat. Rückfalllösung und Abrechnung vor Freigabe testen." },
     { k: ["branche","branchen","vorlage","handwerk","metzgerei","kfz","werkstatt","gastronomie","bäckerei","pizza","lieferservice","hausverwaltung","kanzlei","arzt","zahnarzt","steuer"],
       a: "Es gibt 8 Branchenvorlagen: Handwerk, Metzgerei, KFZ-Werkstatt & Autohaus, Gastronomie, Bäckerei & Pizza-Service, Hausverwaltung (Sensibilität standard) sowie Rechtsanwaltskanzlei, Arzt- & Zahnarztpraxis und Steuerberatung (erhöhte Sensibilität – Aktivierung nur nach dokumentierter Datenschutzprüfung)." },
     { k: ["metzgerei","metzger","fleischer"],
@@ -26,7 +26,7 @@
     { k: ["ki","offenlegung","kennzeichnung","ki-assistent","transparenz"],
       a: "Der Assistent sagt in jeder Begrüßung, dass ein KI-Assistent spricht. Ohne diese KI-Offenlegung ist keine Aktivierung möglich." },
     { k: ["telefon","telefonie","anruf","rufnummer"],
-      a: "Telefonie gibt es ab Paket Professional und nur mit ausdrücklicher Telefonie-Freigabe (Häkchen im Onboarding, Schritt 4). Starter ist reiner Web-Sprachassistent." },
+      a: "Telefonie ist für alle sechs Pakete vorgesehen und bis zur technischen und ausdrücklichen Freigabe gesperrt." },
     { k: ["aufzeichnung","aufnahme","transkript","recording","speicher","aufbewahrung"],
       a: "Aufzeichnung oder Transkript-Speicherung nur mit ausdrücklicher Freigabe und einer festgelegten Aufbewahrungsfrist in Tagen. Sonst greift die Fail-Closed-Sperre." },
     { k: ["datenschutz","dsgvo","privacy","datenschutzprüfung","elevated","sensibel"],
@@ -38,13 +38,13 @@
     { k: ["json","konfig","konfiguration","download","herunterladen","protokoll","datei"],
       a: "Im letzten Schritt laden Sie die Konfiguration (.json) und das Onboarding-Protokoll (.md) herunter. Die Konfiguration enthält alle Ihre Einstellungen inklusive Kalender, Öffnungszeiten und Schließtagen – ohne Passwörter oder Zugangsdaten." },
     { k: ["angebot","anfrage","anfragen","vertrag"],
-      a: "Eine Angebotsanfrage ist nicht nötig – Sie können alles selbst im Onboarding einrichten. Wer ein schriftliches Angebot möchte, kann es optional auf der Startseite unter „Angebot anfragen“ erzeugen." },
+      a: "Sie können Ihre Konfiguration selbst im Onboarding vorbereiten. Noch keine Buchung oder Aktivierung. Wer ein schriftliches Angebot möchte, kann es optional auf der Startseite unter „Angebot anfragen“ erzeugen." },
     { k: ["anbieter","impressum","wer","kontakt","firma","steiner"],
       a: "Anbieter: Dominik Steiner, Einzelunternehmen, Schwarzburger Str. 31, 98724 Neuhaus am Rennweg (Thüringen). Der Vertical Voice Agent ist ein eigenständiges Produkt außerhalb von RealSyncDynamics.AI. Kontakt: realsyncdynamics@gmail.com oder per WhatsApp an 0176 40132161." },
     { k: ["stimme","stimmen","voice","grok","sprecher"],
       a: "Sie wählen im Onboarding eine von 28 Grok-Stimmen (alle sprechen Deutsch, Standard: eve). Empfohlen für Betriebe: castor, atlas, celeste, ursa, rigel, lux, ara, rex, sal; für Kanzlei/Praxis/Steuerberatung: lux, liora, aurora, celeste. Die Hörbeispiele auf der Website sind echte Grok-Stimmen." },
     { k: ["sip","rufnummer","telefonie anbinden","nummer anbinden","weiterleitung"],
-      a: "Für Telefonie brauchen Sie: Paket Professional oder Kanzlei/Praxis, eigene Rufnummer, einen SIP-Trunk bei einem Anbieter, eine Übergabe-Nummer und die ausdrückliche Telefonie-Freigabe (bei Kanzlei/Praxis/Steuerberatung zusätzlich die Datenschutzprüfung). Bis dahin bleibt der Agent gesperrt. Details: telefonie.html" },
+      a: "Für Telefonie sind eine bestehende Rufnummer, eine technisch geeignete Anbindung und ein Übergabe-Ziel nötig. Die Anbindung über vorhandene Telefonie wird geprüft; bei sensiblen Branchen ist zusätzlich eine Datenschutzprüfung Pflicht. Noch nicht freigegeben. Details: telefonie.html" },
     { k: ["telefon","anruf","rückruf","ticket"],
       a: "Der Telefonassistent führt echte Gespräche: KI-Hinweis, Anliegen erfragen, Angaben nachfragen, Zusammenfassung bestätigen – dann Terminwunsch aufnehmen (direkte Kalenderbuchung in Vorbereitung) oder Rückruf-Ticket anlegen. Notfälle und kritische Stichworte gehen sofort an Ihr Team." },
     { k: ["pitch","deck","präsentation","produktmappe","unterlagen"],
@@ -64,6 +64,8 @@
       return "Bei akuter Gefahr oder einem Notfall wählen Sie bitte sofort den Notruf 112 (Feuerwehr/Rettungsdienst) bzw. 110 (Polizei) oder den zuständigen Notdienst. Ich bin nur ein Hilfe-Bot für dieses Produkt.";
     if (ADVICE.some(w=>t.includes(w)))
       return "Dazu kann ich keine Rechts-, Medizin- oder Steuerberatung geben und keine Fristen prüfen. Bitte wenden Sie sich an eine zugelassene Fachperson. Bei Fragen zum Produkt schreiben Sie an realsyncdynamics@gmail.com.";
+    if (/avatar|zusatzminuten|zusatzpaket/.test(t)) return FAQ[1].a;
+    if (/preis|kostet|tarif|wie teuer/.test(t)) return FAQ[0].a;
     let best=null, score=0;
     for (const f of FAQ){ let s=0; for (const k of f.k) if (t.includes(k)) s += k.length>4?2:1; if (s>score){score=s;best=f;} }
     let out = best && score>0 ? best.a : "Dazu habe ich keine gesicherte Information. Ich beantworte Fragen zu Paketen, Preisen, Branchen, Onboarding, Kalender, Terminbuchung und Sicherheit. Für alles andere: realsyncdynamics@gmail.com.";
@@ -154,6 +156,7 @@ function productAnswer(raw){
  return ['Für Websites und Apps gibt es Pages und App Builder. Voice beantwortet Kundenfragen. Ads und Insights helfen beim Marketing. CreatorSeal und Compliance dokumentieren Herkunft und Prüfungen. Workflow und Agent OS API verbinden Abläufe und Software. Wähle ein Produkt für Details.',{},true]}
  if(/website prüfen|webseitencheck|website.?check|tracking.?audit|governance.?scan/.test(q))return ['Beim kostenlosen Website-Check gibst du deine öffentliche Webadresse an. Du kannst technische Hinweise zu Datenschutz und Tracking prüfen. Bitte keine internen Adressen oder Zugangsdaten angeben.',{'Website prüfen ↗':url+'/audit'}];
  if(/welche.*(verfügbar|live)|warteliste$/.test(q))return ['Compliance hat nutzbare Kernfunktionen. Pages, App Builder, Voice und Insights haben Vorschaufunktionen. Telefonie ist in Vorbereitung. Ads, CreatorSeal und Workflow haben Wartelisten. API-Zugang gibt es auf Anfrage.',{},true];
+ if (/avatar|zusatzminuten|zusatzpaket/.test(q) || (/voice|telefonbot|telefonie/.test(q) && /preis|kostet|tarif|teuer|kosten/.test(q))) return reply(q);
  let found=catalog.filter(x=>x[1].test(q));
  if(!found.length&&lastProducts.length&&/^(und )?(was kostet (das|es)|wie teuer ist das|ist (das|es) (schon )?(live|verfügbar)|wie geht das|mehr dazu|wie funktioniert (das|es)|wo finde ich das|was kann (es|das))\??$/.test(q))found=lastProducts;
  lastProducts=found;

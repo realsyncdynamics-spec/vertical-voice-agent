@@ -41,7 +41,7 @@ Der Browser verbindet sich mit dem Worker, der Worker mit xAI Grok Voice (`wss:/
 | Prompt/Werkzeuge nicht manipulierbar | `session.update` sendet nur der Worker; Browser-Nachrichten werden per Allowlist neu aufgebaut (Audio, Abbruch, Werkzeug-Ergebnis, `response.create` ohne Overrides) |
 | 10-Minuten-Obergrenze | serverseitiger Timer (600 s, `VOICE_MAX_SECONDS` kann nur senken), Vorwarnung bei 540 s; zusätzlich Timer im Browser |
 | Kosten | `VOICE_SESSIONS_PER_DAY` (Standard 3) pro IP, atomar über `ImportQuota`; Mengenlimit 48 MB je Sitzung, 256 kB je Nachricht |
-| Werte | Felder, Branchen (ohne Kanzlei/Praxis/Steuerberatung), Pakete (Starter/Professional) und Uhrzeiten werden im Worker-Modul und im Browser geprüft; Anzeige nur per `textContent` |
+| Werte | Felder, Branchen (ohne Kanzlei/Praxis/Steuerberatung), sechs versionierte Minutenpakete (Vorschau, nicht buchbar) und Uhrzeiten werden im Worker-Modul und im Browser geprüft; Anzeige nur per `textContent` |
 | Einwilligung | Checkbox im Onboarding, `consent=1` Pflicht; ohne → 400 |
 | fail-closed | `VOICE_ENABLED` ≠ `"true"` → 503; ohne Key → 503; Origin fremd → 403 |
 

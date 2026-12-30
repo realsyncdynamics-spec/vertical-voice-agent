@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { baueMandant, ladeVorlagen, mandantSql, anfragenSql, PAKETE } from "../scripts/mandant.mjs";
 
 const vorlagen = ladeVorlagen();
-const basis = JSON.parse(readFileSync(new URL("../scripts/beispiel-kunde.json", import.meta.url), "utf8"));
+const basis = { ...JSON.parse(readFileSync(new URL("../scripts/beispiel-kunde.json", import.meta.url), "utf8")), paket: "professional", bestandsvertrag: true };
 const fix = "2026-11-17T22:00:00.000Z";
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log("ok -", name); };
@@ -63,16 +63,31 @@ t("SQL maskiert Hochkommas und setzt die Rufnummer als Spalte", () => {
   assert.ok(sql.includes("Telefonie freigegeben: NEIN"));
 });
 
-t("Pakete kommen aus tarife.json (300/1.000/1.200 Min., Fixpreis)", () => {
+t("Pakete kommen aus tarife.json (sechs Minutenpakete, Fixpreis)", () => {
   const tarife = JSON.parse(readFileSync(new URL("../../../tarife.json", import.meta.url), "utf8")).pakete;
   for (const [k, p] of Object.entries(tarife)) {
     assert.equal(PAKETE[k].package_pricing_eur_net, p.preis_eur_monat, k);
     assert.equal(PAKETE[k].included_minutes, p.inklusivminuten, k);
     assert.equal(PAKETE[k].overage_eur_per_min, null, k);
   }
-  assert.deepEqual(Object.values(PAKETE).map((p) => p.included_minutes), [300, 1000, 1200]);
+  assert.deepEqual(Object.values(PAKETE).map((p) => p.included_minutes), [100, 250, 500, 1000, 2500, 5000]);
 });
 
+t("Alle neuen Pakete bleiben auch mit vorliegenden Freigaben gesperrt", () => {
+  for (const paket of Object.keys(PAKETE)) {
+    const r = baueMandant({ ...basis, paket, telefonie_freigegeben: true, avv_unterzeichnet_am: "2026-11-20" }, vorlagen, fix);
+    assert.ok(r.fehler.includes("VOICE_PACKAGE_PREVIEW_NOT_RELEASED"));
+    assert.equal(r.t.compliance_flags.telephony_approved, false);
+    assert.equal(r.t.effective_status, "paused");
+    assert.deepEqual(r.t.enabled_tools, []);
+    assert.throws(() => mandantSql(r.t, basis.rufnummer));
+  }
+});
+t("Altverträge nicht ohne Bestandskennzeichen einrichten", () => {
+  const r = baueMandant({ ...basis, bestandsvertrag: false }, vorlagen, fix);
+  assert.ok(r.fehler.some(e => e.startsWith("UNBEKANNTES_PAKET")));
+  assert.throws(() => mandantSql(r.t, basis.rufnummer));
+});
 t("Anfragen-SQL: nur gültige agent_id", () => {
   assert.match(anfragenSql("kunde-shk-beispiel", 14), /-14 days/);
   assert.throws(() => anfragenSql("x'; DROP TABLE tasks;--"));
