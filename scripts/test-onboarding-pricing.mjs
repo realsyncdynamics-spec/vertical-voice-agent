@@ -31,6 +31,43 @@ for(const [id,p] of Object.entries(cfg.pakete)){
   vm.runInContext('setBranch("law_office")',context);
   assert.equal(rec().package.key,id);assert.equal(rec().compliance_flags.privacy_review_documented,false);assert.ok(rec().validation_errors.includes("MISSING_PRIVACY_REVIEW_FOR_ELEVATED"));
   elements.get("chk-privacy").checked=true;elements.get("chk-telephony").checked=true;vm.runInContext("runOnboardingPipeline()",context);blocked();
+  const run = script => vm.runInContext(script,context);
+  function edit(key,value) {
+    const field = elements.get(key);
+    field.id = key; field.value = value;
+    const tag = [...html.matchAll(/<[^>]+ id="([^"]+)"[^>]*>/g)].find(m=>m[1]===key)[0];
+    const handler = tag.match(/on(?:input|change)="([^"]+)"/)[1];
+    run('(function(){'+handler+'}).call(document.getElementById("'+key+'"))');
+  }
+  assert.ok(rec().validation_errors.includes("MISSING_HANDOFF"));
+  assert.ok(rec().validation_errors.includes("MISSING_AGENT_ID_OR_NAME"));
+  edit("ob-name","Testbetrieb");
+  edit("ob-handoff","Empfang 42");
+  edit("ob-channel","web");
+  run('pickVoice("rex"); setBranch("medical_practice")');
+  assert.equal(elements.get("ob-name").value,"Testbetrieb");
+  assert.equal(rec().handoff_contact,"Empfang 42");
+  assert.equal(rec().channel,"web");
+  assert.equal(rec().voice_id,"rex");
+  assert.equal(rec().package.key,id);
+  edit("ob-handoff","  ");
+  run('setBranch("trades")');
+  assert.equal(rec().handoff_contact,"");
+  assert.equal(rec().greeting,"");
+  assert.ok(rec().validation_errors.includes("MISSING_HANDOFF"));
+  assert.match(elements.get("validation-summary").innerHTML,/Kontakt für die Weiterleitung/);
+  edit("ob-handoff","Empfang 42");
+  assert.ok(!rec().validation_errors.includes("MISSING_HANDOFF"));
+  for (const bad of ["2027-02-31","2027-02-29","2027-02-01 bis 2027-02-30","2027-03-01 bis 2027-02-28","2027-02-01 bis"]) {
+    edit("ob-closures",bad);
+    assert.ok(rec().validation_errors.includes("CLOSURE_CONFIG_INVALID"),bad);
+    assert.deepEqual(rec().company_closures,[]);
+  }
+  edit("ob-closures","2028-02-29 Inventur\n2028-03-01 bis 2028-03-05 Urlaub");
+  assert.equal(rec().company_closures.length,2);
+  assert.ok(!rec().validation_errors.includes("CLOSURE_CONFIG_INVALID"));
+  assert.doesNotMatch(elements.get("validation-summary").innerHTML,/undefined|PREVIEW_NOT_RELEASED/);
+  blocked();
   console.log("PASS",id);
 }
 console.log("6/6 Paketpfade mit DOM-Doppel bestanden; kein Browser-E2E.");

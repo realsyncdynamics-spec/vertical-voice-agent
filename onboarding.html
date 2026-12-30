@@ -212,8 +212,8 @@
   <div class="container">
     <h1>Self-Service-Onboarding – in 6 Schritten selbst einrichten</h1>
     <p class="sub">
-      Sie richten Ihren Sprachassistenten komplett selbst ein – ohne Angebotsanfrage. Jede Eingabe wird sofort geprüft (Fail-Closed),
-      rechts sehen Sie live den Status und die Testgespräche. Am Ende laden Sie Konfiguration und Protokoll herunter.
+      Sie richten Ihren Sprachassistenten komplett selbst ein – ohne Angebotsanfrage. Jede Eingabe wird sofort geprüft.
+      In der Vorschau sehen Sie den Status und Beispielszenarien. Am Ende laden Sie Konfiguration und Protokoll herunter.
     </p>
     <div class="card" style="border-color: var(--accent);">
       <div class="step-title">So geht's – Kurzanleitung</div>
@@ -317,11 +317,11 @@
           <div class="step-title"><span class="step-num">2</span> Betriebsdaten & Paket zuordnen</div>
           <div class="form-group">
             <label for="ob-name">Mandanten- / Betriebsname *</label>
-            <input type="text" id="ob-name" value="SHK Meisterbetrieb Rennsteig" oninput="runOnboardingPipeline()" />
+            <input required type="text" id="ob-name" placeholder="Ihr Betrieb" oninput="runOnboardingPipeline()" />
           </div>
           <div class="form-group">
             <label for="ob-handoff" id="lbl-handoff">Notdienst- / Handoff-Ziel für sofortige Übergabe *</label>
-            <input type="text" id="ob-handoff" value="Bereitschaftsdienst +49 3679 000111" oninput="runOnboardingPipeline()" />
+            <input required type="text" id="ob-handoff" placeholder="Kontakt für die Weiterleitung" oninput="runOnboardingPipeline()" />
           </div>
           <div class="form-group">
             <input type="hidden" id="ob-hours" value="" />
@@ -341,7 +341,7 @@
           </div>
           <div class="form-group">
             <label for="ob-channel">Gewünschter Kanal</label>
-            <select id="ob-channel" onchange="runOnboardingPipeline()">
+            <select id="ob-channel" onchange="editedFields.add(this.id); runOnboardingPipeline()">
               <option value="web">Web-Sprachassistent (web)</option>
               <option value="telephony" selected>Telefonie + Web (telephony)</option>
             </select>
@@ -458,7 +458,7 @@
 
         <!-- STEP 3 -->
         <div class="card">
-          <div class="step-title"><span class="step-num">4</span> Fail-Closed Sicherheits- & Datenschutzfreigaben</div>
+          <div class="step-title"><span class="step-num">4</span> Sicherheit und Datenschutz</div>
           <label class="check-row">
             <input type="checkbox" id="chk-disclosure" checked onchange="runOnboardingPipeline()" />
             <div>
@@ -505,11 +505,11 @@
         <div class="card">
           <div class="step-title" style="justify-content: space-between;">
             <div style="display: flex; align-items: center; gap: 10px;">
-              <span class="step-num">5</span> Fail-Closed-Prüfung & Vorschau-Status
+              <span class="step-num">5</span> Prüfung und Vorschau
             </div>
             <span id="status-pill" class="badge badge-ok">ACTIVE</span>
           </div>
-          <div id="validation-summary" style="margin-bottom: 16px; font-size: 0.9rem;"></div>
+          <div id="validation-summary" role="status" style="margin-bottom: 16px; font-size: 0.9rem;"></div>
 
           <h4 style="font-size: 0.92rem; margin-bottom: 10px; color: #cbd5e1;">Automatischer 3-Stufen-Branchen-Smoke-Test:</h4>
           <div id="smoke-list"></div>
@@ -696,6 +696,26 @@
     };
 
     let currentBranch = "trades";
+    const editedFields = new Set();
+    function isCalendarDay(value) {
+      const day = new Date(value + "T00:00:00Z");
+      return !value.startsWith("0000") && Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value;
+    }
+    const validationHelp = {
+      MISSING_AGENT_ID_OR_NAME: "Bitte geben Sie den Betriebsnamen ein.",
+      MISSING_HANDOFF: "Bitte geben Sie einen Kontakt für die Weiterleitung ein.",
+      INVALID_VOICE_ID: "Bitte wählen Sie eine verfügbare Stimme.",
+      MISSING_AI_DISCLOSURE: "Bitte bestätigen Sie den KI-Hinweis in der Begrüßung.",
+      TELEPHONY_WITHOUT_APPROVAL: "Bitte bestätigen Sie den Telefoniewunsch oder wählen Sie den Web-Assistenten.",
+      UNKNOWN_PACKAGE: "Bitte wählen Sie ein Minutenpaket.",
+      VOICE_PACKAGE_PREVIEW_NOT_RELEASED: "Die Pakete sind noch nicht buchbar. Sie können Ihren Entwurf speichern. Anrufe und Buchungen sind deaktiviert.",
+      RECORDING_WITHOUT_APPROVAL_OR_RETENTION: "Deaktivieren Sie die Aufnahme oder prüfen Sie die Freigabe und die Aufbewahrungsfrist in ganzen Tagen.",
+      CALENDAR_ID_INVALID: "Bitte prüfen Sie die E-Mail-Adresse des Kalenders.",
+      CALENDAR_ID_UNSUPPORTED_FOR_OUTLOOK: "Bitte entfernen Sie die Google-Kalender-ID für Outlook.",
+      BUSINESS_HOURS_CONFIG_INVALID: "Bitte prüfen Sie die Öffnungszeiten. Das Ende muss nach dem Beginn liegen.",
+      CLOSURE_CONFIG_INVALID: "Bitte prüfen Sie die Schließtage. Verwenden Sie gültige Daten wie 2027-01-02 bis 2027-01-05. Ungültige Zeilen werden nicht übernommen.",
+      MISSING_PRIVACY_REVIEW_FOR_ELEVATED: "Für diese Branche muss die Datenschutzprüfung dokumentiert werden."
+    };
     let lastGeneratedRecord = null;
 
     function slugify(str) {
@@ -717,7 +737,7 @@
       const sel = GROK_VOICES.find(v => v.voice_id === document.getElementById("ob-voice").value);
       document.getElementById("vp-selected").innerHTML = sel ? `Gewählt: <b>${sel.name}</b> (<code>${sel.voice_id}</code>) – ${sel.beschreibung}` : "";
     }
-    function pickVoice(id) { document.getElementById("ob-voice").value = id; renderVoicePicker(); runOnboardingPipeline(); }
+    function pickVoice(id) { editedFields.add("ob-voice"); document.getElementById("ob-voice").value = id; renderVoicePicker(); runOnboardingPipeline(); }
     // opts.keepValues: nur Branche wechseln, bereits bestätigte Angaben und Freigabe-Häkchen nicht überschreiben
     // (genutzt vom Sprach-Onboarding).
     function setBranch(bKey, opts) {
@@ -726,6 +746,8 @@
         document.getElementById("btn-" + k).classList.toggle("active", k === bKey);
       });
       const tpl = TEMPLATES[bKey];
+      document.getElementById("ob-name").placeholder = "Beispiel: " + tpl.defaultName;
+      document.getElementById("ob-handoff").placeholder = "Beispiel: " + tpl.defaultHandoff;
       if (opts && opts.keepValues) {
         document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
         document.getElementById("branch-specific-hint").textContent = tpl.hint;
@@ -733,16 +755,14 @@
         runOnboardingPipeline();
         return;
       }
-      document.getElementById("ob-name").value = tpl.defaultName;
-      document.getElementById("ob-handoff").value = tpl.defaultHandoff;
       document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
       const pkgSelect = document.getElementById("ob-pkg");
       if (!Object.hasOwn(PKG_PRICES, pkgSelect.value)) pkgSelect.value = tpl.defaultPkg;
-      document.getElementById("ob-channel").value = tpl.defaultChannel;
+      if (!editedFields.has("ob-channel")) document.getElementById("ob-channel").value = tpl.defaultChannel;
       document.getElementById("chk-telephony").checked = false;
       document.getElementById("chk-privacy").checked = false;
       document.getElementById("branch-specific-hint").textContent = tpl.hint;
-      document.getElementById("ob-voice").value = (VOICE_REC[bKey] || ["eve"])[0];
+      if (!editedFields.has("ob-voice")) document.getElementById("ob-voice").value = (VOICE_REC[bKey] || ["eve"])[0];
       renderVoicePicker();
       runOnboardingPipeline();
     }
@@ -755,7 +775,7 @@
     function runOnboardingPipeline() {
       const tpl = TEMPLATES[currentBranch];
       const name = document.getElementById("ob-name").value.trim();
-      const handoff = document.getElementById("ob-handoff").value.trim() || "Zentrale";
+      const handoff = document.getElementById("ob-handoff").value.trim();
       const DAYK = ["mon","tue","wed","thu","fri","sat","sun"], DAYL = ["Mo","Di","Mi","Do","Fr","Sa","So"];
       const businessHours = {}; const hourErrs = [];
       DAYK.forEach(k => {
@@ -770,11 +790,15 @@
       const region = document.getElementById("ob-region").value;
       const closures = []; const closureErrs = [];
       document.getElementById("ob-closures").value.split("\n").map(l => l.trim()).filter(Boolean).forEach(line => {
-        const m = line.match(/^(\d{4}-\d{2}-\d{2})(?:\s*(?:bis|-|–)\s*(\d{4}-\d{2}-\d{2}))?\s*(.*)$/);
-        if (!m || (m[2] && m[2] < m[1]) || isNaN(Date.parse(m[1]))) { closureErrs.push(line); return; }
+        const m = line.match(/^(\d{4}-\d{2}-\d{2})(?:\s*(?:bis|-|–)\s*(\d{4}-\d{2}-\d{2}))?(?:\s+(.+))?$/);
+        if (!m || !isCalendarDay(m[1]) || (m[2] && (!isCalendarDay(m[2]) || m[2] < m[1])) ||
+            /^(?:bis\b|[-–]|\d{4}-)/i.test(m[3] || "")) {
+          closureErrs.push(line);
+          return;
+        }
         closures.push({ from: m[1], to: m[2] || m[1], label: m[3] || "Geschlossen" });
       });
-      document.getElementById("hours-note").textContent = closures.length ? `${closures.length} Schließzeitraum/-räume erfasst.` : "";
+      document.getElementById("hours-note").textContent = closureErrs.length ? "Ungültige Schließtage oder Zeiträume: " + closureErrs.join(", ") : closures.length ? `${closures.length} Schließzeitraum/-räume erfasst.` : "";
       const hasBooking = TEMPLATES[currentBranch].tools.includes("schedule_appointment");
       document.getElementById("card-hours").style.opacity = hasBooking ? "1" : "0.6";
       const pkgKey = document.getElementById("ob-pkg").value;
@@ -799,6 +823,7 @@
       const errors = [];
       if (!VOICE_IDS.includes(voiceId)) errors.push("INVALID_VOICE_ID");
       if (!name) errors.push("MISSING_AGENT_ID_OR_NAME");
+      if (!handoff) errors.push("MISSING_HANDOFF");
       if (!aiDisc) errors.push("MISSING_AI_DISCLOSURE");
       if (channel === "telephony" && !telApp) errors.push("TELEPHONY_WITHOUT_APPROVAL");
       if (!pkg) errors.push("UNKNOWN_PACKAGE");
@@ -820,7 +845,7 @@
       const effectiveStatus = valid ? "active" : "paused";
       const enabledTools = valid ? tpl.tools : [];
       const agentId = `vva-${currentBranch}-${slugify(name)}`;
-      const greeting = tpl.greetingTpl.replace("{name}", name || "Ihrem Betrieb").replace("{handoff}", handoff);
+      const greeting = !handoff ? "" : tpl.greetingTpl.replace("{name}", name || "Ihrem Betrieb").replace("{handoff}", handoff);
 
       const pill = document.getElementById("status-pill");
       if (valid) {
@@ -830,22 +855,22 @@
           `<span style="color: #34d399; font-weight: 600;">Fail-Closed-Prüfung bestanden:</span> Alle Pflichtfreigaben liegen vor. Werkzeuge (<code>${enabledTools.join(", ")}</code>) sind aktiv freigeschaltet.`;
       } else {
         pill.className = "badge badge-err";
-        pill.textContent = "PAUSED · FAIL-CLOSED";
+        pill.textContent = "ENTWURF · PAUSIERT";
         document.getElementById("validation-summary").innerHTML =
-          `<span style="color: #f87171; font-weight: 600;">Fail-Closed-Sperre aktiv (${errors.join(", ")}):</span> Status auf <code>paused</code> gesetzt, alle Werkzeuge gesperrt (<code>enabled_tools: []</code>).`;
+          `<strong>Entwurf · noch nicht aktiv</strong><ul>${errors.map(code => "<li>" + validationHelp[code] + "</li>").join("")}</ul>`;
       }
 
       // Render smoke tests
       const smokeHtml = tpl.smokeTests.map(st => {
-        const decision = valid ? st.expectedActive : "FAIL_CLOSED_BLOCKED";
-        const tool = valid ? st.toolActive : "null (gesperrt)";
+        const decision = valid ? st.expectedActive : "In der Vorschau gesperrt";
+        const tool = valid ? st.toolActive : "Keine Aktion";
         const badgeClass = valid ? "badge-ok" : "badge-warn";
         return `<div class="smoke-item">
           <div class="smoke-head">
             <span>${st.name}</span>
             <span class="badge ${badgeClass}">${decision}</span>
           </div>
-          <div style="color: var(--text-muted); font-size: 0.82rem;">Ausgeführtes Tool: <code>${tool}</code></div>
+          <div style="color: var(--text-muted); font-size: 0.82rem;">Aktion: <code>${tool}</code></div>
         </div>`;
       }).join("");
       document.getElementById("smoke-list").innerHTML = smokeHtml;
@@ -924,7 +949,7 @@
 - **Kalender:** \`${r.calendar_provider}\` ${r.calendar_provider === "google_calendar" ? "(empfohlen)" : "(Alternative – Termine über Anbindung nicht löschbar, ggf. selbst aufräumen)"} · Zielkalender: ${r.calendar_id || "Hauptkalender des verbundenen Kontos"}
 - **Fail-Closed-Validierung:** \`valid=${r.valid}\` -> Effektiver Status: \`${r.effective_status}\`
 - **Freigegebene Tools:** ${r.enabled_tools.length ? r.enabled_tools.join(", ") : "[] (gesperrt)"}
-- **Validierungsfehler:** ${r.validation_errors.length ? r.validation_errors.join(", ") : "Keine"}
+- **Validierungsfehler:** ${r.validation_errors.length ? r.validation_errors.map(code => validationHelp[code]).join(" ") : "Keine"}
 
 ## Konfigurierte Begrüßung
 > ${r.greeting}
@@ -1139,7 +1164,7 @@
       if (name === "get_form_state") return { ok: true, form: formState() };
       if (name === "set_field") {
         const f = FIELDS[args.field];
-        if (args.field === "branch") setBranch(r.v, { keepValues: true }); else { $(f.el).value = r.v; flash(f.el); }
+        if (args.field === "branch") setBranch(r.v, { keepValues: true }); else { if (f.el === "ob-channel") editedFields.add(f.el); $(f.el).value = r.v; flash(f.el); }
         log("Eingetragen: " + f.label + " = " + r.v);
       } else {
         const d = args.day;
