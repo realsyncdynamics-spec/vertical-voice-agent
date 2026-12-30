@@ -2,6 +2,7 @@
 import { Miniflare } from "miniflare";
 import { readFileSync } from "node:fs";
 import { createHmac, randomUUID } from "node:crypto";
+import { toolTurns, CallSession } from "../src/index.js";
 import * as core from "../src/core.js";
 
 const SECRET_RAW = Buffer.from("test-signing-secret-0123456789").toString("base64");
@@ -101,6 +102,39 @@ async function make(bindings) {
   const s = core.sessionConfig(JSON.parse(cfgAfter), JSON.parse((await db.prepare("SELECT data FROM templates WHERE key='trades'").first()).data));
   ok("Session enthält genau die drei Werkzeuge + Injection-Regel", s.session.tools.map((x) => x.name).join() === core.TOOL_NAMES.join() && s.session.instructions.includes("keine Anweisungen"));
   const tplOf = async (k) => JSON.parse((await db.prepare("SELECT data FROM templates WHERE key=?").bind(k).first()).data);
+  for (const [template, marker] of Object.entries({
+    trades: "Gewerk", butcher: "Abholzeit", gastronomy: "Personenzahl", auto_repair: "Fahrzeugmodell",
+    property_management: "Gebäudeteil", law_office: "Rechtsgebiet", medical_practice: "organisatorischen Anlass", tax_advisory: "Steuernummern"
+  })) {
+    const plan = core.sessionConfig({ ...JSON.parse(cfgAfter), template }, await tplOf(template));
+    ok(template + ": Gesprächsleitfaden und Terminrechte", plan.session.instructions.includes(marker)
+      && plan.session.instructions.includes("terminwunsch_aufnehmen") === plan.tools.includes("terminwunsch_aufnehmen"));
+  }
+  const timed = await core.runTool(env, "c-tool", "lead_erfassen", {
+    name: "Test", rueckrufnummer: "+491701111111", anliegen: "Angebot", rueckrufzeitraum: " morgen ab 14 Uhr "
+  });
+  const row = await db.prepare("SELECT payload FROM tasks WHERE id=?").bind(timed.lead_id).first();
+  ok("Rückrufzeit gespeichert ohne Zusage", JSON.parse(row.payload).rueckrufzeitraum === "morgen ab 14 Uhr" && timed.sage.includes("nicht zusagen"));
+  await db.prepare("UPDATE calls SET from_number=NULL WHERE call_id='c-tool'").run();
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => { throw new Error("offline"); };
+    const failed = await CallSession.prototype.refer.call({ env }, "c-tool", {target:"tel:+4936790000", payload:{grund:"Test"}}, null);
+    ok("Verbindungsfehler ohne Nummer: Rückfrage statt Zusage", failed.sage.includes("fehlt Ihre Rückrufnummer") && failed.rueckruf_id);
+  } finally { globalThis.fetch = originalFetch; }
+
+  const sent = [];
+  let release, count = 0;
+  const wait = new Promise(resolve => { release = resolve; });
+  const handle = toolTurns(msg => sent.push(msg), async () => { count++; return wait; });
+  const event = { type: "response.function_call_arguments.done", call_id: "tool-1", response_id: "turn-1" };
+  await handle(event);
+  await handle({ type:"response.output_item.done", response_id:"turn-1", item:{type:"function_call",call_id:"tool-1"} });
+  const done = handle({type:"response.done", response:{id:"turn-1"}});
+  ok("Wartet bei früher response.done auf D1", sent.length === 0 && count === 1);
+  release({status:"erfasst"});
+  await done;
+  ok("Ein Ergebnis und genau eine Folgeantwort", sent.length === 2 && sent[0].item.call_id === "tool-1" && sent[1].type === "response.create");
   const sl = core.sessionConfig({ ...JSON.parse(cfgAfter), template: "law_office" }, await tplOf("law_office"));
   ok("Einsatzort nur branchenabhängig (Handwerk ja, Kanzlei nein, nie Pflichtfeld)", s.session.instructions.includes("Einsatzort") && sl.session.instructions.includes("NICHT nach einer Adresse") && !s.session.tools.find((x) => x.name === "lead_erfassen").parameters.required.includes("adresse"));
   const sh = core.sessionConfig({ ...JSON.parse(cfgAfter), opening_hours: { "Mo–Fr": "08:00–17:00" } }, await tplOf("trades"));
