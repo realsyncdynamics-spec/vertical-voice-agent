@@ -212,7 +212,7 @@
   <div class="container">
     <h1>Self-Service-Onboarding – in 6 Schritten selbst einrichten</h1>
     <p class="sub">
-      Sie richten Ihren Sprachassistenten komplett selbst ein – ohne Angebotsanfrage. Jede Eingabe wird sofort geprüft.
+      Sie können Ihr Paket unverbindlich anfragen oder einen Entwurf für Ihren Sprachassistenten erstellen. Jede Eingabe wird sofort geprüft.
       In der Vorschau sehen Sie den Status und Beispielszenarien. Am Ende laden Sie Konfiguration und Protokoll herunter.
     </p>
     <div class="card" style="border-color: var(--accent);">
@@ -223,7 +223,7 @@
         <li><strong>Schritt 3:</strong> Öffnungszeiten je Tag eintragen, Feiertage aktivieren, Betriebsferien eintragen.</li>
         <li><strong>Schritt 4:</strong> Häkchen bei den Freigaben setzen (KI-Offenlegung Pflicht; Telefonie/Datenschutz je nach Paket und Branche).</li>
         <li><strong>Schritt 5:</strong> Rechts muss „ACTIVE · VALIDATED“ stehen – sonst nennt der rote Hinweis, was fehlt.</li>
-        <li><strong>Schritt 6:</strong> „Konfig (.json) speichern“ und „Onboarding-Protokoll (.md)“ klicken – fertig.</li>
+        <li><strong>Schritt 6:</strong> Paket unverbindlich anfragen oder den Entwurf herunterladen.</li>
       </ol>
       <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;">
         Ausführlich mit Erklärung jedes Feldes: <a href="anleitung.html" style="color: var(--accent);">Klickanleitung für Kunden</a>.
@@ -337,6 +337,7 @@
               <option value="minutes_2500_v20261229">849,00 €/Monat (2.500 Min. inkl.)</option>
               <option value="minutes_5000_v20261229">1599,00 €/Monat (5.000 Min. inkl.)</option>
             </select>
+            <a href="#paketanfrage" style="display:inline-block;margin:8px 0;color:inherit">Paket unverbindlich anfragen ↓</a>
             <small>250 zusätzliche Gesprächsminuten für 119 € einmalig, nur auf Wunsch; keine automatische Abbuchung. Ungenutzte Zusatzminuten verfallen am Ende des laufenden Abrechnungszeitraums. Optional zum aktiven Abo gibt es die Avatar-Erweiterung für 49 € monatlich ohne zusätzliche Telefonminuten. Noch nicht buchbar. Die Vorschau erzeugt lediglich einen Entwurf.</small>
           </div>
           <div class="form-group">
@@ -516,14 +517,27 @@
         </div>
 
         <div class="card">
+          <section id="paketanfrage" style="scroll-margin-top:90px;padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--border);overflow-wrap:anywhere">
+            <h3>Paket unverbindlich anfragen</h3>
+            <p id="request-plan" aria-live="polite" style="margin:12px 0;font-weight:600"></p>
+            <p>Wir prüfen, ob sich Ihre Rufnummer anbinden lässt und wann ein Start möglich ist. Die Anfrage ist kostenlos. Sie schließen kein Abo ab.</p>
+            <p style="margin:12px 0">Der Entwurf enthält nur Paket, Minuten und Preis. Ihre übrigen Eingaben bleiben im Formular. Prüfen und senden Sie die Nachricht selbst in Ihrem E-Mail-Programm.</p>
+            <a class="btn btn-primary" id="request-mail">E-Mail vorbereiten</a>
+            <details style="margin-top:14px">
+              <summary style="cursor:pointer">Nachricht ansehen oder manuell versenden</summary>
+              <p style="margin:10px 0">An support@realsyncdynamicsai.de</p>
+              <div id="request-text" style="white-space:pre-wrap;user-select:all"></div>
+            </details>
+            <a href="datenschutz.html" style="display:inline-block;margin-top:12px;color:inherit">Datenschutz</a>
+          </section>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-            <h4 style="font-size: 0.95rem;"><span class="step-num">6</span> Konfiguration & Protokoll herunterladen</h4>
+            <h4 style="font-size: 0.95rem;"><span class="step-num">6</span> Anfrage und Downloads</h4>
             <div style="display: flex; gap: 8px;">
               <button type="button" class="btn btn-primary" onclick="downloadJson()">Konfig (.json) speichern</button>
               <button type="button" class="btn btn-secondary" onclick="downloadProtocol()">Onboarding-Protokoll (.md)</button>
             </div>
           </div>
-          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Die Datei enthält alle Einstellungen (ohne Passwörter oder Zugangsdaten). Damit ist Ihr Self-Service-Onboarding abgeschlossen; die Kalenderverbindung (Google oder Outlook) erfolgt mit Ihrem eigenen Konto.</p>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Die Datei enthält alle Einstellungen (ohne Passwörter oder Zugangsdaten). Der Download aktiviert weder Telefonie noch Kalender.</p>
           <div class="code-box" id="json-preview"></div>
         </div>
       </div>
@@ -772,6 +786,34 @@
       document.getElementById("recording-details").style.display = rec ? "block" : "none";
     }
 
+    function updatePackageRequest(pkg) {
+      const link = document.getElementById("request-mail");
+      const plan = document.getElementById("request-plan");
+      const preview = document.getElementById("request-text");
+      if (!pkg || !Number.isInteger(pkg.min) || !Number.isInteger(pkg.net)) {
+        plan.textContent = "Bitte wählen Sie ein Paket.";
+        preview.textContent = "";
+        link.removeAttribute("href");
+        link.style.display = "none";
+        return;
+      }
+      const minutes = pkg.min.toLocaleString("de-DE");
+      const price = pkg.net.toLocaleString("de-DE");
+      const title = "Voice " + minutes;
+      plan.textContent = title + " · " + minutes + " Minuten · " + price + " € monatlich";
+      const message = [
+        "Guten Tag,",
+        "",
+        "ich interessiere mich unverbindlich für " + title + " mit " + minutes + " Minuten für " + price + " € pro Monat.",
+        "Welche Voraussetzungen gibt es für die Rufnummernanbindung und wann wäre ein Start möglich?",
+        "",
+        "Vielen Dank!"
+      ].join("\r\n");
+      preview.textContent = message;
+      link.href = "mailto:support@realsyncdynamicsai.de?subject=" + encodeURIComponent("Unverbindliche Anfrage – " + title) + "&body=" + encodeURIComponent(message);
+      link.style.display = "";
+    }
+
     function runOnboardingPipeline() {
       const tpl = TEMPLATES[currentBranch];
       const name = document.getElementById("ob-name").value.trim();
@@ -820,6 +862,7 @@
       const retDays = Number(document.getElementById("ob-retention").value);
 
       const voiceId = (document.getElementById("ob-voice").value || "eve").toLowerCase();
+      updatePackageRequest(pkg);
       const errors = [];
       if (!VOICE_IDS.includes(voiceId)) errors.push("INVALID_VOICE_ID");
       if (!name) errors.push("MISSING_AGENT_ID_OR_NAME");
