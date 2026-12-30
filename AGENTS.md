@@ -28,8 +28,8 @@
 ## 4. Aussagen und Preise (Kundenkommunikation)
 - Keine neuen Claims. Verboten ohne Freigabe: „in 10 Minuten“ und andere Zeitversprechen, „kostenlos testen“, „Testphase“, „Telefonnummer verbinden“ als Self-Service-Schritt, erfundene Zahlen, Kunden, Zitate, Bewertungen oder Statistiken.
 - Telefonie ist „bis zur ausdrücklichen Freigabe gesperrt“. Termine werden nur „wo freigegeben“ gebucht. Keine Rechts-, Steuer- oder medizinische Beratung.
-- Preise: Starter 89 €, Professional 199 €, Kanzlei / Praxis 349 € pro Monat, Endpreise, keine USt. gemäß § 19 UStG. Abrechnung als Fixpreis; Zusatzminuten werden derzeit nicht abgerechnet (Entscheidung 19.11.2026). Preisänderungen nur durch den Owner.
-- Verbindliche Tarifdefinition: `tarife.json` (Preise, Inklusivminuten, keine Zusatzminuten). Konsistenztest für alle unten genannten Stellen, Pitch-Deck und Mandanteneinrichtung: `node scripts/check-tarife.mjs` (muss vor jedem PR grün sein).
+- Preise (Owner-Entscheidung 19.12.2026): 100 Minuten: 49 €; 250 Minuten: 79 €; 500 Minuten: 129 €; 1.000 Minuten: 219 €; 2.500 Minuten: 499 €; 5.000 Minuten: 949 € pro Monat, Endpreise, keine USt. gemäß § 19 UStG. 250 zusätzliche Gesprächsminuten für 59 € einmalig, nur auf Wunsch; keine automatische Abbuchung. Noch nicht buchbar. Altverträge unverändert; Neukauf und Aktivierung bis zur technischen Freigabe gesperrt. Preisänderungen nur durch den Owner.
+- Verbindliche Tarifdefinition: `tarife.json` (Preise, Inklusivminuten, freiwilliges Zusatzpaket und getrennte Altverträge). Konsistenztest für alle unten genannten Stellen, Pitch-Deck und Mandanteneinrichtung: `node scripts/check-tarife.mjs` (muss vor jedem PR grün sein).
 - Jede Preis- oder Paketänderung an **allen** Stellen gleichzeitig: `index.html`, `chatbot.js`, `onboarding.html`, `anleitung.html`, `produktmappe.html`, `vertical-voice-agent-produktmappe.md`, Pitch-Deck. Prüfen mit
   `grep -rn -i "€\|minute" --include=*.html --include=*.js --include=*.md . | grep -v workers/`
   Das Pitch-Deck (`.pptx`) erfasst grep nicht – separat prüfen:

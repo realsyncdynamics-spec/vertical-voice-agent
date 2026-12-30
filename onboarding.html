@@ -328,12 +328,16 @@
             <span style="font-size: 0.82rem; color: var(--text-muted);">Öffnungszeiten, Feiertage und Betriebsferien tragen Sie in Schritt 3 ein.</span>
           </div>
           <div class="form-group">
-            <label for="ob-pkg">Paket (Stand 24.10.2026, keine USt. gemäß § 19 UStG)</label>
+            <label for="ob-pkg">Paket (Vorschau 19.12.2026, noch nicht buchbar; keine USt. gemäß § 19 UStG)</label>
             <select id="ob-pkg" onchange="runOnboardingPipeline()">
-              <option value="starter">Starter – 89,00 €/Monat (Web-only, 300 Min. inkl.)</option>
-              <option value="professional" selected>Professional – 199,00 €/Monat (Web + Telefonie, 1.000 Min. inkl.)</option>
-              <option value="kanzlei">Kanzlei – 349,00 €/Monat (Elevated Privacy, Web + Telefonie, 1.200 Min. inkl.)</option>
+              <option value="minutes_100_v20261219" selected>49,00 €/Monat (100 Min. inkl.)</option>
+              <option value="minutes_250_v20261219">79,00 €/Monat (250 Min. inkl.)</option>
+              <option value="minutes_500_v20261219">129,00 €/Monat (500 Min. inkl.)</option>
+              <option value="minutes_1000_v20261219">219,00 €/Monat (1.000 Min. inkl.)</option>
+              <option value="minutes_2500_v20261219">499,00 €/Monat (2.500 Min. inkl.)</option>
+              <option value="minutes_5000_v20261219">949,00 €/Monat (5.000 Min. inkl.)</option>
             </select>
+            <small>250 zusätzliche Gesprächsminuten für 59 € einmalig, nur auf Wunsch; keine automatische Abbuchung. Noch nicht buchbar. Die Vorschau erzeugt lediglich einen Entwurf.</small>
           </div>
           <div class="form-group">
             <label for="ob-channel">Gewünschter Kanal</label>
@@ -463,10 +467,10 @@
             </div>
           </label>
           <label class="check-row" id="row-telephony">
-            <input type="checkbox" id="chk-telephony" checked onchange="runOnboardingPipeline()" />
+            <input type="checkbox" id="chk-telephony" onchange="runOnboardingPipeline()" />
             <div>
-              <strong>Explizite Telefonie-Freigabe erteilt</strong><br />
-              <span style="color: var(--text-muted);">Pflicht bei Kanal <code>telephony</code> (erfordert Paket Professional oder Kanzlei).</span>
+              <strong>Telefonie gewünscht (Freigabe separat)</strong><br />
+              <span style="color: var(--text-muted);">Pflicht bei Kanal <code>telephony</code> (alle Minutenpakete erst nach Freigabe).</span>
             </div>
           </label>
           <label class="check-row" id="row-privacy">
@@ -501,7 +505,7 @@
         <div class="card">
           <div class="step-title" style="justify-content: space-between;">
             <div style="display: flex; align-items: center; gap: 10px;">
-              <span class="step-num">5</span> Fail-Closed-Prüfung & Live-Status
+              <span class="step-num">5</span> Fail-Closed-Prüfung & Vorschau-Status
             </div>
             <span id="status-pill" class="badge badge-ok">ACTIVE</span>
           </div>
@@ -531,7 +535,7 @@
       trades: {
         label: "Handwerk",
         sensitivity: "standard",
-        defaultPkg: "professional",
+        defaultPkg: "minutes_100_v20261219",
         defaultChannel: "telephony",
         defaultName: "SHK Meisterbetrieb Rennsteig",
         defaultHandoff: "Bereitschaftsdienst +49 3679 000111",
@@ -550,7 +554,7 @@
       butcher: {
         label: "Metzgerei",
         sensitivity: "standard",
-        defaultPkg: "starter",
+        defaultPkg: "minutes_100_v20261219",
         defaultChannel: "web",
         defaultName: "Landmetzgerei Thüringer Wald",
         defaultHandoff: "Filialleitung / Fachpersonal Theke",
@@ -569,7 +573,7 @@
       law_office: {
         label: "Rechtsanwaltskanzlei",
         sensitivity: "elevated",
-        defaultPkg: "kanzlei",
+        defaultPkg: "minutes_100_v20261219",
         defaultChannel: "telephony",
         defaultName: "Rechtsanwaltskanzlei Muster & Kollegen",
         defaultHandoff: "Kanzleisekretariat Durchwahl -10",
@@ -588,7 +592,7 @@
       auto_repair: {
         label: "KFZ-Werkstatt & Autohaus",
         sensitivity: "standard",
-        defaultPkg: "professional",
+        defaultPkg: "minutes_100_v20261219",
         defaultChannel: "telephony",
         defaultName: "Autohaus & Meisterwerkstatt Rennsteig",
         defaultHandoff: "Werkstattleitung +49 3679 000222",
@@ -607,7 +611,7 @@
       gastronomy: {
         label: "Gastronomie, Bäckerei & Pizza-Service",
         sensitivity: "standard",
-        defaultPkg: "starter",
+        defaultPkg: "minutes_100_v20261219",
         defaultChannel: "web",
         defaultName: "Gasthaus & Bäckerei Waldblick",
         defaultHandoff: "Serviceleitung Restaurant",
@@ -626,7 +630,7 @@
       property_management: {
         label: "Hausverwaltung & Immobilien",
         sensitivity: "standard",
-        defaultPkg: "professional",
+        defaultPkg: "minutes_100_v20261219",
         defaultChannel: "telephony",
         defaultName: "Hausverwaltung Thüringer Immobilien",
         defaultHandoff: "24h-Havariedienst +49 3679 000333",
@@ -645,7 +649,7 @@
       medical_practice: {
         label: "Arzt- & Zahnarztpraxis",
         sensitivity: "elevated",
-        defaultPkg: "kanzlei",
+        defaultPkg: "minutes_100_v20261219",
         defaultChannel: "telephony",
         defaultName: "Gemeinschaftspraxis Dr. med. Muster",
         defaultHandoff: "Praxis-Empfang Durchwahl -11",
@@ -664,7 +668,7 @@
       tax_advisory: {
         label: "Steuerberatung & Wirtschaftsprüfung",
         sensitivity: "elevated",
-        defaultPkg: "kanzlei",
+        defaultPkg: "minutes_100_v20261219",
         defaultChannel: "telephony",
         defaultName: "Steuerberatungskanzlei Muster & Partner",
         defaultHandoff: "Kanzleisekretariat Durchwahl -20",
@@ -683,9 +687,12 @@
     };
 
     const PKG_PRICES = {
-      starter: { name: "Starter", net: 89, min: 300, over: null },
-      professional: { name: "Professional", net: 199, min: 1000, over: null },
-      kanzlei: { name: "Kanzlei", net: 349, min: 1200, over: null }
+      minutes_100_v20261219: { name: "100 Minuten", net: 49, min: 100, over: null },
+      minutes_250_v20261219: { name: "250 Minuten", net: 79, min: 250, over: null },
+      minutes_500_v20261219: { name: "500 Minuten", net: 129, min: 500, over: null },
+      minutes_1000_v20261219: { name: "1.000 Minuten", net: 219, min: 1000, over: null },
+      minutes_2500_v20261219: { name: "2.500 Minuten", net: 499, min: 2500, over: null },
+      minutes_5000_v20261219: { name: "5.000 Minuten", net: 949, min: 5000, over: null }
     };
 
     let currentBranch = "trades";
@@ -729,10 +736,11 @@
       document.getElementById("ob-name").value = tpl.defaultName;
       document.getElementById("ob-handoff").value = tpl.defaultHandoff;
       document.getElementById("lbl-handoff").textContent = tpl.handoffLabel;
-      document.getElementById("ob-pkg").value = tpl.defaultPkg;
+      const pkgSelect = document.getElementById("ob-pkg");
+      if (!Object.hasOwn(PKG_PRICES, pkgSelect.value)) pkgSelect.value = tpl.defaultPkg;
       document.getElementById("ob-channel").value = tpl.defaultChannel;
-      document.getElementById("chk-telephony").checked = (tpl.defaultChannel === "telephony");
-      document.getElementById("chk-privacy").checked = (tpl.sensitivity === "elevated");
+      document.getElementById("chk-telephony").checked = false;
+      document.getElementById("chk-privacy").checked = false;
       document.getElementById("branch-specific-hint").textContent = tpl.hint;
       document.getElementById("ob-voice").value = (VOICE_REC[bKey] || ["eve"])[0];
       renderVoicePicker();
@@ -770,7 +778,7 @@
       const hasBooking = TEMPLATES[currentBranch].tools.includes("schedule_appointment");
       document.getElementById("card-hours").style.opacity = hasBooking ? "1" : "0.6";
       const pkgKey = document.getElementById("ob-pkg").value;
-      const pkg = PKG_PRICES[pkgKey];
+      const pkg = Object.hasOwn(PKG_PRICES, pkgKey) ? PKG_PRICES[pkgKey] : null;
       const channel = document.getElementById("ob-channel").value;
       const calProvider = document.getElementById("ob-calendar").value || "google_calendar";
       const calId = document.getElementById("ob-calendar-id").value.trim();
@@ -793,7 +801,8 @@
       if (!name) errors.push("MISSING_AGENT_ID_OR_NAME");
       if (!aiDisc) errors.push("MISSING_AI_DISCLOSURE");
       if (channel === "telephony" && !telApp) errors.push("TELEPHONY_WITHOUT_APPROVAL");
-      if (channel === "telephony" && pkgKey === "starter") errors.push("STARTER_PACKAGE_WEB_ONLY");
+      if (!pkg) errors.push("UNKNOWN_PACKAGE");
+      errors.push("VOICE_PACKAGE_PREVIEW_NOT_RELEASED");
       if (recEn && (!recApp || !Number.isInteger(retDays) || retDays <= 0)) {
         errors.push("RECORDING_WITHOUT_APPROVAL_OR_RETENTION");
       }
@@ -849,13 +858,14 @@
         template: currentBranch,
         package: {
           key: pkgKey,
-          name: pkg.name,
-          price_eur_net_monthly: pkg.net,
-          included_minutes: pkg.min,
-          overage_eur_per_min: pkg.over
+          name: pkg?.name ?? "Ungültiges Paket",
+          price_eur_net_monthly: pkg?.net ?? null,
+          included_minutes: pkg?.min ?? null,
+          overage_eur_per_min: null,
+          checkout_ready: false
         },
         channel: channel,
-        requested_status: "active",
+        requested_status: "draft",
         effective_status: effectiveStatus,
         valid: valid,
         data_sensitivity: tpl.sensitivity,
@@ -878,7 +888,8 @@
         forbidden_claims: tpl.forbidden,
         compliance_flags: {
           ai_disclosure_enabled: aiDisc,
-          telephony_approved: telApp,
+          telephony_requested: channel === "telephony" && telApp,
+          telephony_approved: false,
           privacy_review_documented: privDoc,
           recording_enabled: recEn,
           recording_approved: recEn ? recApp : false,
@@ -927,6 +938,8 @@
 
     // Init
     setBranch("trades");
+    const requestedPackage = new URLSearchParams(location.search).get("paket");
+    if (Object.hasOwn(PKG_PRICES, requestedPackage)) { document.getElementById("ob-pkg").value = requestedPackage; runOnboardingPipeline(); }
   </script>
   <p style="text-align:center;font-size:13px;opacity:.8;padding:24px 16px">Anbieter: Dominik Steiner, RealSync Dynamics &amp; AI · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>
   <script>
@@ -1076,15 +1089,15 @@
     const MAX_SECONDS = 600;
     const ELEVATED = ["law_office", "medical_practice", "tax_advisory"];
     const BRANCHES = ["trades", "butcher", "auto_repair", "gastronomy", "property_management"];
-    const LOCKED_MSG = "Für Kanzlei, Praxis und Steuerberatung (auch das Kanzlei-Paket) ist das Sprach-Onboarding erst nach der Datenschutzprüfung freigeschaltet.";
-    const locked = () => ELEVATED.includes(currentBranch) || document.getElementById("ob-pkg").value === "kanzlei";
+    const LOCKED_MSG = "Für Kanzlei, Praxis und Steuerberatung ist das Sprach-Onboarding erst nach der Datenschutzprüfung freigeschaltet.";
+    const locked = () => ELEVATED.includes(currentBranch);
     const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
     const DAY_LABEL = { mon: "Mo", tue: "Di", wed: "Mi", thu: "Do", fri: "Fr", sat: "Sa", sun: "So" };
     const FIELDS = {
       business_name: { el: "ob-name", label: "Betriebsname", max: 120 },
       handoff_target: { el: "ob-handoff", label: "Übergabe-Ziel", max: 120 },
       branch: { label: "Branche", values: BRANCHES },
-      package: { el: "ob-pkg", label: "Paket", values: ["starter", "professional"] },
+      package: { el: "ob-pkg", label: "Paket", values: ["minutes_100_v20261219","minutes_250_v20261219","minutes_500_v20261219","minutes_1000_v20261219","minutes_2500_v20261219","minutes_5000_v20261219"] },
       channel: { el: "ob-channel", label: "Kanal", values: ["web", "telephony"] },
       closures: { el: "ob-closures", label: "Betriebsferien", max: 600 }
     };
@@ -1230,7 +1243,7 @@
       if (msg) setStatus(msg, warn);
     }
 
-    // Wechsel auf eine gesperrte Branche oder das Kanzlei-Paket beendet eine laufende Sitzung sofort.
+    // Wechsel auf eine gesperrte Branche beendet eine laufende Sitzung sofort.
     function recheck() { if (stream && locked()) stop(LOCKED_MSG, true); }
     document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest(".branch-btn")) setTimeout(recheck, 0); }, true);
     $("ob-pkg").addEventListener("change", recheck);

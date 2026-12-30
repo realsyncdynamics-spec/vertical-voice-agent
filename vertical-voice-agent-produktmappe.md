@@ -13,7 +13,7 @@ Ein KI-Sprachassistent für kleine und mittlere Betriebe, vorkonfiguriert für 8
 - **Sicherheit zuerst:** Der Assistent darf nur, was die Branchenvorlage ausdrücklich erlaubt. Fehlt eine Freigabe, ist er gesperrt (Fail-Closed).
 - **Klare Grenzen:** keine Rechts-, Medizin- oder Steuerberatung, keine garantierte Compliance-Zusage.
 - **Transparenz:** Jede Begrüßung weist darauf hin, dass ein KI-Assistent spricht.
-- **Kanäle:** Web-Sprachassistent; Telefonie optional ab Paket Professional (nach ausdrücklicher Freigabe).
+- **Kanäle:** Web-Sprachassistent; Telefonie für alle Minutenpakete vorgesehen (nach ausdrücklicher und technischer Freigabe).
 
 ## 2. Fail-Closed-Sicherheitsmodell
 
@@ -23,7 +23,7 @@ Ein Assistent wird nur aktiv, wenn alle Pflichtfreigaben vorliegen. Bei jedem Fe
 |---|---|
 | KI-Offenlegung | Pflicht in jeder Begrüßung; ohne sie keine Aktivierung |
 | Werkzeuge | nur wenn Assistent aktiv **und** Konfiguration gültig; nur die Werkzeuge der Branchenvorlage |
-| Telefonie | nur mit ausdrücklicher Freigabe; nicht im Paket Starter |
+| Telefonie | nur nach ausdrücklicher und technischer Freigabe |
 | Aufzeichnung / Transkripte | nur mit ausdrücklicher Freigabe **und** festgelegter Aufbewahrungsfrist (Tage > 0) |
 | Sensible Branchen (elevated) | Kanzlei, Praxis, Steuerberatung: Aktivierung erst nach dokumentierter Datenschutzprüfung |
 | Kritische Stichworte | sofortige Übergabe an Mitarbeitende (siehe Branchenvorlagen) |
@@ -33,14 +33,14 @@ Ein Assistent wird nur aktiv, wenn alle Pflichtfreigaben vorliegen. Bei jedem Fe
 
 | Branche | Sensibilität | Werkzeuge | Terminbuchung | Empfohlenes Paket |
 |---|---|---|---|---|
-| Handwerk (`trades`) | standard | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Professional |
-| Metzgerei (`butcher`) | standard | `lookup_kb`, `create_ticket`, `handoff_human` | **nein** (Rückruf-Ticket) | Starter |
-| Rechtsanwaltskanzlei (`law_office`) | erhöht (elevated) | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Kanzlei / Praxis |
-| KFZ-Werkstatt & Autohaus (`auto_repair`) | standard | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Professional |
-| Gastronomie, Bäckerei & Pizza-Service (`gastronomy`) | standard | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Starter |
-| Hausverwaltung & Immobilien (`property_management`) | standard | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Professional |
-| Arzt- & Zahnarztpraxis (`medical_practice`) | erhöht (elevated) | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Kanzlei / Praxis |
-| Steuerberatung & Wirtschaftsprüfung (`tax_advisory`) | erhöht (elevated) | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Kanzlei / Praxis |
+| Handwerk (`trades`) | standard | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Nach Gesprächsvolumen |
+| Metzgerei (`butcher`) | standard | `lookup_kb`, `create_ticket`, `handoff_human` | **nein** (Rückruf-Ticket) | Nach Gesprächsvolumen |
+| Rechtsanwaltskanzlei (`law_office`) | erhöht (elevated) | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Nach Gesprächsvolumen |
+| KFZ-Werkstatt & Autohaus (`auto_repair`) | standard | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Nach Gesprächsvolumen |
+| Gastronomie, Bäckerei & Pizza-Service (`gastronomy`) | standard | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Nach Gesprächsvolumen |
+| Hausverwaltung & Immobilien (`property_management`) | standard | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Nach Gesprächsvolumen |
+| Arzt- & Zahnarztpraxis (`medical_practice`) | erhöht (elevated) | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Nach Gesprächsvolumen |
+| Steuerberatung & Wirtschaftsprüfung (`tax_advisory`) | erhöht (elevated) | `lookup_kb`, `create_ticket`, `schedule_appointment`, `handoff_human` | ja | Nach Gesprächsvolumen |
 
 Werkzeuge: `lookup_kb` = Wissensabfrage (FAQ, Öffnungszeiten, Leistungen); `create_ticket` = Anliegen/Rückrufbitte als Ticket erfassen; `schedule_appointment` = Terminbuchung im Kalender (Kalenderanbindung in Vorbereitung); `handoff_human` = Übergabe an Mitarbeitende.
 
@@ -98,9 +98,14 @@ Alle Preise monatlich. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Je 
 
 | Paket | Preis / Monat | Kanäle | Inklusivminuten |
 |---|---|---|---|
-| **Starter** | 89,00 € | Web | 300 Min. |
-| **Professional** | 199,00 € | Web + Telefonie-Option | 1.000 Min. |
-| **Kanzlei / Praxis** | 349,00 € | Web + Telefonie-Option, Datenschutzprüfung (elevated) inkl. | 1.200 Min. |
+| **100 Minuten** | 49,00 € | Web + Telefonie-Option nach Freigabe | 100 Min. |
+| **250 Minuten** | 79,00 € | Web + Telefonie-Option nach Freigabe | 250 Min. |
+| **500 Minuten** | 129,00 € | Web + Telefonie-Option nach Freigabe | 500 Min. |
+| **1.000 Minuten** | 219,00 € | Web + Telefonie-Option nach Freigabe | 1.000 Min. |
+| **2.500 Minuten** | 499,00 € | Web + Telefonie-Option nach Freigabe | 2.500 Min. |
+| **5.000 Minuten** | 949,00 € | Web + Telefonie-Option nach Freigabe | 5.000 Min. |
+
+**Vorschau – noch nicht buchbar.** 250 zusätzliche Gesprächsminuten für 59 € einmalig, nur auf Wunsch; keine automatische Abbuchung. Noch nicht buchbar. Keine Einrichtungsgebühr im Self-Service; Datenschutzprüfung für sensible Branchen unabhängig vom Tarif.
 
 
 ## 5. Kalenderanbindung – Ihre Wahl
