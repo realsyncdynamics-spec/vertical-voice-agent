@@ -85,8 +85,12 @@ test('Sitzungskonfiguration: Werkzeuge ohne Absenden, Prompt mit Preis- und Tele
   const s = buildSessionUpdate({ VOICE_NAME: 'ara' }).session;
   assert.equal(s.voice, 'ara');
   assert.deepEqual(VOICE_TOOLS.map((t) => t.name), ['set_field', 'set_opening_hours', 'get_form_state']);
-  assert.match(s.instructions, /Starter 89 €/);
-  assert.match(s.instructions, /Professional 199 €/);
+  for (const [id, label] of [["minutes_100_v20261229","100 Minuten: 49 €"],["minutes_250_v20261229","250 Minuten: 109 €"],["minutes_500_v20261229","500 Minuten: 199 €"],["minutes_1000_v20261229","1.000 Minuten: 369 €"],["minutes_2500_v20261229","2.500 Minuten: 849 €"],["minutes_5000_v20261229","5.000 Minuten: 1599 €"]]) {
+    assert.equal(validateToolCall('set_field', { field: 'package', value: id }).ok, true);
+    assert.ok(s.instructions.includes(label));
+  }
+  assert.match(s.instructions, /119 € einmalig/);
+  assert.equal(validateToolCall('set_field', { field: 'package', value: 'professional' }).ok, false);
   assert.match(s.instructions, /Telefonie ist bis zur Freigabe gesperrt/);
   assert.doesNotMatch(s.instructions, /kostenlos|in 10 Minuten|Testphase (?!n)/i);
 });

@@ -8,7 +8,7 @@ Ihr Telefonassistent läuft auf **Grok Voice 3.0** (xAI Speech to Speech). Telef
 
 | Punkt | Wer | Hinweis |
 |---|---|---|
-| Paket Professional oder Kanzlei / Praxis | Sie | Starter ist Web-only |
+| Minutenpaket (Vorschau) | Sie | Telefonie ist für alle Pakete vorgesehen, noch nicht freigegeben |
 | Eigene Rufnummer (Festnetz/Mobil, E.164, z. B. +49 3679 …) | Sie | Ihre bestehende Nummer oder eine neue Nummer Ihres Anbieters |
 | Rufnummer beim Telefonie-Anbieter | Sie / wir gemeinsam | bevorzugt Telnyx (deutsche Ortsrufnummer), alternativ Twilio |
 | Weiterleitung auf den Assistenten | Sie | Rufumleitung (sofort, bei besetzt oder nach X Sekunden) von Ihrer Nummer auf die Trunk-Nummer |
