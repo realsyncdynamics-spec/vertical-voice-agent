@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {admit,sessionConfig} from '../workers/vva-sip-webhook/src/core.js';
+import {checkout,offers,createTestSession} from './voice-sandbox.mjs';
+const plans=Object.keys(offers);
+assert.deepEqual(plans.map(k=>offers[k].amount),[4900,10900,19900,36900,84900,159900,11900,4900]);
+let requests=0;
+const mock=async (url,options)=>{
+  requests++;
+  assert.equal(url,'https://api.stripe.com/v1/checkout/sessions');
+  const q=options.body;
+  const monthly=!q.get('metadata[offer]').startsWith('topup_');
+  assert.equal(q.get('mode'),monthly?'subscription':'payment');
+  assert.equal(q.get('line_items[0][price_data][recurring][interval]'),monthly?'month':null);
+  return Response.json({id:'cs_test_fixture',livemode:false,mode:q.get('mode'),currency:'eur',amount_total:Number(q.get('line_items[0][price_data][unit_amount]')),url:'https://checkout.stripe.com/test'});
+};
+assert.throws(()=>checkout('starter'));
+await assert.rejects(createTestSession(plans[0],'sk_live_fixture',mock),/Testschlüssel/);
+assert.equal(requests,0);
+for(const id of plans) await createTestSession(id,'sk_test_fixture',mock);
+assert.equal(requests,8);
+await assert.rejects(createTestSession(plans[0],'sk_test_fixture',async()=>Response.json({livemode:true})),/nicht bestätigt/);
+console.log('Stripe lokal: 8 Varianten, Altpreis und Live-Modus geprüft');
+const sql=new DatabaseSync(':memory:');
+sql.exec(readFileSync(new URL('../workers/vva-sip-webhook/migrations/0001_init.sql',import.meta.url),'utf8'));
+const DB={prepare(query){const stmt=sql.prepare(query);return {bind(...args){return {first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)})}}}}};
+const env={DB,DRY_RUN:'true',TELEPHONY_ENABLED:'false'};
+let seq=0;
+const call=()=>admit(env,{call_id:'test-'+ ++seq,from:'test-from',to:'test-to'});
+assert.equal((await call()).reason,'TELEPHONY_DISABLED');
+env.TELEPHONY_ENABLED='true';
+assert.equal((await call()).reason,'MISSING_XAI_API_KEY');
+env.XAI_API_KEY='offline-fixture';
+assert.equal((await call()).reason,'UNKNOWN_NUMBER');
+sql.prepare('INSERT INTO templates(key,version,data) VALUES(?,?,?)').run('trades','test',JSON.stringify({allowed_tools:['create_ticket']}));
+for(const id of plans.filter(k=>k!=='avatar')){
+ const data={status:'active',template:'trades',package:id,compliance_flags:{ai_disclosure_enabled:true,telephony_approved:true}};
+ sql.prepare('INSERT OR REPLACE INTO tenants(agent_id,template,phone_number,data,updated_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)').run('test','trades','test-to',JSON.stringify(data));
+ const result=await call();
+ assert.equal(result.accept,false);
+ assert.equal(result.reason,'TENANT_INVALID:VOICE_PACKAGE_PREVIEW_NOT_RELEASED');
+}
+assert.equal(sql.prepare("SELECT count(*) n FROM calls WHERE status='rejected'").get().n,10);
+sql.close();
+console.log('SIP lokal: 10 erwartete Ablehnungen, keine externen Anrufe');
+const config=sessionConfig({tenant_name:'Testbetrieb',template:'trades',voice_id:'rex'},
+  {label:'Handwerk',allowed_tools:['create_ticket']});
+assert.match(config.greeting,/KI-Assistent/);
+assert.equal(config.session.voice,'rex');
+assert.deepEqual(config.tools,['lead_erfassen']);
+console.log('Sitzung lokal: KI-Hinweis, Stimme und Werkzeugauswahl geprüft');
