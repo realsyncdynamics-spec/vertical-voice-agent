@@ -1,0 +1,38 @@
+name: SYNC Voice Web
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: sync-voice-web
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: workers/vva-onboarding-import
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test test/voice.test.mjs
+      - run: npm install --no-save --ignore-scripts wrangler@4 ws@8
+      - name: Deploy separate web worker and test Grok audio
+        env:
+          CLOUDFLARE_ACCOUNT_ID: 'deb7c1635d0ca94143256fc2feb98d4a'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+        run: |
+          set -eu
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$XAI_API_KEY" || { echo "Missing deployment secrets"; exit 1; }
+          wrangler() { ./node_modules/.bin/wrangler "$@" --config wrangler.web.toml; }
+          wrangler deploy --var VOICE_ENABLED:false
+          printf '%s' "$XAI_API_KEY" | wrangler secret put XAI_API_KEY
+          unset XAI_API_KEY
+          trap 'wrangler deploy --var VOICE_ENABLED:false' ERR
+          wrangler deploy --var VOICE_VERIFIED:false
+          node test/web-smoke.mjs
+          wrangler deploy --var VOICE_VERIFIED:true

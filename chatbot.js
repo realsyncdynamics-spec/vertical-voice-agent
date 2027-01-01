@@ -165,22 +165,11 @@ function productAnswer(raw){
  return [found.map(x=>x[2]).join('\n\n')+(/kostet|preis|teuer|kostenpunkt/.test(q)?'\nFür dieses Produkt habe ich hier keinen verbindlichen Preis. Bitte prüfe die verlinkte Produktseite.':''),links];
 }
 
-const synth=window.speechSynthesis, Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
-let audio=false,approved=false,rec=null,last='',spoken=null;
-function silence(){if(spoken){spoken=null;synth.cancel()}}
-function speak(){
- silence();if(!audio||!last)return;
- const u=new SpeechSynthesisUtterance(last.replaceAll('€',' Euro ').replace('Sync & AI','Sync und A I'));
- u.lang='de-DE';u.rate=.98;
- const voices=synth.getVoices().filter(v=>/^de[-_]/i.test(v.lang));
- const v=voices.find(v=>/natural|premium|neural/i.test(v.name))||voices.find(v=>/de-DE/i.test(v.lang));
- if(v)u.voice=v;
- spoken=u;u.onerror=()=>{if(spoken===u)status.textContent='Vorlesen ist gerade nicht verfügbar.'};u.onend=()=>{if(spoken===u)spoken=null};synth.speak(u)
-}
-function stop(){if(rec){const r=rec;rec=null;r.abort()}mic.setAttribute('aria-pressed','false');mic.setAttribute('aria-label','Spracheingabe starten');status.textContent='';silence()}
+let last='';
+function stop(){status.textContent=''}
 function ask(q){
  q=q.trim();if(!q)return;stop();message(q,null,true);input.value='';
- const [answer,links,menu]=(/notfall|medizin|rechtsberatung|steuerberatung/i.test(q)?reply(q):productAnswer(q))||reply(q);last=answer;message(answer,links);if(menu){for(const [name] of catalog){const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>ask('SYNC '+name);log.append(btn)}log.scrollTop=log.scrollHeight} speak()
+ const [answer,links,menu]=(/notfall|medizin|rechtsberatung|steuerberatung/i.test(q)?reply(q):productAnswer(q))||reply(q);last=answer;message(answer,links);if(menu){for(const [name] of catalog){const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>ask('SYNC '+name);log.append(btn)}log.scrollTop=log.scrollHeight}
 }
 function start(){
  stop();lastProducts=[];log.replaceChildren();topic='';input.value='';
@@ -190,23 +179,20 @@ function start(){
  const btn=document.createElement('button');btn.textContent=label;btn.onclick=()=>ask(label);log.append(btn)}
  log.scrollTop=0
 }
-function allow(){return approved||(approved=confirm('Für Spracheingabe und Vorlesen können Browser oder Betriebssystem Audio bzw. Antworttexte an externe Sprachdienste senden. Bitte keine sensiblen Daten nennen. Sprachfunktionen für diesen Besuch erlauben?'))}
-function setAudio(on){audio=on;sound.textContent=on?'Ton an':'Ton aus';sound.setAttribute('aria-pressed',String(on));if(!on)silence()}
-sound.disabled=!synth;if(!synth)sound.textContent='Kein Ton';
-sound.onclick=()=>{if(audio)setAudio(false);else if(allow()){stop();setAudio(true);speak()}};
-mic.onclick=()=>{
- if(!Rec){status.textContent='Keine Spracherkennung in diesem Browser. Bitte tippe deine Frage ein.';return}
- if(rec){stop();return}
- if(!allow())return;stop();if(synth&&sound.dataset.used!=='yes')setAudio(true);
- try{
- const r=rec=new Rec();r.lang='de-DE';r.continuous=false;r.interimResults=false;
- mic.setAttribute('aria-pressed','true');mic.setAttribute('aria-label','Aufnahme beenden');status.textContent='Ich höre zu … Zum Abbrechen erneut tippen.';
- r.onresult=e=>{if(rec===r)ask(e.results[0][0].transcript.slice(0,500))};
- r.onerror=e=>{if(rec===r){stop();status.textContent=e.error==='not-allowed'?'Mikrofon gesperrt. Bitte gib es im Browser frei oder tippe deine Frage.':'Sprache nicht erkannt. Versuch es erneut oder tippe deine Frage.'}};
- r.onend=()=>{if(rec===r){rec=null;stop()}};r.start()
- }catch{stop();status.textContent='Spracheingabe nicht verfügbar. Bitte tippe deine Frage.'}
-};
-sound.addEventListener('click',()=>sound.dataset.used='yes');
+sound.remove();
+mic.style.display='none';
+window.syncVoiceReady?.then(url=>{
+ if(!url)return;
+ mic.style.display='';
+ mic.title='Mit SYNC einrichten';
+ mic.setAttribute('aria-label',mic.title);
+ mic.onclick=()=>{
+   open(false);
+   const card=document.getElementById('voice-card');
+   if(card&&!card.hidden){card.scrollIntoView({block:'start'});document.getElementById('voice-consent').focus({preventScroll:true})}
+   else location.assign('onboarding.html#voice-card');
+ };
+});
 $('form').onsubmit=e=>{e.preventDefault();ask(input.value)};
 $('#contact').onclick=()=>ask('Wie erreiche ich den Support?');
 $('#reset').onclick=start;

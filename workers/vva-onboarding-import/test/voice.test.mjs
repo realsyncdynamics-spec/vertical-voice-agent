@@ -119,7 +119,7 @@ test('Relay: Key nur serverseitig, Konfiguration zuerst, Allowlist wirkt', async
   const res = await handle(wsReq(), BASE_ENV, d);
   assert.equal(res.status, 101);
   assert.equal(d.calls[0].init.headers.Authorization, 'Bearer k-test');
-  assert.match(d.calls[0].url, /^https:\/\/api\.x\.ai\/v1\/realtime\?model=grok-voice-latest$/);
+  assert.match(d.calls[0].url, /^https:\/\/api\.grok\.com\/v1\/realtime\?model=grok-voice-latest$/);
   const first = JSON.parse(d.up.sent[0]);
   assert.equal(first.type, 'session.update');
   const { s } = d.pairs[0];
@@ -179,4 +179,16 @@ test('Größen in UTF-8-Bytes, geerbte Feldnamen abgelehnt', () => {
   for (const f of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
     assert.equal(validateToolCall('set_field', { field: f, value: 'X' }).error, 'FIELD_NOT_ALLOWED', f);
   }
+});
+
+test('voice availability requires allowed origin, rollout, quota and server secret', async () => {
+  const request = new Request("https://worker.test/voice/ready", {headers: {Origin: ORIGIN}});
+  const env = {...BASE_ENV, VOICE_VERIFIED:"true", IMPORT_QUOTA: {}};
+  for (const [change, ready] of [[{},true],[{VOICE_VERIFIED:"false"},false],[{VOICE_ENABLED:"false"},false],[{XAI_API_KEY:""},false],[{IMPORT_QUOTA:null},false],[{ALLOWED_ORIGINS:""},false]]) {
+    const res = await handle(request,{...env,...change},{});
+    assert.deepEqual(await res.json(),{ready});
+  }
+  const prompt = buildSessionUpdate({}).session.instructions;
+  assert.match(prompt,/19 % USt/);
+  assert.doesNotMatch(prompt,/§ 19/);
 });
