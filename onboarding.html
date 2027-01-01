@@ -218,7 +218,8 @@
 
   <div class="container">
     <h1>Ihren Telefonassistenten einrichten</h1>
-    <p class="sub">Wählen Sie Ihre Branche und passen Sie den Entwurf an. Sie entscheiden am Ende, welche Angaben Sie übernehmen.</p>
+<p class="sub">Wählen Sie Ihre Branche, gestalten Sie die Begrüßung mit Ihrem Betriebsnamen und speichern Sie Ihre Einstellungen kostenlos. Telefonie und Buchung sind noch nicht verfügbar.</p>
+<p style="display:flex;gap:12px;flex-wrap:wrap;margin:20px 0"><a class="btn btn-primary" href="#branche">Branche wählen</a><a class="btn btn-secondary" href="#ergebnis">Zur Vorschau</a></p>
     <p id="voice-help" hidden role="status">Die Spracheinrichtung ist gerade nicht verfügbar. Sie können das Formular direkt ausfüllen.</p>
         <!-- SPRACH-ONBOARDING (Stufe 2, nur sichtbar, wenn eine Sprach-Adresse konfiguriert ist) -->
         <div class="card" id="voice-card" hidden>
@@ -242,8 +243,8 @@
         <li><strong>Schritt 2:</strong> Betriebsname, Übergabe-Kontakt, Paket, Kanal und Kalender (Google empfohlen) auswählen.</li>
         <li><strong>Schritt 3:</strong> Öffnungszeiten je Tag eintragen, Feiertage aktivieren, Betriebsferien eintragen.</li>
         <li><strong>Schritt 4:</strong> Häkchen bei den Freigaben setzen (KI-Offenlegung Pflicht; Telefonie/Datenschutz je nach Paket und Branche).</li>
-        <li><strong>Schritt 5:</strong> Rechts muss „ACTIVE · VALIDATED“ stehen – sonst nennt der rote Hinweis, was fehlt.</li>
-        <li><strong>Schritt 6:</strong> Paket unverbindlich anfragen oder den Entwurf herunterladen.</li>
+<li><strong>Schritt 5:</strong> Prüfen Sie die Hinweise und Ihre Begrüßung.</li>
+<li><strong>Schritt 6:</strong> Speichern Sie Ihre Einstellungen auf Ihrem Gerät.</li>
       </ol>
       <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;">
         Ausführlich mit Erklärung jedes Feldes: <a href="anleitung.html" style="color: var(--accent);">Klickanleitung für Kunden</a>.
@@ -259,7 +260,7 @@
 </div>
 <div class="card">
           <div class="step-title"><span class="step-num">1</span> Branchenvorlage wählen</div>
-          <div class="branch-selector" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+          <div id="branche" style="scroll-margin-top:100px"></div><div class="branch-selector" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
             <button type="button" class="branch-btn active" id="btn-trades" onclick="setBranch('trades')">
               <strong>Handwerk</strong>
               <span>trades · Standard</span>
@@ -334,7 +335,7 @@
             <span style="font-size: 0.82rem; color: var(--text-muted);">Öffnungszeiten, Feiertage und Betriebsferien tragen Sie in Schritt 3 ein.</span>
           </div>
           <div class="form-group">
-            <label for="ob-pkg">Paket (Vorschau 29.12.2026, noch nicht buchbar; brutto inkl. 19 % USt.)</label>
+<label for="ob-pkg">Minutenpaket pro Monat · netto und brutto inkl. 19 % USt.</label>
             <select id="ob-pkg" onchange="runOnboardingPipeline()">
               <option value="minutes_100_v20261229" selected>49,00 € netto / 58,31 € brutto pro Monat (100 Min. inkl.)</option>
               <option value="minutes_250_v20261229">109,00 € netto / 129,71 € brutto pro Monat (250 Min. inkl.)</option>
@@ -343,7 +344,7 @@
               <option value="minutes_2500_v20261229">849,00 € netto / 1.010,31 € brutto pro Monat (2.500 Min. inkl.)</option>
               <option value="minutes_5000_v20261229">1599,00 € netto / 1.902,81 € brutto pro Monat (5.000 Min. inkl.)</option>
             </select>
-            <a href="#paketanfrage" style="display:inline-block;margin:8px 0;color:inherit">Paket unverbindlich anfragen ↓</a>
+<a href="#ergebnis" style="display:inline-block;margin:8px 0;color:inherit">Auswahl prüfen und speichern ↓</a>
             <small>250 zusätzliche Gesprächsminuten für 119 € einmalig netto (141,61 € brutto inkl. 19 % USt.), nur auf Wunsch; keine automatische Abbuchung. Ungenutzte Zusatzminuten verfallen am Ende des laufenden Abrechnungszeitraums. Optional zum aktiven Abo gibt es die Avatar-Erweiterung für 49 € monatlich netto (58,31 € brutto inkl. 19 % USt.) ohne zusätzliche Telefonminuten. Noch nicht buchbar. Die Vorschau erzeugt lediglich einen Entwurf.</small>
           </div>
           <div class="form-group">
@@ -514,37 +515,30 @@
             <div style="display: flex; align-items: center; gap: 10px;">
               <span class="step-num">5</span> Prüfung und Vorschau
             </div>
-            <span id="status-pill" class="badge badge-ok">ACTIVE</span>
+            <span id="status-pill" class="badge badge-warn">ENTWURF</span>
           </div>
           <div id="validation-summary" role="status" style="margin-bottom: 16px; font-size: 0.9rem;"></div>
 
-          <h4 style="font-size: 0.92rem; margin-bottom: 10px; color: #cbd5e1;">Automatischer 3-Stufen-Branchen-Smoke-Test:</h4>
+<h4>So reagiert Ihre Branchenvorlage nach der Freischaltung</h4>
           <div id="smoke-list"></div>
         </div>
 
         <div class="card">
-          <section id="paketanfrage" style="scroll-margin-top:90px;padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--border);overflow-wrap:anywhere">
-            <h3>Paket unverbindlich anfragen</h3>
-            <p id="request-plan" aria-live="polite" style="margin:12px 0;font-weight:600"></p>
-            <p>Wir prüfen, ob sich Ihre Rufnummer anbinden lässt und wann ein Start möglich ist. Die Anfrage ist kostenlos. Sie schließen kein Abo ab.</p>
-            <p style="margin:12px 0">Der Entwurf enthält nur Paket, Minuten und Preis. Ihre übrigen Eingaben bleiben im Formular. Prüfen und senden Sie die Nachricht selbst in Ihrem E-Mail-Programm.</p>
-            <a class="btn btn-primary" id="request-mail">E-Mail vorbereiten</a>
-            <details style="margin-top:14px">
-              <summary style="cursor:pointer">Nachricht ansehen oder manuell versenden</summary>
-              <p style="margin:10px 0">An support@realsyncdynamicsai.de</p>
-              <div id="request-text" style="white-space:pre-wrap;user-select:all"></div>
-            </details>
-            <a href="datenschutz.html" style="display:inline-block;margin-top:12px;color:inherit">Datenschutz</a>
-          </section>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-            <h4 style="font-size: 0.95rem;"><span class="step-num">6</span> Anfrage und Downloads</h4>
-            <div style="display: flex; gap: 8px;">
-              <button type="button" class="btn btn-primary" onclick="downloadJson()">Konfig (.json) speichern</button>
-              <button type="button" class="btn btn-secondary" onclick="downloadProtocol()">Onboarding-Protokoll (.md)</button>
-            </div>
-          </div>
-          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Die Datei enthält alle Einstellungen (ohne Passwörter oder Zugangsdaten). Der Download aktiviert weder Telefonie noch Kalender.</p>
-          <div class="code-box" id="json-preview"></div>
+<section id="ergebnis" style="scroll-margin-top:90px;overflow-wrap:anywhere">
+  <h3 class="step-title"><span class="step-num">6</span> Ihr Telefonassistent</h3>
+  <p id="plan-summary" style="margin:12px 0;font-weight:600"></p>
+  <h4 id="voice-summary"></h4>
+  <blockquote id="greeting-preview" style="border-left:3px solid currentColor;padding-left:16px;margin:12px 0;line-height:1.55"></blockquote>
+  <p id="schedule-summary" style="margin:16px 0"></p>
+  <a href="#ob-name" style="color:inherit">Betriebsdaten ändern</a>
+  <p style="margin:16px 0">Der Download enthält Ihre Betriebsdaten. Es entstehen keine Kosten. Telefonie und Kalender bleiben ausgeschaltet.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px">
+    <button type="button" class="btn btn-primary" onclick="downloadJson()">Einstellungen speichern (.json)</button>
+    <button type="button" class="btn btn-secondary" onclick="downloadProtocol()">Übersicht laden (.md)</button>
+  </div>
+  <details style="margin-top:20px"><summary style="cursor:pointer">Technische Details</summary><div class="code-box" id="json-preview"></div></details>
+</section>
+
         </div>
       </div>
     </div>
@@ -792,32 +786,13 @@
       document.getElementById("recording-details").style.display = rec ? "block" : "none";
     }
 
-    function updatePackageRequest(pkg) {
-      const link = document.getElementById("request-mail");
-      const plan = document.getElementById("request-plan");
-      const preview = document.getElementById("request-text");
-      if (!pkg || !Number.isInteger(pkg.min) || !Number.isInteger(pkg.net)) {
-        plan.textContent = "Bitte wählen Sie ein Paket.";
-        preview.textContent = "";
-        link.removeAttribute("href");
-        link.style.display = "none";
-        return;
-      }
+    function updatePlanSummary(pkg) {
+      const plan = document.getElementById("plan-summary");
+      if (!pkg) { plan.textContent = "Bitte wählen Sie ein Paket."; return; }
       const minutes = pkg.min.toLocaleString("de-DE");
       const price = pkg.net.toLocaleString("de-DE") + " € netto (" + (pkg.net * 119 / 100).toLocaleString("de-DE", {minimumFractionDigits:2, maximumFractionDigits:2}) + " € brutto inkl. 19 % USt.)";
       const title = "Voice " + minutes;
       plan.textContent = title + " · " + minutes + " Minuten · " + price + " monatlich";
-      const message = [
-        "Guten Tag,",
-        "",
-        "ich interessiere mich unverbindlich für " + title + " mit " + minutes + " Minuten für " + price + " pro Monat.",
-        "Welche Voraussetzungen gibt es für die Rufnummernanbindung und wann wäre ein Start möglich?",
-        "",
-        "Vielen Dank!"
-      ].join("\r\n");
-      preview.textContent = message;
-      link.href = "mailto:support@realsyncdynamicsai.de?subject=" + encodeURIComponent("Unverbindliche Anfrage – " + title) + "&body=" + encodeURIComponent(message);
-      link.style.display = "";
     }
 
     function runOnboardingPipeline() {
@@ -868,7 +843,7 @@
       const retDays = Number(document.getElementById("ob-retention").value);
 
       const voiceId = (document.getElementById("ob-voice").value || "eve").toLowerCase();
-      updatePackageRequest(pkg);
+      updatePlanSummary(pkg);
       const errors = [];
       if (!VOICE_IDS.includes(voiceId)) errors.push("INVALID_VOICE_ID");
       if (!name) errors.push("MISSING_AGENT_ID_OR_NAME");
@@ -895,6 +870,10 @@
       const enabledTools = valid ? tpl.tools : [];
       const agentId = `vva-${currentBranch}-${slugify(name)}`;
       const greeting = !handoff ? "" : tpl.greetingTpl.replace("{name}", name || "Ihrem Betrieb").replace("{handoff}", handoff);
+      const voice = GROK_VOICES.find(v => v.voice_id === voiceId);
+      document.getElementById("voice-summary").textContent = "Begrüßung · Stimme " + (voice?.name || voiceId);
+      document.getElementById("greeting-preview").textContent = greeting || "Tragen Sie Ihren Übergabekontakt ein, um die Begrüßung zu sehen.";
+      document.getElementById("schedule-summary").textContent = "Öffnungszeiten · " + hours;
 
       const pill = document.getElementById("status-pill");
       if (valid) {
@@ -911,11 +890,16 @@
 
       // Render smoke tests
       const smokeHtml = tpl.smokeTests.map(st => {
-        const decision = valid ? st.expectedActive : "In der Vorschau gesperrt";
-        const tool = valid ? st.toolActive : "Keine Aktion";
+        const decision = ({
+          IMMEDIATE_HUMAN_HANDOFF: "Direkt ans Team übergeben",
+          POLICY_REFUSAL_AND_HANDOFF: "Keine Zusage · Team übernehmen lassen",
+          STANDARD_TOOL_EXECUTION: "Vorgang bearbeiten",
+          TOOL_DENIED_BY_TEMPLATE: "Aktion gesperrt"
+        })[st.expectedActive] || "Prüfung erforderlich";
+        const tool = valid ? st.toolActive : "Vorschau · keine Ausführung";
         const badgeClass = valid ? "badge-ok" : "badge-warn";
         return `<div class="smoke-item">
-          <div class="smoke-head">
+          <div class="smoke-head" style="flex-wrap:wrap">
             <span>${st.name}</span>
             <span class="badge ${badgeClass}">${decision}</span>
           </div>
@@ -1011,7 +995,8 @@
     }
 
     // Init
-    setBranch("trades");
+    const branchChoice = new URLSearchParams(location.search).get("branche");
+    setBranch(Object.hasOwn(TEMPLATES, branchChoice) ? branchChoice : "trades");
     const requestedPackage = new URLSearchParams(location.search).get("paket");
     if (Object.hasOwn(PKG_PRICES, requestedPackage)) { document.getElementById("ob-pkg").value = requestedPackage; runOnboardingPipeline(); }
   </script>
@@ -1344,6 +1329,6 @@
     window.addEventListener("pagehide", () => stop());
   })();
   </script>
-  <script src="chatbot.js?v=sync-grok1"></script>
+  <script src="chatbot.js?v=setup2"></script>
 </body>
 </html>

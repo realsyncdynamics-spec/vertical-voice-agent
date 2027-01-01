@@ -138,7 +138,7 @@ Ist die Kalenderprüfung nicht möglich oder fehlerhaft, wird ebenfalls **nicht*
 
 ## 7. Self-Service-Onboarding in 6 Schritten
 
-Sie richten den Assistenten komplett selbst ein – eine Angebotsanfrage ist nicht nötig. Eine Klickanleitung erklärt jedes Feld, und ein Hilfe-Bot beantwortet Fragen jederzeit.
+Sie richten den Assistenten komplett selbst ein. Eine Klickanleitung erklärt jedes Feld, und ein Hilfe-Bot beantwortet Fragen jederzeit.
 
 1. **Branchenvorlage wählen** – eine der 8 Vorlagen.
 2. **Betriebsdaten, Paket, Kanal & Kalender** – Name, Übergabe-Kontakt, Paket, Kanal, Kalender (Google oder Outlook, optional Zielkalender).
@@ -147,7 +147,7 @@ Sie richten den Assistenten komplett selbst ein – eine Angebotsanfrage ist nic
 5. **Fail-Closed-Prüfung & Live-Status** – automatische Validierung und Branchen-Testgespräche; nur bei vollständigen Freigaben aktiv, sonst pausiert.
 6. **Herunterladen** – Konfiguration (.json, ohne Zugangsdaten) und Onboarding-Protokoll (.md).
 
-Ein schriftliches Angebot ist optional.
+
 
 **Hilfe-Bot:** Auf allen Seiten unten rechts. Er beantwortet Fragen zu Paketen, Onboarding, Kalender, Terminbuchung und Sicherheit auf Basis dieser Produktangaben, läuft vollständig im Browser (keine Daten werden gesendet), gibt keine Rechts-, Medizin- oder Steuerberatung und verweist bei Notfällen auf 112/110.
 
@@ -160,10 +160,10 @@ Ein schriftliches Angebot ist optional.
 - **Vertriebs-Pitch-Deck (.pptx):** https://realsyncdynamics-spec.github.io/vertical-voice-agent/vertical-voice-agent-pitch-deck.pptx
 - **GitHub-Repository:** https://github.com/realsyncdynamics-spec/vertical-voice-agent
 
-## 9. Selbst starten oder Angebot anfragen
+## 9. Selbst starten
 
 Am schnellsten: selbst einrichten unter https://realsyncdynamics-spec.github.io/vertical-voice-agent/onboarding.html.
-Optional: unverbindliches Angebot über **„Angebot anfragen“** auf der Verkaufsseite (https://realsyncdynamics-spec.github.io/vertical-voice-agent/#angebot) oder per E-Mail an realsyncdynamics@gmail.com. Verbindlich sind ausschließlich die Konditionen im schriftlichen Angebot.
+Speichern Sie die Einstellungen kostenlos auf Ihrem Gerät. Telefonie und Buchungen sind noch nicht verfügbar.
 
 ---
 
