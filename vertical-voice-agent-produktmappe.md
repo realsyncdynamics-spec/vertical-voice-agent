@@ -94,18 +94,18 @@ Werkzeuge: `lookup_kb` = Wissensabfrage (FAQ, Öffnungszeiten, Leistungen); `cre
 
 ## 4. Pakete & Preise
 
-Alle Preise monatlich. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Je Paket 1 Agent.
+Die Bruttopreise enthalten 19 % Umsatzsteuer. Je Paket 1 Agent.
 
 | Paket | Preis / Monat | Kanäle | Inklusivminuten |
 |---|---|---|---|
-| **100 Minuten** | 49,00 € | Web + Telefonie-Option nach Freigabe | 100 Min. |
-| **250 Minuten** | 109,00 € | Web + Telefonie-Option nach Freigabe | 250 Min. |
-| **500 Minuten** | 199,00 € | Web + Telefonie-Option nach Freigabe | 500 Min. |
-| **1.000 Minuten** | 369,00 € | Web + Telefonie-Option nach Freigabe | 1.000 Min. |
-| **2.500 Minuten** | 849,00 € | Web + Telefonie-Option nach Freigabe | 2.500 Min. |
-| **5.000 Minuten** | 1599,00 € | Web + Telefonie-Option nach Freigabe | 5.000 Min. |
+| **100 Minuten** | 49,00 € netto / 58,31 € brutto | Web + Telefonie-Option nach Freigabe | 100 Min. |
+| **250 Minuten** | 109,00 € netto / 129,71 € brutto | Web + Telefonie-Option nach Freigabe | 250 Min. |
+| **500 Minuten** | 199,00 € netto / 236,81 € brutto | Web + Telefonie-Option nach Freigabe | 500 Min. |
+| **1.000 Minuten** | 369,00 € netto / 439,11 € brutto | Web + Telefonie-Option nach Freigabe | 1.000 Min. |
+| **2.500 Minuten** | 849,00 € netto / 1.010,31 € brutto | Web + Telefonie-Option nach Freigabe | 2.500 Min. |
+| **5.000 Minuten** | 1599,00 € netto / 1.902,81 € brutto | Web + Telefonie-Option nach Freigabe | 5.000 Min. |
 
-**Vorschau – noch nicht buchbar.** 250 zusätzliche Gesprächsminuten für 119 € einmalig, nur auf Wunsch; keine automatische Abbuchung. Ungenutzte Zusatzminuten verfallen am Ende des laufenden Abrechnungszeitraums. Optional zum aktiven Abo gibt es die Avatar-Erweiterung für 49 € monatlich ohne zusätzliche Telefonminuten. Noch nicht buchbar. Keine Einrichtungsgebühr im Self-Service; Datenschutzprüfung für sensible Branchen unabhängig vom Tarif.
+**Vorschau – noch nicht buchbar.** 250 zusätzliche Gesprächsminuten für 119 € einmalig netto (141,61 € brutto inkl. 19 % USt.), nur auf Wunsch; keine automatische Abbuchung. Ungenutzte Zusatzminuten verfallen am Ende des laufenden Abrechnungszeitraums. Optional zum aktiven Abo gibt es die Avatar-Erweiterung für 49 € monatlich netto (58,31 € brutto inkl. 19 % USt.) ohne zusätzliche Telefonminuten. Noch nicht buchbar. Keine Einrichtungsgebühr im Self-Service; Datenschutzprüfung für sensible Branchen unabhängig vom Tarif.
 
 
 ## 5. Kalenderanbindung – Ihre Wahl

@@ -4,7 +4,7 @@
   "status": "vorschau_nicht_buchbar",
   "quelle": "REA-22 / Preisliste 29.12.2026",
   "waehrung": "EUR",
-  "steuer": "Endpreise, keine USt. gemäß § 19 UStG",
+  "steuer": "Nettopreise zzgl. 19 % Umsatzsteuer für die Vorschau-Pakete und Erweiterungen",
   "abrechnung": "Monatlicher Fixpreis; optionales einmaliges Zusatzpaket, keine automatische Abbuchung.",
   "pakete": {
     "minutes_100_v20261229": {
