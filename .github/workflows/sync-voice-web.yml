@@ -33,5 +33,6 @@ jobs:
           printf '%s' "$XAI_API_KEY" | wrangler secret put XAI_API_KEY
           unset XAI_API_KEY
           trap 'wrangler deploy --var VOICE_ENABLED:false' ERR
-          wrangler deploy
+          wrangler deploy --var VOICE_VERIFIED:false
           node test/web-smoke.mjs
+          wrangler deploy --var VOICE_VERIFIED:true
