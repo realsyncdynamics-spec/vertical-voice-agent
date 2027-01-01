@@ -43,6 +43,10 @@ export async function handle(request, env, deps) {
     status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors },
   });
 
+  if (['/voice/ready','/voice/check'].includes(url.pathname) && request.method === 'GET') {
+    if (!allowed.includes(origin)) return json(403, { ready: false });
+    return json(200, { ready: Boolean((url.pathname === "/voice/check" || env.VOICE_VERIFIED === "true") && env.VOICE_ENABLED === 'true' && env.XAI_API_KEY && env.IMPORT_QUOTA) });
+  }
   if (url.pathname === '/health') return json(200, { ok: true, import_enabled: env.IMPORT_ENABLED === 'true', ai_configured: Boolean(env.XAI_API_KEY) });
   if (url.pathname === '/voice') return voiceRelay(request, env, deps, json, allowed, origin);
   if (url.pathname !== '/import') return json(404, { ok: false, error: 'NOT_FOUND' });
@@ -231,7 +235,7 @@ export async function voiceRelay(request, env, deps, json, allowed, origin) {
   const model = encodeURIComponent(env.XAI_VOICE_MODEL || 'grok-voice-latest');
   let up;
   try {
-    const res = await deps.fetchImpl(`https://api.x.ai/v1/realtime?model=${model}`, {
+    const res = await deps.fetchImpl(`https://api.grok.com/v1/realtime?model=${model}`, {
       headers: { 'Upgrade': 'websocket', 'Authorization': `Bearer ${env.XAI_API_KEY}` },
     });
     up = res.webSocket;
