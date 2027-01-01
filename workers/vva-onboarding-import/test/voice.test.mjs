@@ -4,7 +4,7 @@ import { filterClientMessage, validateToolCall, buildSessionUpdate, VOICE_LIMITS
 import { handle, ImportQuota } from '../src/index.js';
 
 const ORIGIN = 'https://voice.realsyncdynamicsai.de';
-const BASE_ENV = { VOICE_ENABLED: 'true', ALLOWED_ORIGINS: ORIGIN, XAI_API_KEY: 'k-test' };
+const BASE_ENV = { VOICE_ENABLED: 'true', VOICE_VERIFIED: 'true', ALLOWED_ORIGINS: ORIGIN, XAI_API_KEY: 'k-test' };
 
 // --- Fakes ---------------------------------------------------------------
 class FakeSocket {
@@ -103,7 +103,7 @@ test('Relay: fail-closed ohne Freigabe, Origin, Einwilligung, Key oder Upgrade',
   assert.equal((await handle(wsReq({ consent: '' }), BASE_ENV, d)).status, 400);
   assert.equal((await handle(wsReq(), { ...BASE_ENV, XAI_API_KEY: '' }, d)).status, 503);
   assert.equal((await handle(wsReq({ upgrade: '' }), BASE_ENV, d)).status, 426);
-  assert.equal((await handle(wsReq(), { ...BASE_ENV, REQUIRE_RATE_LIMIT: 'true' }, d)).status, 503);
+  assert.equal((await handle(wsReq(), { ...BASE_ENV, REQUIRE_RATE_LIMIT: 'false' }, d)).status, 503);
   assert.equal(d.calls.length, 0, 'ohne bestandene Prüfungen kein Aufruf bei xAI');
 });
 
@@ -116,7 +116,7 @@ test('Relay: Tageslimit pro IP (3 Sitzungen)', async () => {
 
 test('Relay: Key nur serverseitig, Konfiguration zuerst, Allowlist wirkt', async () => {
   const d = makeDeps();
-  const res = await handle(wsReq(), BASE_ENV, d);
+  const res = await handle(wsReq(), quotaEnv(BASE_ENV), d);
   assert.equal(res.status, 101);
   assert.equal(d.calls[0].init.headers.Authorization, 'Bearer k-test');
   assert.match(d.calls[0].url, /^https:\/\/api\.grok\.com\/v1\/realtime\?model=grok-voice-latest$/);
@@ -133,7 +133,7 @@ test('Relay: Key nur serverseitig, Konfiguration zuerst, Allowlist wirkt', async
 
 test('Relay: harte 10-Minuten-Grenze mit Vorwarnung', async () => {
   const d = makeDeps();
-  await handle(wsReq(), { ...BASE_ENV, VOICE_MAX_SECONDS: '9999' }, d);
+  await handle(wsReq(), quotaEnv({ ...BASE_ENV, VOICE_MAX_SECONDS: '9999' }), d);
   const [warn, end] = d.timers;
   assert.equal(warn.ms, 540_000);
   assert.equal(end.ms, 600_000, 'VOICE_MAX_SECONDS kann die Grenze nicht anheben');
@@ -150,7 +150,7 @@ test('Relay: harte 10-Minuten-Grenze mit Vorwarnung', async () => {
 
 test('Relay: Mengenlimit und Abbruch der Gegenseite', async () => {
   const d = makeDeps();
-  await handle(wsReq(), BASE_ENV, d);
+  await handle(wsReq(), quotaEnv(BASE_ENV), d);
   const { s } = d.pairs[0];
   const chunk = JSON.stringify({ type: 'input_audio_buffer.append', audio: 'A'.repeat(VOICE_LIMITS.maxFrameBytes - 60) });
   let n = 0;
@@ -159,7 +159,7 @@ test('Relay: Mengenlimit und Abbruch der Gegenseite', async () => {
   assert.ok(d.timers.every((t) => t.cleared));
 
   const d2 = makeDeps();
-  await handle(wsReq(), BASE_ENV, d2);
+  await handle(wsReq(), quotaEnv(BASE_ENV), d2);
   d2.up.emit('close');
   assert.equal(d2.pairs[0].s.closed.code, 1011);
 });
@@ -191,4 +191,40 @@ test('voice availability requires allowed origin, rollout, quota and server secr
   const prompt = buildSessionUpdate({}).session.instructions;
   assert.match(prompt,/19 % USt/);
   assert.doesNotMatch(prompt,/§ 19/);
+});
+
+
+test('Direkter WebSocket und /voice/check können die Freigabe nicht umgehen', async () => {
+  for (const verified of [undefined, 'false', 'TRUE', '0']) {
+    const env = quotaEnv({ ...BASE_ENV, VOICE_VERIFIED: verified });
+    const d = makeDeps();
+    assert.equal((await handle(wsReq(), env, d)).status, 503);
+    for (const endpoint of ['ready', 'check']) {
+      const r = await handle(new Request('https://worker.test/voice/' + endpoint, { headers: { Origin: ORIGIN } }), env, d);
+      assert.deepEqual(await r.json(), { ready: false });
+    }
+    assert.equal(d.calls.length, 0);
+  }
+});
+
+test('Voice-Konfiguration kann die 3 Sitzungen nicht erhöhen', async () => {
+  const env = quotaEnv({ ...BASE_ENV, VOICE_SESSIONS_PER_DAY: '9999' });
+  for (let i = 0; i < 3; i++) assert.equal((await handle(wsReq(), env, makeDeps())).status, 101);
+  const d = makeDeps();
+  assert.equal((await handle(wsReq(), env, d)).status, 429);
+  assert.equal(d.calls.length, 0);
+});
+
+test('Voice mit ungültiger Limit-Konfiguration bleibt geschlossen', async () => {
+  for (const key of ['VOICE_SESSIONS_PER_DAY', 'VOICE_ATTEMPTS_PER_DAY', 'VOICE_MAX_SECONDS']) {
+    for (const value of ['abc', '0', '-1', 'Infinity', '1.5', '']) {
+      const d = makeDeps();
+      const env = quotaEnv({ ...BASE_ENV, [key]: value });
+      const r = await handle(wsReq(), env, d);
+      assert.equal(r.status, 503);
+      assert.equal((await r.json()).error, 'VOICE_LIMIT_INVALID');
+      assert.equal(d.calls.length, 0);
+      assert.equal(d.timers.length, 0);
+    }
+  }
 });
