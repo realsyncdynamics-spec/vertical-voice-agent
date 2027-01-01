@@ -45,7 +45,7 @@ export async function handle(request, env, deps) {
 
   if (['/voice/ready','/voice/check'].includes(url.pathname) && request.method === 'GET') {
     if (!allowed.includes(origin)) return json(403, { ready: false });
-    return json(200, { ready: Boolean((url.pathname === "/voice/check" || env.VOICE_VERIFIED === "true") && env.VOICE_ENABLED === 'true' && env.XAI_API_KEY && env.IMPORT_QUOTA) });
+    return json(200, { ready: Boolean(env.VOICE_VERIFIED === "true" && env.VOICE_ENABLED === 'true' && env.XAI_API_KEY && env.IMPORT_QUOTA && voicePolicy(env)) });
   }
   if (url.pathname === '/health') return json(200, { ok: true, import_enabled: env.IMPORT_ENABLED === 'true', ai_configured: Boolean(env.XAI_API_KEY) });
   if (url.pathname === '/voice') return voiceRelay(request, env, deps, json, allowed, origin);
@@ -215,6 +215,20 @@ async function releaseQuota(request, env, scope) {
   } catch {}
 }
 
+// Konfiguration darf Limits nur verschärfen, nie anheben. Ungültige Werte
+// blockieren die Sitzung, bevor Quota, Provider oder Zeitgeber berührt werden.
+function voicePolicy(env) {
+  const limits = [
+    [env.VOICE_SESSIONS_PER_DAY, 3],
+    [env.VOICE_ATTEMPTS_PER_DAY, 10],
+    [env.VOICE_MAX_SECONDS, VOICE_LIMITS.maxSeconds],
+  ].map(([raw, hardMax]) => {
+    const value = Number(raw ?? hardMax);
+    return Number.isSafeInteger(value) && value > 0 ? Math.min(value, hardMax) : null;
+  });
+  return limits.includes(null) ? null : { sessions: limits[0], attempts: limits[1], seconds: limits[2] };
+}
+
 /**
  * Sprach-Onboarding: Browser <-> Worker <-> xAI. Der Worker setzt die Sitzung (Prompt, Stimme, Werkzeuge),
  * baut jede Browser-Nachricht nach Allowlist neu auf und beendet die Sitzung spätestens nach 600 s.
@@ -222,16 +236,20 @@ async function releaseQuota(request, env, scope) {
 export async function voiceRelay(request, env, deps, json, allowed, origin) {
   if (request.method !== 'GET' || (request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return json(426, { ok: false, error: 'WEBSOCKET_REQUIRED' });
   if (!allowed.includes(origin)) return json(403, { ok: false, error: 'ORIGIN_NOT_ALLOWED' });
-  if (env.VOICE_ENABLED !== 'true') return json(503, { ok: false, error: 'VOICE_DISABLED' });
+  if (env.VOICE_ENABLED !== 'true' || env.VOICE_VERIFIED !== 'true') return json(503, { ok: false, error: 'VOICE_DISABLED' });
   if (new URL(request.url).searchParams.get('consent') !== '1') return json(400, { ok: false, error: 'CONSENT_REQUIRED' });
   if (!env.XAI_API_KEY) return json(503, { ok: false, error: 'VOICE_NOT_CONFIGURED' });
+  // Voice darf nie ohne Quota-Binding laufen, auch wenn der Import es optional erlaubt.
+  if (!env.IMPORT_QUOTA) return json(503, { ok: false, error: 'RATE_LIMIT_UNAVAILABLE' });
+  const policy = voicePolicy(env);
+  if (!policy) return json(503, { ok: false, error: 'VOICE_LIMIT_INVALID' });
   // Zwei Zähler: Verbindungsversuche (gedrosselt, werden nie zurückgegeben) und Sitzungen (nur erfolgreiche zählen).
-  const attempts = await rateLimit(request, env, 'voice-attempt', Number(env.VOICE_ATTEMPTS_PER_DAY || 10));
+  const attempts = await rateLimit(request, env, 'voice-attempt', policy.attempts);
   if (attempts) return json(attempts.status, { ok: false, error: attempts.error });
-  const limited = await rateLimit(request, env, 'voice', Number(env.VOICE_SESSIONS_PER_DAY || 3));
+  const limited = await rateLimit(request, env, 'voice', policy.sessions);
   if (limited) return json(limited.status, { ok: false, error: limited.error });
 
-  const maxSeconds = Math.min(VOICE_LIMITS.maxSeconds, Number(env.VOICE_MAX_SECONDS || VOICE_LIMITS.maxSeconds));
+  const maxSeconds = policy.seconds;
   const model = encodeURIComponent(env.XAI_VOICE_MODEL || 'grok-voice-latest');
   let up;
   try {
