@@ -328,17 +328,17 @@
             <span style="font-size: 0.82rem; color: var(--text-muted);">Öffnungszeiten, Feiertage und Betriebsferien tragen Sie in Schritt 3 ein.</span>
           </div>
           <div class="form-group">
-            <label for="ob-pkg">Paket (Vorschau 29.12.2026, noch nicht buchbar; keine USt. gemäß § 19 UStG)</label>
+            <label for="ob-pkg">Paket (Vorschau 29.12.2026, noch nicht buchbar; brutto inkl. 19 % USt.)</label>
             <select id="ob-pkg" onchange="runOnboardingPipeline()">
-              <option value="minutes_100_v20261229" selected>49,00 €/Monat (100 Min. inkl.)</option>
-              <option value="minutes_250_v20261229">109,00 €/Monat (250 Min. inkl.)</option>
-              <option value="minutes_500_v20261229">199,00 €/Monat (500 Min. inkl.)</option>
-              <option value="minutes_1000_v20261229">369,00 €/Monat (1.000 Min. inkl.)</option>
-              <option value="minutes_2500_v20261229">849,00 €/Monat (2.500 Min. inkl.)</option>
-              <option value="minutes_5000_v20261229">1599,00 €/Monat (5.000 Min. inkl.)</option>
+              <option value="minutes_100_v20261229" selected>49,00 € netto / 58,31 € brutto pro Monat (100 Min. inkl.)</option>
+              <option value="minutes_250_v20261229">109,00 € netto / 129,71 € brutto pro Monat (250 Min. inkl.)</option>
+              <option value="minutes_500_v20261229">199,00 € netto / 236,81 € brutto pro Monat (500 Min. inkl.)</option>
+              <option value="minutes_1000_v20261229">369,00 € netto / 439,11 € brutto pro Monat (1.000 Min. inkl.)</option>
+              <option value="minutes_2500_v20261229">849,00 € netto / 1.010,31 € brutto pro Monat (2.500 Min. inkl.)</option>
+              <option value="minutes_5000_v20261229">1599,00 € netto / 1.902,81 € brutto pro Monat (5.000 Min. inkl.)</option>
             </select>
             <a href="#paketanfrage" style="display:inline-block;margin:8px 0;color:inherit">Paket unverbindlich anfragen ↓</a>
-            <small>250 zusätzliche Gesprächsminuten für 119 € einmalig, nur auf Wunsch; keine automatische Abbuchung. Ungenutzte Zusatzminuten verfallen am Ende des laufenden Abrechnungszeitraums. Optional zum aktiven Abo gibt es die Avatar-Erweiterung für 49 € monatlich ohne zusätzliche Telefonminuten. Noch nicht buchbar. Die Vorschau erzeugt lediglich einen Entwurf.</small>
+            <small>250 zusätzliche Gesprächsminuten für 119 € einmalig netto (141,61 € brutto inkl. 19 % USt.), nur auf Wunsch; keine automatische Abbuchung. Ungenutzte Zusatzminuten verfallen am Ende des laufenden Abrechnungszeitraums. Optional zum aktiven Abo gibt es die Avatar-Erweiterung für 49 € monatlich netto (58,31 € brutto inkl. 19 % USt.) ohne zusätzliche Telefonminuten. Noch nicht buchbar. Die Vorschau erzeugt lediglich einen Entwurf.</small>
           </div>
           <div class="form-group">
             <label for="ob-channel">Gewünschter Kanal</label>
@@ -798,13 +798,13 @@
         return;
       }
       const minutes = pkg.min.toLocaleString("de-DE");
-      const price = pkg.net.toLocaleString("de-DE");
+      const price = pkg.net.toLocaleString("de-DE") + " € netto (" + (pkg.net * 119 / 100).toLocaleString("de-DE", {minimumFractionDigits:2, maximumFractionDigits:2}) + " € brutto inkl. 19 % USt.)";
       const title = "Voice " + minutes;
-      plan.textContent = title + " · " + minutes + " Minuten · " + price + " € monatlich";
+      plan.textContent = title + " · " + minutes + " Minuten · " + price + " monatlich";
       const message = [
         "Guten Tag,",
         "",
-        "ich interessiere mich unverbindlich für " + title + " mit " + minutes + " Minuten für " + price + " € pro Monat.",
+        "ich interessiere mich unverbindlich für " + title + " mit " + minutes + " Minuten für " + price + " pro Monat.",
         "Welche Voraussetzungen gibt es für die Rufnummernanbindung und wann wäre ein Start möglich?",
         "",
         "Vielen Dank!"
@@ -985,7 +985,7 @@
       const md = `# Onboarding-Protokoll – ${r.tenant_name}
 - **Agent-ID:** \`${r.agent_id}\`
 - **Branchenvorlage:** \`${r.template}\` (Sensitivity: \`${r.data_sensitivity}\`)
-- **Paket:** ${r.package.name} (${r.package.price_eur_net_monthly} €/Monat, keine USt. gemäß § 19 UStG)
+- **Paket:** ${r.package.name} (${r.package.price_eur_net_monthly} € netto/Monat, ${(r.package.price_eur_net_monthly * 119 / 100).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})} € brutto inkl. 19 % USt.)
 - **Kanal:** \`${r.channel}\`
 - **Öffnungszeiten:** ${r.opening_hours}
 - **Feiertage:** ${r.apply_public_holidays ? "gesetzliche Feiertage " + r.holiday_region + " gesperrt" : "nicht automatisch"} · **Schließzeiten:** ${r.company_closures.length ? r.company_closures.map(c => c.from + (c.to !== c.from ? " bis " + c.to : "") + " " + c.label).join("; ") : "keine"}

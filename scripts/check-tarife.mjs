@@ -13,6 +13,7 @@ const rd = p => readFileSync(join(ROOT, p), "utf8");
 const T = JSON.parse(rd("tarife.json"));
 const P = Object.entries(T.pakete);
 const de = n => n.toLocaleString("de-DE");
+const gross = n => eur2(n*119/100)+" brutto";
 const eur2 = n => n.toLocaleString("de-DE", {minimumFractionDigits:2, maximumFractionDigits:2})+" €";
 let pass = 0, fail = 0;
 const check = (name, fn) => {try {fn(); pass++; console.log("PASS",name)} catch(e) {fail++; console.error("FAIL",name,e.message)}};
@@ -33,12 +34,12 @@ for(const [id,p] of P) {
   const label=name+": "+price+" €";
   check("Landingpage "+id,()=>{
     const card=[...index.matchAll(/<div class="plan(?: dark)?">([\s\S]*?)<a class="pbtn" href="onboarding.html\?paket=([^"]+)"/g)].find(m=>m[2]===id);
-    assert.ok(card);contains(card[1],'<span class="price">'+de(price)+' €</span>');contains(card[1],de(min)+" Min. / Monat");
-    contains(index,'<tr><td>'+name+'</td><td class="n">'+eur2(price)+'</td><td class="n">'+de(min)+'</td><td class="n">'+(price/min).toFixed(3).replace(".",",")+" €"+'</td></tr>');
+    assert.ok(card);contains(card[1],gross(price)+' inkl. 19 % USt.');contains(card[1],'<span class="price">'+de(price)+' €</span>');contains(card[1],de(min)+" Min. / Monat");
+    contains(index,'<tr><td>'+name+'</td><td class="n"><strong>'+eur2(price)+' netto</strong><br><small>'+gross(price)+'</small></td><td class="n">'+de(min)+'</td><td class="n">'+(price/min).toFixed(3).replace(".",",")+" €"+'</td></tr>');
   });
   check("Onboarding "+id,()=>{
     assert.match(onb,new RegExp(id+': \\{ name: "'+name+'", net: '+price+', min: '+min+', over: null \\}'));
-    assert.match(onb,new RegExp('<option value="'+id+'"[^>]*>'+price+',00 €/Monat \\('+de(min).replaceAll(".","\\.")+' Min. inkl.\\)'));
+    assert.match(onb,new RegExp('<option value="'+id+'"[^>]*>'+price+',00 € netto / '+gross(price).replaceAll('.', '\\.')+' pro Monat \\('+de(min).replaceAll(".","\\.")+' Min. inkl.\\)'));
     contains(onb,JSON.stringify(Object.keys(T.pakete)));
   });
   check("Chatbot, Anleitung, Prompt und Owner-Regel "+id,()=>{
@@ -46,8 +47,8 @@ for(const [id,p] of P) {
     assert.equal(validateToolCall("set_field",{field:"package",value:id}).ok,true);
   });
   check("Produktmappe "+id,()=>{
-    contains(html,"<strong>"+name+"</strong></td><td>"+price+",00 €</td>");
-    contains(md,"| **"+name+"** | "+price+",00 € | Web + Telefonie-Option nach Freigabe | "+de(min)+" Min. |");
+    contains(html,"<strong>"+name+"</strong></td><td><strong>"+price+",00 € netto</strong><br><small>"+gross(price)+"</small></td>");
+    contains(md,"| **"+name+"** | "+price+",00 € netto / "+gross(price)+" | Web + Telefonie-Option nach Freigabe | "+de(min)+" Min. |");
   });
   check("Pitch-Deck "+id,()=>{contains(deck,price+",00 € / Monat\n"+de(min)+" Minuten/Monat inkl.");});
   check("Mandant "+id,()=>{
