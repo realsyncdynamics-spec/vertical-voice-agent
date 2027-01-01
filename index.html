@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta name="vva-voice-url" content="wss://sync-voice-web.realsyncdynamics.workers.dev/voice">
+<script src="sync-voice.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vertical Voice Agent – KI-Sprachassistent für 8 Branchen</title>
 <meta name="description" content="Vertical Voice Agent: KI-Sprachassistent auf Grok Voice 3.0 für Handwerk, Metzgerei, KFZ, Gastronomie, Pizza-Service, Hausverwaltung, Kanzlei, Praxis und Steuerberatung. Fail-Closed, ab 49 € netto (58,31 € brutto)/Monat (Vorschau).">
@@ -150,6 +152,9 @@ html{color-scheme:dark;scroll-padding-top:22px}
 .hero h1{font:500 clamp(54px,6.6vw,96px)/1.01 'Inter Tight',Inter,sans-serif;letter-spacing:-.058em;margin:0}
 .hero p{margin:4px 0 0;color:#bdbdc3;font:400 clamp(17px,1.5vw,22px)/1.55 Inter,sans-serif;letter-spacing:-.018em;max-width:38ch}
 .actions{display:flex;gap:10px;flex-wrap:wrap}
+#talk[hidden]{display:none}
+#talk{background:white;color:#101011}
+#talk:not([hidden]) + #listen{background:transparent;color:white;border:1px solid #494950}
 #listen,.vd-btn.on{background:#fafafa;color:#111;border:0}
 #listen:hover{background:#dce6fc}
 .sound{text-align:center;font-size:14px;line-height:1.8}
@@ -190,6 +195,7 @@ html{color-scheme:dark;scroll-padding-top:22px}
   <h1>Sie arbeiten.<br>SYNC geht ran.</h1>
   <p>Wer ruft an und worum geht’s? SYNC nimmt Terminwünsche und Rückrufnummern auf und leitet dringende Anrufe an Ihr Team weiter.</p>
   <div class="actions">
+    <a class="pill" id="talk" hidden href="onboarding.html#voice-card">Mit SYNC sprechen</a>
     <button class="pill" id="listen" type="button">▶ Anruf anhören</button>
     <a class="pill" href="onboarding.html">Selbst einrichten</a>
   </div>
@@ -413,7 +419,7 @@ B.forEach(function(b){
       btn.setAttribute('aria-label',btn.parentNode.querySelector('strong').textContent+(active?' pausieren':' abspielen'));
     });
     listen.textContent=playing?'Ⅱ Pause':audio.currentTime && !audio.ended?'▶ Weiterhören':'▶ Anruf anhören';
-    orb.setAttribute('aria-label',listen.textContent.slice(2));
+    orb.setAttribute('aria-label',canTalk && !playing ? 'Mit SYNC sprechen' : listen.textContent.slice(2));
     orb.classList.toggle('playing',playing);
   }
   async function toggle(btn){
@@ -437,7 +443,18 @@ B.forEach(function(b){
     }
   }
   cards.forEach(btn=>btn.onclick=()=>toggle(btn));
-  listen.onclick=orb.onclick=()=>toggle(current);
+  let canTalk=false;
+  listen.onclick=()=>toggle(current);
+  orb.onclick=()=>{
+    if(!canTalk || !audio.paused) return toggle(current);
+    location.assign('onboarding.html#voice-card');
+  };
+  window.syncVoiceReady?.then(url=>{
+    if(!url)return;
+    canTalk=true;
+    document.getElementById('talk').hidden=false;
+    if(audio.paused)orb.setAttribute('aria-label','Mit SYNC sprechen');
+  });
   const bar=()=>current.parentNode.querySelector('.vd-bar i');
   audio.ontimeupdate=()=>{if(audio.duration)bar().style.width=100*audio.currentTime/audio.duration+'%'};
   audio.onpause=()=>{if(audio.paused)show(false)};
@@ -449,7 +466,7 @@ function upd(){bar.classList.toggle('off',hv||fv)}
 new IntersectionObserver(function(e){hv=e[0].isIntersecting;upd()}).observe(hero);
 new IntersectionObserver(function(e){fv=e[0].isIntersecting;upd()}).observe(foot);})();
 </script>
-<script src="chatbot.js?v=voice3012"></script>
+<script src="chatbot.js?v=sync-grok1"></script>
 </body>
 </html>
 
