@@ -2,7 +2,8 @@
 <html lang="de">
 <head>
   <meta name="vva-import-url" content="">
-  <meta name="vva-voice-url" content="">
+  <meta name="vva-voice-url" content="wss://sync-voice-web.realsyncdynamics.workers.dev/voice">
+  <script src="sync-voice.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Automatisiertes Branchen-Onboarding – Vertical Voice Agent</title>
@@ -192,6 +193,12 @@
       font-size: 0.86rem;
     }
     .smoke-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-weight: 600; }
+  #voice-card{scroll-margin-top:24px;background:#151518;color:#fafafa;border:1px solid #494950;padding:clamp(18px,4vw,36px);--text-muted:#c6c6ce}
+    #voice-card[hidden]{display:none}
+    #voice-card label{color:#d8d8dd;cursor:pointer}
+    #voice-toggle{border-radius:50px;background:#fff;color:#101011}
+    #voice-toggle[aria-pressed=true]{background:#ffd8d8}
+    #voice-help{padding:16px 0}
   </style>
 <style>.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.vp-card{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.06);color:inherit;cursor:pointer;font:inherit}.vp-card b{display:block;font-size:.92rem}.vp-card span{display:block;font-size:.76rem;opacity:.75;margin-top:2px}.vp-card.on{border-color:#60a5fa;background:rgba(96,165,250,.16);box-shadow:0 0 0 1px #60a5fa}.vp-card .tag{font-size:.65rem;letter-spacing:.06em;text-transform:uppercase;color:#60a5fa;margin-top:4px}</style>
 </head>
@@ -210,11 +217,24 @@
   </header>
 
   <div class="container">
-    <h1>Self-Service-Onboarding – in 6 Schritten selbst einrichten</h1>
-    <p class="sub">
-      Sie können Ihr Paket unverbindlich anfragen oder einen Entwurf für Ihren Sprachassistenten erstellen. Jede Eingabe wird sofort geprüft.
-      In der Vorschau sehen Sie den Status und Beispielszenarien. Am Ende laden Sie Konfiguration und Protokoll herunter.
-    </p>
+    <h1>Ihren Telefonassistenten einrichten</h1>
+    <p class="sub">Wählen Sie Ihre Branche und passen Sie den Entwurf an. Sie entscheiden am Ende, welche Angaben Sie übernehmen.</p>
+    <p id="voice-help" hidden role="status">Die Spracheinrichtung ist gerade nicht verfügbar. Sie können das Formular direkt ausfüllen.</p>
+        <!-- SPRACH-ONBOARDING (Stufe 2, nur sichtbar, wenn eine Sprach-Adresse konfiguriert ist) -->
+        <div class="card" id="voice-card" hidden>
+          <div class="step-title"><span class="step-num">🎙</span> Mit SYNC sprechen</div>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin:0 0 12px">Beschreiben Sie Ihren Betrieb. SYNC trägt nur bestätigte Angaben ein. Sie können jederzeit stoppen. Maximal 10 Minuten pro Gespräch. Bitte keine Kundendaten nennen. Für Kanzlei, Praxis und Steuerberatung nutzen Sie das Formular.</p>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.86rem;margin-bottom:12px">
+            <input type="checkbox" style="width:auto;flex:none" id="voice-consent" />
+            <span>Ich willige ein, dass mein Mikrofon-Audio während der Sitzung über RealSync an xAI (Verarbeitung in den USA) übertragen und dort ausgewertet wird. RealSync speichert keine Aufnahmen.</span>
+          </label>
+          <button type="button" class="btn btn-primary" id="voice-toggle" aria-pressed="false">Gespräch starten</button>
+          <span id="voice-timer" style="margin-left:10px;font-size:0.85rem;color:var(--text-muted)" aria-hidden="true"></span>
+          <div id="voice-status" role="status" aria-live="polite" style="margin-top:10px;font-size:0.9rem"></div>
+          <ul id="voice-log" style="margin:10px 0 0;padding-left:18px;font-size:0.85rem"></ul>
+        </div>
+
+
     <div class="card" style="border-color: var(--accent);">
       <div class="step-title">So geht's – Kurzanleitung</div>
       <ol style="margin: 0 0 0 18px; font-size: 0.9rem; line-height: 1.7; color: #cbd5e1;">
@@ -296,20 +316,6 @@
             <div id="imp-info" style="margin-top:10px;font-size:0.85rem;color:var(--text-muted)"></div>
             <button type="button" class="btn btn-primary" id="imp-apply" style="margin-top:12px">Ausgewählte Angaben übernehmen</button>
           </div>
-        </div>
-
-        <!-- SPRACH-ONBOARDING (Stufe 2, nur sichtbar, wenn eine Sprach-Adresse konfiguriert ist) -->
-        <div class="card" id="voice-card" hidden>
-          <div class="step-title"><span class="step-num">🎙</span> Onboarding per Sprache (optional, Beta)</div>
-          <p style="font-size:0.9rem;color:var(--text-muted);margin:0 0 12px">Ein KI-Assistent fragt Sie nach Betriebsname, Branche, Paket und Öffnungszeiten und trägt bestätigte Angaben in das Formular ein. Abgeschickt wird nichts: Sie prüfen alles selbst. Eine Sitzung dauert höchstens 10 Minuten.</p>
-          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.86rem;margin-bottom:12px">
-            <input type="checkbox" id="voice-consent" />
-            <span>Ich willige ein, dass mein Mikrofon-Audio während der Sitzung über RealSync an xAI (Verarbeitung in den USA) übertragen und dort ausgewertet wird. RealSync speichert keine Aufnahmen.</span>
-          </label>
-          <button type="button" class="btn btn-primary" id="voice-toggle" aria-pressed="false">Sprach-Assistent starten</button>
-          <span id="voice-timer" style="margin-left:10px;font-size:0.85rem;color:var(--text-muted)" aria-hidden="true"></span>
-          <div id="voice-status" role="status" aria-live="polite" style="margin-top:10px;font-size:0.9rem"></div>
-          <ul id="voice-log" style="margin:10px 0 0;padding-left:18px;font-size:0.85rem"></ul>
         </div>
 
         <!-- STEP 2 -->
@@ -1148,11 +1154,16 @@
   <script>
   // Sprach-Onboarding (Stufe 2, Entwurf). Der Assistent darf nur bestätigte Werte in erlaubte Felder
   // eintragen; alle Werte werden hier noch einmal geprüft. Kein Absenden, keine Freischaltung.
-  (function () {
-    const VOICE_URL = (document.querySelector('meta[name="vva-voice-url"]') || {}).content || "";
+  (async function () {
+    const VOICE_URL = await window.syncVoiceReady;
     const card = document.getElementById("voice-card");
-    if (!VOICE_URL || !card) return;
+    if (!VOICE_URL || !card) {
+      if(location.hash==="#voice-card") document.getElementById("voice-help").hidden=false;
+      return;
+    }
     card.hidden = false;
+    if(location.hash==="#voice-card")card.scrollIntoView({block:"start"});
+    let generation=0, timeout;
     const $ = (id) => document.getElementById(id);
     const MAX_SECONDS = 600;
     const ELEVATED = ["law_office", "medical_practice", "tax_advisory"];
@@ -1242,17 +1253,21 @@
     function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
     function onMessage(ev) {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m.type === "response.output_audio.delta" && typeof m.delta === "string") play(m.delta);
+      if (m.type === "session.updated") {
+        clearTimeout(timeout);
+        setStatus("Verbunden. SYNC begrüßt Sie gleich.");
+        send({type:"response.create"});
+      } else if (["response.output_audio.delta","response.audio.delta"].includes(m.type) && typeof m.delta === "string") play(m.delta);
       else if (m.type === "input_audio_buffer.speech_started") stopPlayback();
       else if (m.type === "response.function_call_arguments.done") {
         let args = {}; try { args = JSON.parse(m.arguments || "{}"); } catch (e) {}
         const out = runTool(m.name, args);
         send({ type: "conversation.item.create", item: { type: "function_call_output", call_id: m.call_id, output: JSON.stringify(out) } });
-        if (!pendingResponse) { pendingResponse = true; setTimeout(() => { pendingResponse = false; send({ type: "response.create" }); }, 0); }
+        if (!pendingResponse) { pendingResponse = true; const epoch=generation; setTimeout(() => { if(epoch!==generation)return; pendingResponse = false; send({ type: "response.create" }); }, 0); }
       } else if (m.type === "vva.notice") {
         if (m.code === "ENDING_SOON") setStatus("Noch etwa eine Minute, dann endet die Sitzung automatisch.");
         if (m.code === "TIME_LIMIT") setStatus("Die Sitzung hat die 10-Minuten-Grenze erreicht. Bitte prüfen Sie die eingetragenen Angaben.");
-      } else if (m.type === "error") setStatus("Der Assistent meldet einen Fehler. Bitte von Hand weiter ausfüllen.", true);
+      } else if (m.type === "error") stop("Der Assistent meldet einen Fehler. Bitte von Hand weiter ausfüllen.", true);
     }
 
     async function start() {
@@ -1260,30 +1275,38 @@
       if (!$("voice-consent").checked) { setStatus("Bitte bestätigen Sie die Einwilligung.", true); return; }
       $("voice-toggle").disabled = true;
       setStatus("Mikrofon wird angefragt …");
+      const id=++generation;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
-      } catch (e) { $("voice-toggle").disabled = false; setStatus("Ohne Mikrofonfreigabe ist das Sprach-Onboarding nicht möglich.", true); return; }
+        const capture = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+        if(id!==generation){capture.getTracks().forEach(t=>t.stop());return}
+        stream=capture;
+        stream.getAudioTracks()[0].onended=()=>{if(id===generation)stop("Mikrofon getrennt.")};
+      } catch (e) { if(id!==generation)return; $("voice-toggle").disabled = false; setStatus("Ohne Mikrofonfreigabe ist das Sprach-Onboarding nicht möglich.", true); return; }
       if (locked()) { stop(LOCKED_MSG, true); return; } // während der Mikrofon-Abfrage gewechselt
       try {
       ctx = new AudioContext({ sampleRate: 24000 });
       const worklet = "class P extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0}process(i){const c=i[0]&&i[0][0];if(c){this.b.push(new Float32Array(c));this.n+=c.length;if(this.n>=2400){const o=new Float32Array(this.n);let k=0;for(const x of this.b){o.set(x,k);k+=x.length}this.port.postMessage(o,[o.buffer]);this.b=[];this.n=0}}return true}}registerProcessor('vva-mic',P);";
       const url = URL.createObjectURL(new Blob([worklet], { type: "application/javascript" }));
-      await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+      try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+      if(id!==generation)return;
       node = new AudioWorkletNode(ctx, "vva-mic");
       ctx.createMediaStreamSource(stream).connect(node);
       if (locked()) { stop(LOCKED_MSG, true); return; }
       node.port.onmessage = (e) => {
+        if(id!==generation)return;
         if (locked()) { stop(LOCKED_MSG, true); return; } // vor jeder Übertragung prüfen
         const f = e.data; const i16 = new Int16Array(f.length);
         for (let i = 0; i < f.length; i++) { const x = Math.max(-1, Math.min(1, f[i])); i16[i] = x < 0 ? x * 0x8000 : x * 0x7fff; }
         send({ type: "input_audio_buffer.append", audio: int16ToB64(i16) });
       };
-      } catch (e) { stop("Ihr Browser unterstützt die Audio-Verarbeitung nicht. Bitte füllen Sie das Formular von Hand aus.", true); return; }
-      ws = new WebSocket(VOICE_URL + (VOICE_URL.includes("?") ? "&" : "?") + "consent=1");
+      } catch (e) { if(id!==generation)return;stop("Ihr Browser unterstützt die Audio-Verarbeitung nicht. Bitte füllen Sie das Formular von Hand aus.", true); return; }
+      try { ws = new WebSocket(VOICE_URL+"?consent=1"); } catch {stop("Verbindung nicht möglich.",true);return}
+      timeout=setTimeout(()=>stop("Zeitüberschreitung. Bitte erneut versuchen.",true),15000);
       ws.onopen = () => {
+        if(id!==generation)return;
         startedAt = Date.now();
-        $("voice-toggle").disabled = false; $("voice-toggle").textContent = "Sprach-Assistent beenden"; $("voice-toggle").setAttribute("aria-pressed", "true");
-        setStatus("Verbunden. Sagen Sie zum Beispiel: „Wir sind eine Pizzeria in Neuhaus.“");
+        $("voice-toggle").disabled = false; $("voice-toggle").textContent = "Gespräch beenden"; $("voice-toggle").setAttribute("aria-pressed", "true");
+        setStatus("Verbindung mit SYNC wird aufgebaut …");
         tick = setInterval(() => {
           const left = MAX_SECONDS - Math.floor((Date.now() - startedAt) / 1000);
           $("voice-timer").textContent = "noch " + Math.floor(Math.max(0, left) / 60) + ":" + String(Math.max(0, left) % 60).padStart(2, "0");
@@ -1291,7 +1314,7 @@
         }, 1000);
       };
       const sock = ws;
-      ws.onmessage = onMessage;
+      ws.onmessage = e=>{if(id===generation && $("voice-consent").checked)onMessage(e)};
       ws.onclose = (e) => {
         if (ws !== sock) return; // bereits vom Nutzer beendet
         const msg = startedAt ? (e.reason === "TIME_LIMIT" ? "Die Sitzung hat die 10-Minuten-Grenze erreicht. Bitte prüfen Sie die eingetragenen Angaben." : "Sitzung beendet. Bitte prüfen Sie die eingetragenen Angaben.") : "Das Sprach-Onboarding ist gerade nicht erreichbar (oder das Tageslimit ist erreicht). Bitte füllen Sie das Formular von Hand aus.";
@@ -1300,6 +1323,7 @@
     }
 
     function stop(msg, warn) {
+      generation++;clearTimeout(timeout);pendingResponse=false;
       clearInterval(tick); tick = null;
       const s = ws; ws = null; if (s && s.readyState <= 1) { try { s.close(1000, "CLIENT_CLOSED"); } catch (e) {} }
       stopPlayback();
@@ -1307,7 +1331,7 @@
       if (node) { node.port.onmessage = null; node.disconnect(); node = null; }
       if (ctx) { ctx.close().catch(() => {}); ctx = null; }
       startedAt = 0;
-      $("voice-toggle").disabled = false; $("voice-toggle").textContent = "Sprach-Assistent starten"; $("voice-toggle").setAttribute("aria-pressed", "false"); $("voice-timer").textContent = "";
+      $("voice-toggle").disabled = false; $("voice-toggle").textContent = "Gespräch starten"; $("voice-toggle").setAttribute("aria-pressed", "false"); $("voice-timer").textContent = "";
       if (msg) setStatus(msg, warn);
     }
 
@@ -1316,9 +1340,10 @@
     document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest(".branch-btn")) setTimeout(recheck, 0); }, true);
     $("ob-pkg").addEventListener("change", recheck);
     $("voice-toggle").addEventListener("click", () => { if (ws) stop("Sitzung beendet. Bitte prüfen Sie die eingetragenen Angaben."); else start(); });
-    window.addEventListener("pagehide", () => { if (ws) stop(); });
+    $("voice-consent").addEventListener("change",()=>{if(!$("voice-consent").checked)stop("Einwilligung zurückgezogen. Mikrofon aus.")});
+    window.addEventListener("pagehide", () => stop());
   })();
   </script>
-  <script src="chatbot.js?v=voice3012"></script>
+  <script src="chatbot.js?v=sync-grok1"></script>
 </body>
 </html>
